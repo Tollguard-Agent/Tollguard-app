@@ -1,0 +1,21 @@
+{
+  "name": "tollguard",
+  "private": true,
+  "packageManager": "pnpm@10.14.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "check:brand": "node scripts/check-brand.mjs",
+    "build": "pnpm -r run build",
+    "start": "node apps/api/dist/index.js",
+    "test": "pnpm build && node --test tests/*.test.mjs",
+    "contracts": "(cd contracts && clarinet check) && node scripts/simnet.mjs",
+    "inventory": "node scripts/licenses.mjs"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "express": "^5.1.0",
+    "hono": "^4.10.0",
+    "typescript": "~5.9.3"
+  }
+}

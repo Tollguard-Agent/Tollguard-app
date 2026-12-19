@@ -1,0 +1,10 @@
+[project]
+name = "tollguard"
+telemetry = false
+cache_dir = "./.cache"
+requirements = []
+
+[contracts.replay-guard]
+path = "contracts/replay-guard.clar"
+clarity_version = 3
+epoch = 3.1

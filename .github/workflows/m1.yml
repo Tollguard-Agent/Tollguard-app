@@ -1,0 +1,36 @@
+name: M1
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  local-checks:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g pnpm@10.14.0 && pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm check:brand
+      - name: Install Clarinet 3.7.0
+        run: |
+          curl -fsSL https://github.com/stx-labs/clarinet/releases/download/v3.7.0/clarinet-linux-x64-glibc.tar.gz -o "$RUNNER_TEMP/clarinet.tar.gz"
+          echo "57c550cae0149744a17471adf03cfe4f64201a689b7dbf5546a40a43be66dc32  $RUNNER_TEMP/clarinet.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/clarinet.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: pnpm test 2>&1 | tee "$RUNNER_TEMP/tests.log"
+      - run: pnpm contracts 2>&1 | tee "$RUNNER_TEMP/simnet.log"
+      - run: pnpm inventory && git diff --exit-code -- docs/OSS.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m1-local-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/tests.log
+            ${{ runner.temp }}/simnet.log
+            docs/OSS.md

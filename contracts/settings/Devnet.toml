@@ -1,0 +1,7 @@
+[network]
+name = "devnet"
+
+# Public BIP39 test vector for local simulation only. Never fund this address.
+[accounts.deployer]
+mnemonic = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+balance = 100000000

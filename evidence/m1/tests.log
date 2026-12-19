@@ -1,0 +1,40 @@
+
+> tollguard@ test <repo>
+> pnpm build && node --test tests/*.test.mjs
+
+
+> tollguard@ build <repo>
+> pnpm -r run build
+
+Scope: 4 of 5 workspace projects
+packages/sdk build$ tsc -p .
+packages/sdk build: Done
+packages/hono build$ tsc -p .
+apps/api build$ tsc -p .
+packages/express build$ tsc -p .
+packages/express build: Done
+apps/api build: Done
+packages/hono build: Done
+✔ Express 200 preserves Vary and blocks caching (20.592791ms)
+✔ Hono 200 preserves Vary and blocks caching (1.536666ms)
+✔ Express 402 preserves Vary and blocks caching (4.838667ms)
+✔ Hono 402 preserves Vary and blocks caching (0.342042ms)
+✔ payer has insufficient sBTC (0.181042ms)
+✔ sponsor has insufficient STX (0.053125ms)
+✔ exact balances pass (0.037833ms)
+✔ two concurrent requests obtain one grant, tx cannot back another ID (0.200417ms)
+✔ reject mismatch in resource (0.068666ms)
+✔ reject mismatch in payee (0.058083ms)
+✔ reject mismatch in amount (0.032833ms)
+✔ reject mismatch in asset (0.034458ms)
+✔ reject mismatch in expiresAt (0.027375ms)
+✔ expiry denies authorization (0.270125ms)
+✔ status by pay-id tracks confirmation threshold (5.533417ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 145.495666
