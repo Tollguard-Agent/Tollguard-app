@@ -1,3 +1,5 @@
+import {createServer} from 'node:http'
+import assert from 'node:assert/strict'
 import {execFile,execFileSync} from 'node:child_process'
 import {readFileSync,readdirSync} from 'node:fs'
 import {setTimeout as sleep} from 'node:timers/promises'
@@ -15,6 +17,31 @@ function sql(input){
    })
    child.stdin.end(input+'\n')
  })
+}
+// Loopback only. Hold tokens server-side and race separate HTTP clients.
+async function http(reserve){
+ const grants=[]
+ const server=createServer(async(_req,res)=>{
+   try{
+     const grant=await reserve()
+     grants.push(grant)
+     res.writeHead(grant.token?200:409,{'Cache-Control':'private, no-store'})
+     res.end(grant.token?'protected fixture':'replay')
+   }catch{res.writeHead(500);res.end()}
+ })
+ await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve))
+ try{
+   const url='http://127.0.0.1:'+server.address().port+'/protected'
+   const replies=await Promise.all(Array.from({length:12},async()=>{
+     const r=await fetch(url)
+     assert.equal(r.headers.get('cache-control'),'private, no-store')
+     return r.status+':'+await r.text()
+   }))
+   assert.equal(replies.filter(x=>x==='200:protected fixture').length,1)
+   assert.equal(replies.filter(x=>x==='409:replay').length,11)
+   console.log('OK: 12 HTTP clients, one protected body and eleven 409 responses')
+   return grants
+ }finally{await new Promise(resolve=>server.close(resolve))}
 }
 docker('run','-d','--rm','--network','none','--name',name,'-e','POSTGRES_HOST_AUTH_METHOD=trust',image)
 try{
@@ -38,7 +65,7 @@ try{
      if(!error)throw e
      return {error}
    }
- })
- await sql(verify)
+ },{http,sql})
+ await sql(verify(3))
  console.log('OK: committed ledger totals')
 }finally{docker('stop','-t','2',name)}

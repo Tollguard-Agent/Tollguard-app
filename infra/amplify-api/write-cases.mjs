@@ -39,7 +39,7 @@ function offer(i){
 }
 const parallel=(count,fn)=>Promise.all(Array.from({length:count},(_,i)=>fn(i)))
 const one=(rows,key)=>{assert.equal(rows.filter(r=>r[key]).length,1,JSON.stringify(rows.map(r=>r.error??Object.keys(r))));return rows.find(r=>r[key])}
-export async function exercise(call){
+export async function exercise(call,local){
  const api=(cmd,p)=>call('api',cmd,p)
  const q=offer(0),payId=q.terms.payId,commitment=q.commitment,txId=id(),attemptId=id()
  const ref={payId,txId,commitment}
@@ -59,7 +59,8 @@ export async function exercise(call){
  console.log('OK: 6 concurrent issuers and admissions, one offer and one budget hold')
  const extra=[offer(1),offer(2)]
  for(const o of extra)assert.equal((await api('issue',o)).created,true)
- const competition=await Promise.all(extra.map(o=>api('admit',admit(o,'50'))))
+ const requests=extra.map(o=>admit(o,'50'))
+ const competition=await Promise.all(requests.map(p=>api('admit',p)))
  one(competition,'admitted')
  assert.equal(competition.filter(r=>r.error==='SPONSOR_BUDGET_EXCEEDED').length,1)
  console.log('OK: distinct wallets competing for one merchant budget')
@@ -90,13 +91,13 @@ export async function exercise(call){
  assert.equal((await call('other','reserve',{...ref,nonce:nonce()})).error,'NOT_FOUND')
  assert.equal((await api('reserve',{...ref,commitment:id(),nonce:nonce()})).error,'NOT_FOUND')
  let served=0
- const grants=await parallel(12,async()=>{
+ const grants=local ? await local.http(()=>api('reserve',{...ref,nonce:nonce()})) : await parallel(12,async()=>{
    const result=await api('reserve',{...ref,nonce:nonce()})
    if(result.token)served++
    return result
  })
  const {token}=one(grants,'token')
- assert.equal(served,1)
+ if(!local)assert.equal(served,1)
  assert.equal(grants.filter(r=>r.error==='PAYMENT_REPLAY').length,11)
  const receipt={...ref,token,outcome:'served'}
  assert.equal((await call('other','finish',receipt)).error,'NOT_FOUND')
@@ -109,13 +110,38 @@ export async function exercise(call){
  assert.equal(lost.incident,true)
  assert.equal((await api('reserve',{...ref,nonce:nonce()})).error,'PAYMENT_REPLAY')
  console.log('OK: 5 observations, 12 delivery contenders, 1 simulated serve, 1 finish, reorg replay rejected')
+ if(local){
+   const second=requests[competition.findIndex(x=>x.admitted)]
+   const job={attemptId:second.attemptId}
+   const binding={payId:second.payId,commitment:second.commitment,txId:id()}
+   const lease=await call('sponsor','claim',job)
+   assert.equal(lease.claimed,true)
+   await local.sql(`UPDATE tollguard_private.sponsor_attempts SET lease_until=now()-interval '1 second' WHERE attempt_id='${job.attemptId}';`)
+   const next=await call('sponsor','claim',job)
+   assert.equal(next.generation,lease.generation+1)
+   assert.equal((await call('sponsor','progress',{...job,generation:lease.generation,state:'signing'})).error,'STALE_WORKER')
+   for(const state of ['signing','signed','broadcasting','submitted']){
+     const r=await call('sponsor','progress',{...job,state,generation:next.generation,
+       txId:binding.txId,sponsorNonce:'0',signedBox:'synthetic'})
+     assert.equal(r.state,state)
+   }
+   const fresh={...evidence,...binding,started:new Date(Date.now()-500).toISOString()}
+   assert.equal((await watch({...fresh,started:new Date(Date.now()-60000).toISOString()})).error,'INVALID_EVIDENCE')
+   assert.equal((await watch(fresh)).revision,1)
+   const grant=await api('reserve',{...binding,nonce:nonce()})
+   assert.ok(grant.token)
+   await local.sql(`UPDATE tollguard_private.deliveries SET reserved_at=now()-interval '31 seconds' WHERE pay_id='${binding.payId}';`)
+   assert.equal((await api('finish',{...binding,token:grant.token,outcome:'served'})).error,'NOT_FOUND')
+   assert.equal((await api('reserve',{...binding,nonce:nonce()})).error,'PAYMENT_REPLAY')
+   console.log('OK: expired lease reclaimed, stale observer blocked, abandoned grant cannot be reissued')
+ }
 }
-export const verify= start+`DO $$
+export const verify=(revisions=2)=>start+`DO $$
 BEGIN
  IF (SELECT count(*) FROM offers WHERE operator_id='${op}')<>3
  OR (SELECT count(*) FROM sponsor_attempts WHERE operator_id='${op}')<>2
  OR (SELECT sum(fee) FROM sponsor_attempts WHERE operator_id='${op}')<>150
  OR (SELECT count(*) FROM deliveries JOIN offers USING(pay_id) WHERE operator_id='${op}' AND outcome='served')<>1
- OR (SELECT count(*) FROM payment_history JOIN offers USING(pay_id) WHERE operator_id='${op}')<>2
+ OR (SELECT count(*) FROM payment_history JOIN offers USING(pay_id) WHERE operator_id='${op}')<>${revisions}
  THEN RAISE EXCEPTION 'ledger mismatch'; END IF;
 END $$; COMMIT;`
