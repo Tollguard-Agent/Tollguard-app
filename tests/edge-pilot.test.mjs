@@ -26,7 +26,7 @@ test('pilot checks liquid sBTC, sponsor STX, fee ceilings and both nonce indexes
  }
  await assert.rejects(funds(chain,env,q,'5'),/PAYER_NONCE_CONFLICT/)
  await assert.rejects(funds(chain,env,{...q,amount:'126'}),/POLICY_MISMATCH/)
- assert.equal(ceiling('2026-12-20'),17879n)
+ assert.equal(ceiling('2026-12-20'),10000n)
  assert.equal(ceiling('2026-12-21'),10000n)
 })
 test('lost submission response reconciles the exact sponsored bytes with no second signature or send',async()=>{

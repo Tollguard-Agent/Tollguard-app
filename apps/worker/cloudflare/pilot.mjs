@@ -1,13 +1,17 @@
 import {hash,randomBytes} from 'node:crypto'
 import {unsignedPayment} from '@tollguard/protocol'
 export const resource='m09-standard',origin='https://merchant.example',url=origin+'/'+resource
-export function terms(env,payer,purchaseId,deliveryHash){
+export const demo={origin:'https://demo.tollguard.dev',resource:'agent-pass',url:'https://demo.tollguard.dev/agent-pass'}
+export const local={origin,resource,url}
+export const policy=q=>q.requestHash===hash('sha256','GET\n'+demo.url)?demo:local
+export function terms(env,payer,purchaseId,deliveryHash,{url,resource}=local){
  const issued=Math.floor(Date.now()/1000)-1
  return {operatorId:env.OPERATOR,merchantId:env.MERCHANT,payId:randomBytes(32).toString('hex'),purchaseId,payer,deliveryHash,
   requestHash:hash('sha256','GET\n'+url),resourceHash:hash('sha256',resource+':1'),subjectHash:null,
   payee:env.PAYEE,sponsor:env.WALLET,sponsorship:'managed',amount:'125',depth:2,issued,expires:issued+120,mode:'standard',settlement:null}
 }
 export function validate(q,env){
+ const {resource,url}=policy(q)
  if(q.payer!==env.PAYER||q.payee!==env.PAYEE||q.sponsor!==env.WALLET||q.operatorId!==env.OPERATOR||
  q.merchantId!==env.MERCHANT||q.mode!=='standard'||q.amount!=='125'||q.depth!==2||q.sponsorship!=='managed'||
  q.requestHash!==hash('sha256','GET\n'+url)||q.resourceHash!==hash('sha256',resource+':1')||q.settlement!==null)

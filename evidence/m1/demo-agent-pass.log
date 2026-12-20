@@ -1,0 +1,66 @@
+quote 402
+pay 202
+payId 5dd5f6911499e750500c62bd8adf639ae5e428be0d20872f8047be89e6f0fd14
+
+status 200
+quote 402
+pay 202
+payId aed265ef33ff70f2e3470ca7aa9fb0175912a95c156111470053551d7a882098
+
+{
+  id: 'aed265ef33ff70f2e3470ca7aa9fb0175912a95c156111470053551d7a882098',
+  next: 'submitted'
+}
+{
+  txId: '21e01b9234ba6a3bbd52eafb61fdd7d3d9fbbacdc119438aac58ef7abac22583',
+  observed: 1,
+  settlement: 'included',
+  incident: false,
+  delivery: 'ungranted'
+}
+{
+  txId: '21e01b9234ba6a3bbd52eafb61fdd7d3d9fbbacdc119438aac58ef7abac22583',
+  observed: 2,
+  settlement: 'confirmed',
+  incident: false,
+  delivery: 'ungranted'
+}
+
+status 200
+{
+  network: 'stacks:2147483648',
+  mode: 'standard',
+  sponsorship: 'managed',
+  payId: 'aed265ef33ff70f2e3470ca7aa9fb0175912a95c156111470053551d7a882098',
+  amount: '125',
+  txId: '21e01b9234ba6a3bbd52eafb61fdd7d3d9fbbacdc119438aac58ef7abac22583',
+  settlement: 'confirmed',
+  delivery: 'ungranted',
+  incident: false,
+  observed: 2,
+  required: 2
+}
+status 200
+resume 200
+{
+  served: 1,
+  passDigest: '6b6a183cd87f69c2f046a350d3b1c9505948ac97c5e0a383641fc451ba2bc3ab'
+}
+status 200
+{
+  final: {
+    network: 'stacks:2147483648',
+    mode: 'standard',
+    sponsorship: 'managed',
+    payId: 'aed265ef33ff70f2e3470ca7aa9fb0175912a95c156111470053551d7a882098',
+    amount: '125',
+    txId: '21e01b9234ba6a3bbd52eafb61fdd7d3d9fbbacdc119438aac58ef7abac22583',
+    settlement: 'confirmed',
+    delivery: 'served',
+    incident: false,
+    observed: 2,
+    required: 2
+  },
+  replay: 409,
+  error: 'PAYMENT_REPLAY'
+}

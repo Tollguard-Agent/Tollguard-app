@@ -2,8 +2,8 @@ import {worker} from './dist/index.js'
 import {commitment} from '@tollguard/protocol'
 import {validate} from './cloudflare/pilot.mjs'
 
-// Additional allowance is confined to the one M09 operation and the approved UTC day.
-export const ceiling=day=>day==='2026-12-20'?17879n:10000n
+// Both one-off launch authorizations were consumed. Default M09 daily cap.
+export const ceiling=()=>10000n
 
 export async function processOrder({db,env,q,authority,chain,key,recover}){
  validate(q,env)

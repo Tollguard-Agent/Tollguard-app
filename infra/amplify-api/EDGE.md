@@ -10,7 +10,7 @@ El comercio M09 tiene una política para `https://merchant.example/m09-standard`
 - La API delega las consultas de saldo, nonces y comisión al Worker privado sponsor. El observador consulta el nodo de Stacks testnet y verifica la transacción, el recibo sBTC y los bloques canónicos antes de guardar la evidencia. El operador solicita las observaciones durante la compra o recuperación. No hay cron ni firma en Cloudflare.
 - El proceso local consulta Amplify mediante conexiones salientes. El firmante es un proceso hijo en loopback con mTLS, diario SQLite de M09 y autorización ligada al pay-id y al compromiso. Comparte equipo y usuario del sistema con el operador. No implica aislamiento físico. Mantener el equipo activo durante la prueba.
 - La recuperación usa una cuarta identidad local sin vía de firma ni transmisión y el mismo diario. Un intento firmado de resultado incierto requiere revisar la cadena y el diario. No borrar el registro de compra ni repetir el envío.
-- El firmante admite únicamente para este pago el máximo diario de 17 879 microSTX el 20 de diciembre de 2026 UTC. En cualquier otro día rige el límite de 10 000. La ruta de Amplify conserva 10 000 por operación y por día.
+- El límite diario del firmante volvió a 10 000 microSTX después de las dos compras de lanzamiento. La ruta de Amplify conserva 10 000 por operación y por día.
 
 ## Ensayo sin firma y ejecución del piloto
 

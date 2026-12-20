@@ -3,7 +3,7 @@ import { headerSize, paymentOption, testnet } from '@tollguard/protocol'
 import { deliverPayment } from './delivery.js'
 import { paymentHeaders } from './index.js'
 
-export type Backend = { base:string, credential:string, origin:string }
+export type Backend = { base:string, credential:string, origin:string, transport?:typeof fetch }
 export type PaymentRoute = Backend & {
   mode?:'standard'|'strict'
   path:string, resource:string, version:number, amountSats:bigint, waitMs?:number
@@ -13,7 +13,7 @@ const id=/^[a-f0-9]{64}$/
 const error=(status:number,error:string)=>Response.json({error},{status,headers:paymentHeaders()})
 
 export function paymentEndpoint(config:Backend,route?:PaymentRoute) {
-  const {base,credential,origin}=config
+  const {base,credential,origin,transport=fetch}=config
   const mode=route?.mode??'standard'
   if (!['standard','strict'].includes(mode)) throw Error('INVALID_MODE')
   const profile='tollguard-stacks-'+mode+'-v1'
@@ -47,11 +47,11 @@ export function paymentEndpoint(config:Backend,route?:PaymentRoute) {
     try {
       if (!route) {
         if (op!=='status' || !/^\/v1\/payments\/[a-f0-9]{64}$/.test(req.path)) return error(404,'NOT_FOUND')
-        const status=await fetch(base+'/buyer'+req.path.slice(3),{headers,redirect:'error',signal:AbortSignal.timeout(5000)})
+        const status=await transport(base+'/buyer'+req.path.slice(3),{headers,redirect:'error',signal:AbortSignal.timeout(5000)})
         return Response.json(await status.json(),{status:status.status,headers:paymentHeaders()})
       }
       if (op==='quote') {
-        const response=await fetch(base+'/buyer/offers',{method:'POST',headers,redirect:'error',
+        const response=await transport(base+'/buyer/offers',{method:'POST',headers,redirect:'error',
           body:JSON.stringify({url,resource:route.resource,mode}),signal:AbortSignal.timeout(5000)})
         if (!response.ok) return Response.json(await response.json(),{status:response.status,headers:paymentHeaders()})
         const {terms:q,commitment,signature}=await response.json()
@@ -74,7 +74,7 @@ export function paymentEndpoint(config:Backend,route?:PaymentRoute) {
         } catch { return error(400,'INVALID_PAYMENT') }
       }
       if (typeof payId!=='string' || !id.test(payId)) return error(400,'INVALID_PAYMENT')
-      return await deliverPayment({base,credential,url,payId,proof,resourceHash,waitMs,mode},handler)
+      return await deliverPayment({base,credential,transport,url,payId,proof,resourceHash,waitMs,mode},handler)
     } catch (e) {
       return error(503,e instanceof Error && e.message==='DELIVERY_UNCERTAIN'?'DELIVERY_UNCERTAIN':'DEPENDENCY_UNAVAILABLE')
     }

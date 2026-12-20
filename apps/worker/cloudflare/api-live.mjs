@@ -2,7 +2,7 @@ import {randomBytes} from 'node:crypto'
 import {payments} from '../../api/payments.mjs'
 import {gateway,identity} from './edge.mjs'
 import {invoke,terms,validate} from './pilot.mjs'
-const handle=payments({validate,async fee(env,quote,nonce){
+const handle=payments({publicDemo:true,validate,async fee(env,quote,nonce){
  return (await invoke(env.SPONSOR,'preflight',{quote,nonce:String(nonce)})).fee
 }})
 export default gateway(undefined,{

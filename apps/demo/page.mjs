@@ -1,0 +1,13 @@
+export const page=`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Pass · Tollguard Testnet</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1719;color:#eff8f3;font:17px/1.55 system-ui,sans-serif}main,header,footer{width:min(1060px,89%);margin:auto}header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}header{padding:32px 0;border-bottom:1px solid #314144}header b{font-size:22px;letter-spacing:-1px}i{display:inline-block;width:13px;height:13px;background:#b5f777;transform:rotate(45deg);margin-right:12px}small,code,.label,footer{font:13px/1.6 ui-monospace,monospace}small,.label{color:#b5f777;letter-spacing:1.6px}main{padding:clamp(48px,10vw,125px) 0;display:grid;grid-template-columns:1.1fr 1fr;gap:8%;align-items:center}h1{font-size:clamp(56px,8vw,100px);letter-spacing:-.075em;line-height:.98;margin:20px 0 25px}p,footer{color:#b6c9c7}p{max-width:440px}.ticket{background:#d1f995;color:#112020;padding:30px;border-radius:18px;position:relative;overflow:hidden;transform:rotate(2deg)}.ticket b{font-size:55px;letter-spacing:-4px;line-height:1.6}.stripe{height:55px;background:repeating-linear-gradient(90deg,#152521 0 3px,transparent 3px 7px,#152521 7px 8px,transparent 8px 11px,#152521 11px 18px,transparent 18px 20px,#152521 20px 21px,transparent 21px 25px)}hr{margin:26px -30px;border:1px dashed #6f9652}a{color:inherit;text-underline-offset:5px}.cta{display:inline-block;margin-top:15px;color:#cbf5a3;font-weight:600}footer{border-top:1px solid #314144;padding:26px 0 40px} @media(max-width:740px){main{grid-template-columns:1fr;gap:46px}.ticket{transform:none;padding:24px}}
+</style><header><b><i></i>Tollguard</b><small>STACKS TESTNET</small></header>
+<main><section><div class="label">COMERCIO DE PRUEBA</div><h1>Agent Pass</h1>
+<p>Un agente compra un pase digital con sBTC de prueba. Tras dos confirmaciones, el comercio entrega un identificador único en JSON.</p>
+<p>La compra está reservada al agente del piloto. Puedes consultar el precio sin conectar una wallet ni hacer un pago.</p>
+<a class="cta" href="/agent-pass">Consultar el precio · HTTP 402 ↗</a></section>
+<article class="ticket"><div class="row"><code>AGENT PASS</code><code>01 / 01</code></div><hr>
+<div><b>125</b> sats de sBTC</div><div class="row"><code>STANDARD</code><code>2 CONFIRMACIONES</code></div><hr>
+<div class="stripe"></div><div class="row"><code>GET /agent-pass</code><code>x402 v2</code></div></article></main>
+<footer><span>Patrocinio administrado · Sin valor monetario</span><a href="https://tollguard.dev">Tollguard ↗</a></footer></html>`

@@ -11,7 +11,7 @@ import {journal} from '../../packages/sdk/dist/purchases.js'
 import {paymentEndpoint} from '../../packages/sdk/dist/merchant.js'
 import {root,read,write,check} from './m09.mjs'
 import {base,home,get,config} from './standard.mjs'
-import {validate,origin,resource,funds} from '../worker/cloudflare/pilot.mjs'
+import {validate,origin,resource,funds,policy} from '../worker/cloudflare/pilot.mjs'
 import {checked} from '../worker/cloudflare/edge.mjs'
 import {ceiling,processOrder} from '../worker/edge-jobs.mjs'
 
@@ -33,7 +33,7 @@ async function request(route,method='GET'){
  return body
 }
 async function isolated(action,q,fn){
- const child=fork(new URL('./edge-owner.mjs',import.meta.url),[action,q.payId,commitment(q)],
+ const child=fork(new URL('./edge-owner.mjs',import.meta.url),[action,q.payId,commitment(q),policy(q).resource],
   {env:{PATH:process.env.PATH},execArgv:['--use-system-ca'],silent:true})
  try{
   const ready=await new Promise((resolve,reject)=>{
@@ -61,13 +61,13 @@ async function checkPilot(active){
  return isolated('lookup',q,async(client,{spent,busy,day})=>{
   const decision=await client.lookup({terms:q,id:q.payId,origin:tx.serialize(),fee:r.fee})
   ensure(decision.state==='unknown'&&!busy,'SPONSOR_BUSY')
-  ensure(BigInt(spent)+BigInt(r.fee)<=ceiling(day),'SPONSOR_BUDGET_EXCEEDED')
+  ensure(BigInt(spent)+BigInt(r.fee)<=ceiling(),'SPONSOR_BUDGET_EXCEEDED')
   for(const role of ['sponsor','recovery']){
    const db=checked(file(role),false)
    const user=await db('tg_identity',{capability:role})
    ensure(user.operatorId===operatorId&&user.merchantId===merchantId&&user.writes===active,'WRONG_ROLE')
   }
-  console.log({height:r.height,amountSats:q.amount,...local,day,spent,ceiling:String(ceiling(day)),
+  console.log({height:r.height,amountSats:q.amount,...local,day,spent,ceiling:String(ceiling()),
    mtlsLookup:true,writes:r.writes,signed:false,broadcast:false})
  })
 }
@@ -149,8 +149,9 @@ async function purchase(send){
   console.log({final,replay:replay.status,reason,extra})
  }finally{store.close()}
 }
+export {isolated,request,checkPilot}
 const cmd=process.argv[2]
-try{
+if(import.meta.main)try{
  ensure(process.argv.length===3,'INVALID_COMMAND')
  if(cmd==='check')await checkPilot(false)
  else if(cmd==='recover')await purchase(false)

@@ -1,7 +1,7 @@
 import {isDeepStrictEqual} from 'node:util'
 import {commitment,deliveryHash,verifyGet,paymentOption} from '@tollguard/protocol'
 import {inspectOrigin,vault} from '@tollguard/sponsorship'
-import {terms as makeTerms,resource,origin,url} from '../worker/cloudflare/pilot.mjs'
+import {terms as makeTerms,local,demo,policy} from '../worker/cloudflare/pilot.mjs'
 
 export const payments=driver=>(async(req,env,ctx,path,db,reply)=>{
  const post=req.method==='POST'
@@ -16,10 +16,12 @@ export const payments=driver=>(async(req,env,ctx,path,db,reply)=>{
  if(!finish&&proof['tollguard-merchant']!==env.MERCHANT)return bad()
  const payer=proof['tollguard-payer'],purchaseId=proof['tollguard-purchase-id']
  if(path==='buyer/offers'){
+  const target=driver.publicDemo&&body.url===demo.url?demo:local
+  const {url,resource}=target
   if(!post||body.url!==url||body.mode!=='standard'||body.resource!==resource)return bad()
   const key=deliveryHash(proof['tollguard-delivery-key'])
   await verifyGet(url,'quote',proof,key,async()=>true)
-  const terms=makeTerms(env,payer,purchaseId,key)
+  const terms=makeTerms(env,payer,purchaseId,key,target)
   driver.validate?.(terms,env)
   const offer={terms,resource,commitment:commitment(terms)}
   await db('tg_issue',offer)
@@ -27,6 +29,7 @@ export const payments=driver=>(async(req,env,ctx,path,db,reply)=>{
  }
  const view=await db('tg_context',{payId}),q=view.terms
  if(q.payId!==payId||q.operatorId!==env.OPERATOR||q.merchantId!==env.MERCHANT||commitment(q)!==view.commitment)return bad()
+ const {origin,url}=policy(q)
  driver.validate?.(q,env)
  const ref={payId,commitment:view.commitment,txId:view.txId}
  if(finish)return reply(200,await db('tg_finish',{...ref,token:body.token,outcome:body.outcome}))
