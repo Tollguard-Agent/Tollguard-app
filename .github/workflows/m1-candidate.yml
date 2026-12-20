@@ -1,0 +1,37 @@
+name: M1 candidate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g pnpm@10.14.0 && pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm check:brand && pnpm test
+      - run: pnpm release:check && git diff --exit-code -- docs/OSS.md docs/OSS.csv
+      - run: docker build -f infra/Dockerfile -t tollguard-candidate .
+      - name: Load service modules without network
+        run: |
+          docker run --rm --network=none tollguard-candidate node --input-type=module -e "for (const role of ['api','worker','signer']) await import('./apps/'+role+'/dist/index.js')"
+      - run: |
+          mkdir -p candidate/npm
+          cp .cache/release/*/*.tgz .cache/release/*/manifest.json candidate/npm/
+          cp -R apps/dashboard/dist candidate/dashboard
+          cp .cache/tollguard-m1.html LICENSE SECURITY.md docs/OSS.md docs/OSS.csv candidate/
+          echo "$GITHUB_SHA" > candidate/commit.txt
+          (cd candidate && find . -type f | sort | xargs sha256sum) > SHA256SUMS
+          mv SHA256SUMS candidate/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tollguard-m1-candidate-${{ github.sha }}
+          path: candidate/
+          if-no-files-found: error

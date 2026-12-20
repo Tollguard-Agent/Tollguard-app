@@ -1,0 +1,74 @@
+{
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "node": "v24.22.1",
+  "lockSha256": "5f0b9b9f6f340765a973b029e624fba5e3efb9aa658bd8b2628759aac587f9c7",
+  "packages": [
+    {
+      "name": "@tollguard/protocol",
+      "filename": "tollguard-protocol-0.1.0.tgz",
+      "sha256": "7a3f7a1b233773e84098320c988dbe38fd8980da36a6c96c7d4b7d6db5ddc07d",
+      "entries": [
+        "package/LICENSE",
+        "package/README.md",
+        "package/dist/index.d.ts",
+        "package/dist/index.js",
+        "package/dist/proof.d.ts",
+        "package/dist/proof.js",
+        "package/package.json"
+      ]
+    },
+    {
+      "name": "@tollguard/sdk",
+      "filename": "tollguard-sdk-0.1.0.tgz",
+      "sha256": "dc8d91f1947dcb0c432b3f74cb8fa39a2509c62affd89341467b59b2ac3252ee",
+      "entries": [
+        "package/LICENSE",
+        "package/README.md",
+        "package/dist/buyer.d.ts",
+        "package/dist/buyer.js",
+        "package/dist/delivery.d.ts",
+        "package/dist/delivery.js",
+        "package/dist/index.d.ts",
+        "package/dist/index.js",
+        "package/dist/merchant.d.ts",
+        "package/dist/merchant.js",
+        "package/dist/purchases.d.ts",
+        "package/dist/purchases.js",
+        "package/dist/x402.d.ts",
+        "package/dist/x402.js",
+        "package/package.json"
+      ]
+    },
+    {
+      "name": "@tollguard/express",
+      "filename": "tollguard-express-0.1.0.tgz",
+      "sha256": "31e32ff58a422188eb32d7723eaa977bceb5d88f278f2574ecb21301b6be3365",
+      "entries": [
+        "package/LICENSE",
+        "package/README.md",
+        "package/dist/index.d.ts",
+        "package/dist/index.js",
+        "package/package.json"
+      ]
+    },
+    {
+      "name": "@tollguard/hono",
+      "filename": "tollguard-hono-0.1.0.tgz",
+      "sha256": "32680a2ec31a481b8e8d8666a2e78b8523169edf34718a91cc647a58192f7fc7",
+      "entries": [
+        "package/LICENSE",
+        "package/README.md",
+        "package/dist/index.d.ts",
+        "package/dist/index.js",
+        "package/package.json"
+      ]
+    }
+  ],
+  "smoke": {
+    "consumer": "clean npm install --ignore-scripts",
+    "typescript": "strict NodeNext",
+    "express": 402,
+    "hono": 402
+  }
+}

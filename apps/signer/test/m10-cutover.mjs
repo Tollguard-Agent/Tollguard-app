@@ -107,6 +107,11 @@ export function registerCutover({setup,merchant,sqlFor,origin,payee,chainFixture
             const result=await client.resume(operationId)
             assert.equal(result.status,'delivered',result.code)
             assert.equal(await result.response.text(),'report')
+            const receipt=await client.inspect(operationId)
+            assert.equal(receipt.delivery,'served')
+            assert.equal(receipt.txId,data.txId)
+            assert.equal(receipt.observed,2)
+            assert.equal(receipt.payId,payId)
             assert.equal((await this.send(host,'resume')).status,409)
             assert.deepEqual([runs,signs,data.signs,data.broadcasts],[1,1,1,1])
           }

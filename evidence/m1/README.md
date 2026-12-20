@@ -80,3 +80,7 @@ La matriz cubre Express y Hono, Managed y BYOS, reanudación tras rotación, rol
 ## M10 · Entregable 9
 
 [Replay, caché en origen, nginx y Cloudflare, fallos y restauración](m10/README.md).
+
+## M11 · Candidata local
+
+[Dashboard, consulta de compra, distribución, licencia y verificaciones](m11/README.md).

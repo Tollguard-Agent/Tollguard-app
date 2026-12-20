@@ -1,7 +1,6 @@
 {
   "name": "@tollguard/sdk",
-  "version": "0.0.0-dev.0",
-  "private": true,
+  "version": "0.1.0",
   "type": "module",
   "exports": {
     ".": "./dist/index.js",
@@ -17,5 +16,19 @@
   "dependencies": {
     "@tollguard/protocol": "workspace:*",
     "@stacks/transactions": "7.8.0"
+  },
+  "description": "Tollguard buyer SDK and merchant payment endpoints for Node.js",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "types": "./dist/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zzzbedream/Tollguard-app.git",
+    "directory": "packages/sdk"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

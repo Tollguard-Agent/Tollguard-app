@@ -11,7 +11,7 @@ export type Purchase =
   | Draft & { phase: 'draft' }
   | Authorized & { phase: 'signing' }
   | Authorized & { phase: 'submitted' | 'resuming', payment: string, nextCheck: number }
-  | Base & { phase: 'closed', code: string, retained?: {secret:string, until:number} }
+  | Base & { phase: 'closed', code: string, retained?: {secret:string, until:number, quote?:Quote} }
 
 export type Snapshot = { revision: number, purchase: Purchase }
 type Journal = {

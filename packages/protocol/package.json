@@ -1,7 +1,6 @@
 {
   "name": "@tollguard/protocol",
-  "version": "0.0.0-dev.0",
-  "private": true,
+  "version": "0.1.0",
   "type": "module",
   "exports": "./dist/index.js",
   "files": [
@@ -13,5 +12,19 @@
   "dependencies": {
     "@stacks/transactions": "7.8.0",
     "http-message-signatures": "1.1.2"
+  },
+  "description": "Stacks testnet payment terms, commitments and HTTP proofs",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "types": "./dist/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zzzbedream/Tollguard-app.git",
+    "directory": "packages/protocol"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

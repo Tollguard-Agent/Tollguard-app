@@ -1,6 +1,6 @@
 # SDK comprador · M03
 
-El submódulo `@tollguard/sdk/buyer` está diseñado para agentes Node 24 con SQLite local. El comprador usa su wallet Stacks y una clave temporal Ed25519 por compra. No se registra en Tollguard ni recibe credenciales de comercio. Esta versión de desarrollo funciona con el perfil de testnet de [M01](../protocol/README.md).
+El submódulo `@tollguard/sdk/buyer` está diseñado para agentes Node 24 con SQLite local. El comprador usa su wallet Stacks y una clave temporal Ed25519 por compra. No se registra en Tollguard ni recibe credenciales de comercio. Esta versión de desarrollo funciona con el perfil de testnet de [M01](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/protocol/README.md).
 
 ## Integración
 
@@ -70,4 +70,8 @@ Una caída antes de autorizar deja un borrador. `resume` devuelve `AUTHORIZATION
 
 ## Pruebas
 
-`pnpm test` ejecuta [la suite del comprador](test/buyer.test.mjs) con wallets efímeras, transporte simulado y dos procesos reales de Node. `pnpm test:db` añade [el puente de prueba](test/merchant.mjs) hacia PostgreSQL. El puente verifica una oferta Standard y la consulta firmada tras una respuesta ambigua. La [integración M04](../../apps/signer/test/sponsorship.test.mjs) añade la orden de pago Standard y la firma del sponsor. M05 incorpora [deliverStandard y observación](../../apps/worker/README.md) en el servidor del comercio. [M06](../../docs/standard-http.md) incorpora protect, paymentStatus y routeX402. [M08](../../docs/strict-http.md) añade la emisión y recuperación Strict. Ninguna prueba envía fondos.
+`pnpm test` ejecuta [la suite del comprador](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/sdk/test/buyer.test.mjs) con wallets efímeras, transporte simulado y dos procesos reales de Node. `pnpm test:db` añade [el puente de prueba](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/sdk/test/merchant.mjs) hacia PostgreSQL. El puente verifica una oferta Standard y la consulta firmada tras una respuesta ambigua. La [integración M04](https://github.com/zzzbedream/Tollguard-app/blob/main/apps/signer/test/sponsorship.test.mjs) añade la orden de pago Standard y la firma del sponsor. M05 incorpora [deliverStandard y observación](https://github.com/zzzbedream/Tollguard-app/blob/main/apps/worker/README.md) en el servidor del comercio. [M06](https://github.com/zzzbedream/Tollguard-app/blob/main/docs/standard-http.md) incorpora protect, paymentStatus y routeX402. [M08](https://github.com/zzzbedream/Tollguard-app/blob/main/docs/strict-http.md) añade la emisión y recuperación Strict. Ninguna prueba envía fondos.
+
+## Consulta sin entrega
+
+Con Node 24 y los mismos datos de la integración anterior, usar `await client.inspect(job.id)`. La consulta emite una prueba de estado con la clave temporal local. No pide firma de pago ni reanuda el recurso. Al terminar una compra nueva, la prueba queda disponible durante siete días en el almacén cifrado. Las compras cerradas con versiones anteriores pueden carecer de términos y devolver `NO_STATUS_PROOF`. El resultado solo contiene datos de estado, sin claves ni cabeceras firmadas.

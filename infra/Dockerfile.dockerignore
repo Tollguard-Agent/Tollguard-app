@@ -1,0 +1,14 @@
+**
+!package.json
+!tsconfig.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!LICENSE
+!docs/OSS.md
+!apps/*/package.json
+!apps/*/tsconfig.json
+!apps/*/src/*.ts
+!packages/*/package.json
+!packages/*/tsconfig.json
+!packages/*/src/*.ts
+!packages/storage/migrations/*.sql

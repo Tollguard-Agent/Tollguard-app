@@ -1,6 +1,6 @@
 # Inventario de librerías de Tollguard
 
-Generado con `pnpm inventory` tras instalar el lockfile. Incluye dependencias npm directas y transitivas de desarrollo y pruebas. La función proviene de la descripción del paquete. En las transitivas figura el consumidor inmediato. Se excluyen servicios y herramientas externas como Clarinet, Docker, Node.js y pnpm.
+Generado con `pnpm inventory` tras instalar el lockfile. Incluye dependencias npm directas y transitivas de ejecución, desarrollo y pruebas. El ámbito de ejecución incluye los frameworks de los adaptadores. Changesets se ejecuta como herramienta externa de versionado y no forma parte del lockfile. [Descargar CSV](OSS.csv). La función proviene de la descripción del paquete. En las transitivas figura el consumidor inmediato. Se excluyen servicios y herramientas externas como Clarinet, Docker, Node.js y pnpm.
 
 Uso comercial según la licencia declarada. Conservar licencias y avisos al redistribuir, revisar cambios y NOTICE en Apache y la cláusula de no aval en BSD. Revisar los artefactos finales antes de publicar.
 
@@ -17,7 +17,7 @@ Uso comercial según la licencia declarada. Conservar licencias y avisos al redi
 | [@types/body-parser@2.2.0](https://www.npmjs.com/package/@types/body-parser/v/2.2.0) | TypeScript definitions for body-parser | @types/express | MIT | Sí, con condiciones |
 | [@types/connect@3.4.38](https://www.npmjs.com/package/@types/connect/v/3.4.38) | TypeScript definitions for connect | @types/body-parser | MIT | Sí, con condiciones |
 | [@types/express-serve-static-core@5.1.5](https://www.npmjs.com/package/@types/express-serve-static-core/v/5.1.5) | TypeScript definitions for express-serve-static-core | @types/express | MIT | Sí, con condiciones |
-| [@types/express@5.0.6](https://www.npmjs.com/package/@types/express/v/5.0.6) | TypeScript definitions for express | Tipos del adaptador Express | MIT | Sí, con condiciones |
+| [@types/express@5.0.6](https://www.npmjs.com/package/@types/express/v/5.0.6) | TypeScript definitions for express | @tollguard/express, Tipos del adaptador Express | MIT | Sí, con condiciones |
 | [@types/http-errors@2.0.5](https://www.npmjs.com/package/@types/http-errors/v/2.0.5) | TypeScript definitions for http-errors | @types/serve-static | MIT | Sí, con condiciones |
 | [@types/node@24.19.5](https://www.npmjs.com/package/@types/node/v/24.19.5) | TypeScript definitions for node | @types/body-parser, @types/connect, @types/express-serve-static-core, @types/send, @types/serve-static, Tipos de Node para la API | MIT | Sí, con condiciones |
 | [@types/qs@6.15.1](https://www.npmjs.com/package/@types/qs/v/6.15.1) | TypeScript definitions for qs | @types/express-serve-static-core | MIT | Sí, con condiciones |

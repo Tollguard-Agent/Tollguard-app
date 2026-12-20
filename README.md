@@ -17,8 +17,14 @@ Tollguard se desarrolla desde cero en este monorepo para cobrar acceso a recurso
 | `apps/api/` | Facilitador interno con ofertas Standard, admisión y consulta autenticada. |
 | `apps/signer/` | Autoridad de firma aislada con control local de STX y nonce. |
 | `apps/worker/` | Coordinación de intentos, difusión, recuperación y observación canónica. |
-| `apps/dashboard/` | Alcance previsto para la demo y la consulta de estados. |
+| `apps/dashboard/` | Historial de testnet, consulta privada mediante el SDK y exportación JSON. |
 | `infra/` | Diseño de entornos y pruebas de infraestructura. |
+
+## Candidata M1
+
+[Guía por rol](docs/integracion.md) · [Dashboard](apps/dashboard/README.md) · [Distribución](docs/M11-release.md) · [Licencia Apache-2.0](LICENSE) · [Seguridad](SECURITY.md) · [Contribuir](CONTRIBUTING.md)
+
+Ejecutar `pnpm dashboard` para ver las cuatro compras del piloto en testnet. La consulta privada se conecta al SDK del agente. No se requiere credencial del comprador para la demostración.
 
 ## Desarrollo
 

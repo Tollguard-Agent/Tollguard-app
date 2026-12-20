@@ -1,0 +1,24 @@
+unit
+✔ M11 · isolated status after delivery · standard (10.040583ms)
+✔ M11 · isolated status after delivery · strict (18.507167ms)
+✔ M11 · only an explicit same-origin POST may inspect the agent-bound purchase (23.376625ms)
+ℹ tests 51
+ℹ pass 51
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+db
+✔ M10b cutover standard (5994.62925ms)
+✔ M10b cutover strict (6560.677542ms)
+ℹ tests 59
+ℹ pass 59
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+125 checks passed · transferred 1250 simulated sats
+standard Clarity = TypeScript 762 bytes, Q fbef2aa8118c935be5ec74de15475176d67608ef18936eebe45f1f2ef9363175
+strict Clarity = TypeScript 928 bytes, Q 86cc3520de1346a0fcb707ccc2760bde8a10654d740891c32d6c0956483cf9f8
+Validated 4 tarballs, TypeScript, Express and Hono
+Validated 4 tarballs, TypeScript, Express and Hono

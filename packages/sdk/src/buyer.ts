@@ -93,7 +93,7 @@ export function createTollguardClient(config:BuyerConfig) {
   const pubkey = wallet.publicKey
   const payer = getAddressFromPublicKey(pubkey,'testnet')
 
-  async function send(p: Exclude<Purchase,{phase:'closed'}>, op:Operation, url:string, extra:Record<string,string>={}) {
+  async function send(p: {secret:string,purchaseId:string}, op:Operation, url:string, extra:Record<string,string>={}) {
     const key = createPrivateKey({key:Buffer.from(p.secret,'base64'),type:'pkcs8',format:'der'})
     const headers = await signGet(url,op,{
       'tollguard-purchase-id':p.purchaseId, 'tollguard-merchant':merchantId,
@@ -103,6 +103,41 @@ export function createTollguardClient(config:BuyerConfig) {
       redirect:'error',signal:AbortSignal.timeout(15000)})
     if (response.redirected || (response.url && response.url !== url)) throw Error('UNEXPECTED_REDIRECT')
     return response
+  }
+
+  function matches(status:Record<string,unknown> & {confirmations?:{required:number}},q:Quote) {
+    return !!status && !(status.payId !== q.payId || status.mode !== q.mode || status.network !== network ||
+            status.quote !== 'admitted' || status.confirmations?.required !== q.depth ||
+            (q.settlement && (status.settlementContract !== q.settlement.contract ||
+              status.writerGeneration !== String(q.settlement.generation) ||
+              status.guard !== q.settlement.guard || status.version !== q.settlement.version ||
+              status.issuerKeyId !== q.settlement.issuerKeyId || status.expiryHeight !== q.settlement.expiryHeight)))
+  }
+
+  // Only a fresh status proof leaves the agent. No resumption or wallet authorization.
+  async function inspect(operationId:string) {
+    const p=journal(store).read(operationId)?.purchase
+    if (!operationId || !p || p.operator!==operatorId || p.merchant!==merchantId ||
+        p.payer!==payer || new URL(p.url).origin!==origin) throw Error('UNKNOWN_OPERATION')
+    if (p.phase==='closed' && (!p.retained || p.retained.until<=Date.now())) throw Error('PROOF_EXPIRED')
+    const proof=p.phase==='closed'?p.retained:p
+    if (!proof || !('quote' in proof) || !proof.quote) throw Error('NO_STATUS_PROOF')
+    const q=proof.quote
+    if (q.operatorId!==operatorId || q.merchantId!==merchantId || q.payer!==payer)
+      throw Error('STATUS_MISMATCH')
+    const response=await send({secret:proof.secret,purchaseId:q.purchaseId},'status',origin+'/v1/payments/'+q.payId)
+    if (response.status!==200) throw Error(response.status===404?'UNKNOWN_OPERATION':'STATUS_UNAVAILABLE')
+    const status=await response.json()
+    const observed=status?.confirmations?.observed
+    if (!matches(status,q) || (status.incident!==undefined && typeof status.incident!=='boolean') || !Number.isSafeInteger(observed) || observed<0 ||
+        !['pending','submitted','included','confirmed','failed','reconciling'].includes(status.settlement) ||
+        !['ungranted','reserved','served','uncertain'].includes(status.delivery) ||
+        (status.txId!==undefined && !validTx(status.txId)) ||
+        (status.settlement==='confirmed' && (observed<q.depth || !validTx(status.txId))))
+      throw Error('STATUS_MISMATCH')
+    return {network,mode:q.mode,sponsorship:q.sponsorship,payId:q.payId,amount:q.amount,
+      txId:status.txId as string|undefined,settlement:status.settlement as string,delivery:status.delivery as string,
+      incident:status.incident===true,observed:observed as number,required:q.depth}
   }
 
   async function run(operationId:string, start?:{path:string,maxSats:bigint}):Promise<BuyerResult> {
@@ -142,7 +177,7 @@ export function createTollguardClient(config:BuyerConfig) {
       if (p.phase === 'signing') return review('SIGNATURE_UNCERTAIN')
       const close = (r:Snapshot,code:string) => {
         db.save(operationId,r.revision,{phase:'closed',code,merchant:merchantId,operator:operatorId,payer,url:p.url,maxSats:p.maxSats,
-          retained:{secret:p.secret,until:Date.now()+7*86400000}})
+          retained:{secret:p.secret,quote:'quote' in r.purchase?r.purchase.quote:undefined,until:Date.now()+7*86400000}})
       }
 
       async function outcome(state:Submitted, saved:Snapshot, response:Response, txId?:string) {
@@ -180,12 +215,7 @@ export function createTollguardClient(config:BuyerConfig) {
         const response = await send(p,'status',origin+'/v1/payments/'+q.payId)
         if (response.status !== 200) return review('STATUS_UNAVAILABLE')
         const status = await response.json()
-        if (status.payId !== q.payId || status.mode !== q.mode || status.network !== network ||
-            status.quote !== 'admitted' || status.confirmations?.required !== q.depth ||
-            (q.settlement && (status.settlementContract !== q.settlement.contract ||
-              status.writerGeneration !== String(q.settlement.generation) ||
-              status.guard !== q.settlement.guard || status.version !== q.settlement.version ||
-              status.issuerKeyId !== q.settlement.issuerKeyId || status.expiryHeight !== q.settlement.expiryHeight))) return review('STATUS_MISMATCH')
+        if (!matches(status,q)) return review('STATUS_MISMATCH')
         if (status.settlement === 'failed' && status.delivery === 'ungranted' &&
             ['SPONSOR_INSUFFICIENT_STX','PAYER_INSUFFICIENT_SBTC','SPONSOR_BUSY','SPONSOR_POLICY',
               'SPONSOR_BUDGET_EXCEEDED','SPONSOR_NONCE_CONFLICT','PAYER_NONCE_MISMATCH','FEE_CHANGED',
@@ -277,6 +307,7 @@ export function createTollguardClient(config:BuyerConfig) {
     }
   }
   return {
+    inspect,
     get:(path:string, options:{operationId:string,maxSats:bigint})=>run(options.operationId,{path,maxSats:options.maxSats}),
     resume:(operationId:string)=>run(operationId),
     async wait(operationId:string, signal?:AbortSignal):Promise<BuyerResult> {

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Tollguard · Pagos sBTC</title>
+<link rel="stylesheet" href="style.css"><script type="module" src="app.js"></script>
+<header><nav><svg width="32" height="34" viewBox="0 0 32 34" fill="none"><path stroke="#61f4c3" stroke-width="3" d="M16 2 30 7v9q-1 9-14 16Q3 25 2 16V7Z M8 11h16m-8 0v12"/></svg><b>Tollguard</b><small id="version"></small><span class="network">● Stacks Testnet</span></nav></header>
+<main>
+<div class="bar"><div><label>M1 &nbsp; / &nbsp; OPERACIONES</label><h1>Pagos en sBTC</h1></div>
+<button id="inspect">Consultar mi compra</button></div>
+<p id="notice" role="status">Cargando evidencias…</p>
+<section id="metrics"></section>
+<div class="layout">
+<article><div class="bar"><h2>Pagos de prueba</h2><select aria-label="Filtrar por modo" id="mode"><option value="">Todos los modos</option><option>Strict</option><option>Standard</option></select></div>
+<div id="rows"></div></article>
+<article id="detail" aria-live="polite"></article>
+</div>
+<article id="contracts"><h2>Contratos del piloto</h2></article>
+<footer>Tollguard · M1 &nbsp; / &nbsp; Datos de testnet · Sin valor monetario</footer>
+</main></html>

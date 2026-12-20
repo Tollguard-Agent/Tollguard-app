@@ -28,7 +28,7 @@ jobs:
       - run: node scripts/m10-independence.mjs 2>&1 | tee "$RUNNER_TEMP/independence.log"
       - run: pnpm contracts 2>&1 | tee "$RUNNER_TEMP/simnet.log"
       - run: pnpm m09:g1 2>&1 | tee "$RUNNER_TEMP/candidates.log"
-      - run: pnpm inventory && git diff --exit-code -- docs/OSS.md
+      - run: pnpm release:check && cp .cache/release/*/manifest.json manifest.json && git diff --exit-code -- docs/OSS.md docs/OSS.csv
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -40,3 +40,5 @@ jobs:
             ${{ runner.temp }}/candidates.log
             ${{ runner.temp }}/independence.log
             docs/OSS.md
+            docs/OSS.csv
+            manifest.json

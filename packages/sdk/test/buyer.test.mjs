@@ -400,3 +400,25 @@ test('M08 · Strict recovery rejects a status from a different guard without pay
   assert.deepEqual(state.ops,['quote','pay','status'])
   assert.equal(state.signs,1)
 })
+
+for(const mode of ['standard','strict']) test('M11 · isolated status after delivery · '+mode,async t=>{
+  t.mock.timers.enable({apis:['Date'],now:1800000000000})
+  const {make,state,open,outcome,q}=setup(t,mode)
+  const op=options.operationId
+  assert.equal((await make().get('/daily',options)).status,'delivered')
+  const client=make({store:open()})
+  await assert.rejects(client.inspect(q.payId),/UNKNOWN_OPERATION/)
+  outcome.delivery='served'
+  outcome.secret='never export'
+  const receipt=await client.inspect(op)
+  assert.equal(receipt.payId,q.payId)
+  assert.equal(receipt.delivery,'served')
+  assert.equal(receipt.secret,undefined)
+  outcome.payId='cd'.repeat(32)
+  await assert.rejects(client.inspect(op),/STATUS_MISMATCH/)
+  t.mock.timers.tick(8*86400000)
+  await assert.rejects(client.inspect(op),/PROOF_EXPIRED/)
+  assert.deepEqual(state.ops,['quote','pay','status','status'])
+  assert.equal(state.signs,1)
+  assert.equal(state.deliveries,1)
+})
