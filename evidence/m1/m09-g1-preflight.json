@@ -1,0 +1,122 @@
+{
+  "reviewedCommit": "acee9b920e1fd7da360472d911a1359ca759ab84",
+  "network": "testnet",
+  "local": {
+    "tests": 48,
+    "postgresTests": 51,
+    "simnetChecks": 125,
+    "candidateGovernanceChecks": 14,
+    "brandCheck": true
+  },
+  "chain": {
+    "utc": "2026-12-20T18:32:25.620Z",
+    "height": 1375660,
+    "depths": [
+      0,
+      0
+    ],
+    "manifestHash": "be8b1546cabcc6a16dfb8895146765e36c13c3a36f8b075829af03d267750626",
+    "priorJournals": [],
+    "wallets": {
+      "deployer": {
+        "nonce": "4",
+        "busy": false,
+        "balanceMicroSTX": "495998245"
+      },
+      "guardian": {
+        "nonce": "0",
+        "busy": false,
+        "balanceMicroSTX": "1000000"
+      },
+      "council1": {
+        "nonce": "0",
+        "busy": false,
+        "balanceMicroSTX": "501000000"
+      },
+      "council2": {
+        "nonce": "0",
+        "busy": false,
+        "balanceMicroSTX": "1000000"
+      },
+      "council3": {
+        "nonce": "0",
+        "busy": false,
+        "balanceMicroSTX": "1000000"
+      }
+    },
+    "broadcast": false,
+    "tokenTransfer": {
+      "name": "transfer",
+      "access": "public",
+      "args": [
+        {
+          "name": "amount",
+          "type": "uint128"
+        },
+        {
+          "name": "sender",
+          "type": "principal"
+        },
+        {
+          "name": "recipient",
+          "type": "principal"
+        },
+        {
+          "name": "memo",
+          "type": {
+            "optional": {
+              "buffer": {
+                "length": 34
+              }
+            }
+          }
+        }
+      ],
+      "outputs": {
+        "type": {
+          "response": {
+            "ok": "bool",
+            "error": "uint128"
+          }
+        }
+      }
+    }
+  },
+  "token": {
+    "utc": "2026-12-20T18:33:05.813Z",
+    "tip": 1375663,
+    "publish_height": 1162,
+    "chainId": 2147483648,
+    "token": "SN3VMHXEN64ZZF71JQ5VESXDWTR301XTTXGF4J8F1.sbtc-token",
+    "asset": "sbtc-token",
+    "sourceSha256": "8f0a0edd55fa25613aac50769cf18a671227333850950d4f7f1f913ea0a9c8d1"
+  },
+  "quote": {
+    "utc": "2026-12-20T18:33:08.863Z",
+    "nextNonce": "4",
+    "fees": [
+      {
+        "contractName": "replay-guard",
+        "bytes": 6703,
+        "estimatedMicroSTX": "166565"
+      },
+      {
+        "contractName": "settlement-v1",
+        "bytes": 3250,
+        "estimatedMicroSTX": "165769"
+      }
+    ],
+    "perContractMicroSTX": "300000",
+    "limitMicroSTX": "600000",
+    "estimatedTotalMicroSTX": "332334",
+    "withinLimits": true,
+    "balanceMicroSTX": "495998245",
+    "fundedForEstimate": true,
+    "administrationMicroSTX": "100000",
+    "scheduleLimitMicroSTX": "40000",
+    "emergencyReserveMicroSTX": "60000",
+    "broadcast": false
+  },
+  "scope": "Pre-publication only. No deployment, council vote or native Strict payment.",
+  "recheckBeforeEachPublication": true
+}
