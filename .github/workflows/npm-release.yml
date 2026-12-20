@@ -1,0 +1,130 @@
+name: Coordinated npm release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact stable version without v
+        type: string
+        required: true
+      confirmation:
+        description: Keep preview for a rehearsal or enter publish-vX.Y.Z
+        type: string
+        default: preview
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      artifact: ${{ steps.bundle.outputs.artifact-id }}
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Require matching version and successful M1 on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONFIRM: ${{ inputs.confirmation }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$VERSION" == "$(node -p "require('./packages/sdk/package.json').version")" ]]
+          [[ "$CONFIRM" == preview || "$CONFIRM" == "publish-v$VERSION" ]]
+          result=$(gh run list --workflow m1.yml --branch main --event push --commit "$GITHUB_SHA" --limit 1 --json conclusion --jq '.[0].conclusion')
+          [[ "$result" == success ]]
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$VERSION" --jq '.[].ref')
+          if grep -Fxq "refs/tags/v$VERSION" <<< "$tag"; then exit 1; fi
+      - run: npm install -g pnpm@10.14.0 --ignore-scripts && pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm check:brand && pnpm test && pnpm release:preview
+      - run: git diff --exit-code -- docs/OSS.md docs/OSS.csv
+      - id: bundle
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: npm-${{ github.sha }}-${{ github.run_attempt }}
+          path: .cache/release/${{ inputs.version }}/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: prepare
+    if: inputs.confirmation == format('publish-v{0}', inputs.version) && vars.NPM_RELEASE_ENABLED == 'true'
+    environment: npm-production
+    permissions:
+      id-token: write
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact }}
+          merge-multiple: true
+          path: .cache/release/${{ inputs.version }}
+      - name: Publish reviewed tarballs with npm OIDC
+        env:
+          CONFIRM_RELEASE: ${{ inputs.confirmation }}
+        run: |
+          node -e "const [a,b,c]=process.argv[1].split('.').map(Number); if(a<11 || a===11 && (b<5 || b===5 && c<1)) process.exit(1)" "$(npm -v)"
+          node scripts/npm-release.mjs publish "$VERSION"
+
+  release:
+    needs: [prepare, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact }}
+          merge-multiple: true
+          path: .cache/release/${{ inputs.version }}
+      - name: Verify registry integrity and clean installation
+        run: |
+          for attempt in {1..10}; do
+            if node scripts/npm-release.mjs verify "$VERSION"; then break; fi
+            if [[ "$attempt" == 10 ]]; then exit 1; fi
+            sleep 10
+          done
+          cd "$(mktemp -d)"
+          npm install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/ "@tollguard/"{protocol,sdk,express,hono}"@$VERSION"
+          node --input-type=module -e "for(const pkg of ['protocol','sdk','express','hono']) await import('@tollguard/'+pkg)"
+      - name: Create a single GitHub release at the validated commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dir=".cache/release/$VERSION"
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Tollguard v$VERSION" \
+            --notes-file "$dir/RELEASE.md" "$dir/manifest.json" "$dir"/*.tgz
