@@ -1,0 +1,132 @@
+{
+  "network": "testnet",
+  "manifestHash": "85f63c5e1f2a2b841d17f662d1d3bdde2aa3066c4018ff1980d4a0c4ecd20cca",
+  "guard": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.replay-guard",
+  "operation": "schedule",
+  "args": [
+    "u0",
+    "'ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.settlement-v1",
+    "u1",
+    "0x93a7eacbc1f050e2851b958acfd7cd43277c8ca72d09e302481313b8422e7c28",
+    "u1375870",
+    "u1385870"
+  ],
+  "activation": 1375870,
+  "retirementExclusive": 1385870,
+  "activeBlocks": 10000,
+  "votes": [
+    {
+      "txId": "0xa7bb9cd35980a00eefac96163ad5f29035632dceaca03621e33c1bb2aa9ce3c6",
+      "voter": "ST2JBRNQRAW6YGT5KNJCZD9KCPBWX9WP159HNGEYR",
+      "feeMicroSTX": "2432",
+      "nonce": 0,
+      "height": 1375812,
+      "tip": 1375814,
+      "confirmations": 3,
+      "blockHash": "0x122d4d5e8c1f0e163702516bbb96cb176ece85cae161f6bdd413bf1b12b7d900",
+      "canonical": true,
+      "status": "success",
+      "result": "(ok false)",
+      "feeSource": "per-byte",
+      "explorer": "https://explorer.hiro.so/txid/0xa7bb9cd35980a00eefac96163ad5f29035632dceaca03621e33c1bb2aa9ce3c6?chain=testnet"
+    },
+    {
+      "txId": "0x0f1c994a8df549c46770af78d2c0a7dba28f259faa347274702c98fa944c57a1",
+      "voter": "STQJ836ZT1MFX0ZA1FFRTS4H67CCW4DVQJNQ264Q",
+      "feeMicroSTX": "862",
+      "nonce": 0,
+      "height": 1375816,
+      "tip": 1375817,
+      "confirmations": 2,
+      "blockHash": "0x6b5bc4ba18ec64e8f02123beb58ea1ee18b13358fcc8d16f1b95a645e717d349",
+      "canonical": true,
+      "status": "success",
+      "result": "(ok true)",
+      "feeSource": "transaction",
+      "explorer": "https://explorer.hiro.so/txid/0x0f1c994a8df549c46770af78d2c0a7dba28f259faa347274702c98fa944c57a1?chain=testnet"
+    }
+  ],
+  "budgetMicroSTX": {
+    "perVote": 20000,
+    "total": 40000,
+    "spent": 3294,
+    "emergencyReserve": 60000
+  },
+  "scheduled": {
+    "utc": "2026-12-20T18:55:58.828Z",
+    "height": 1375818,
+    "depths": [
+      114,
+      87
+    ],
+    "status": "{ operator: 0x032bcf3aa363c16a1a70d71f73ea8715fdec965b306e7379cb473f0689f15e86, paused: false, revision: u1, successor: none }",
+    "writer": "(some { activation: u1375870, issuer: 0x93a7eacbc1f050e2851b958acfd7cd43277c8ca72d09e302481313b8422e7c28, retirement: u1385870, revoked: false })",
+    "check": "(err u410)"
+  },
+  "active": {
+    "utc": "2026-12-20T19:04:35.158Z",
+    "height": 1375872,
+    "depths": [
+      168,
+      141
+    ],
+    "status": "{ operator: 0x032bcf3aa363c16a1a70d71f73ea8715fdec965b306e7379cb473f0689f15e86, paused: false, revision: u1, successor: none }",
+    "writer": "(some { activation: u1375870, issuer: 0x93a7eacbc1f050e2851b958acfd7cd43277c8ca72d09e302481313b8422e7c28, retirement: u1385870, revoked: false })",
+    "check": "(ok true)"
+  },
+  "checks": {
+    "profile": "strict",
+    "mode": "managed",
+    "resource": "m09-strict-v1-managed",
+    "writer": {
+      "contract": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.settlement-v1",
+      "guard": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.replay-guard",
+      "version": 1,
+      "generation": 1,
+      "issuerKeyId": "93a7eacbc1f050e2851b958acfd7cd43277c8ca72d09e302481313b8422e7c28"
+    },
+    "payerSats": "9750",
+    "sponsorMicroSTX": "499993438",
+    "broadcast": false
+  },
+  "strictRehearsal": {
+    "utc": "2026-12-20T19:05:00.030Z",
+    "profile": "strict",
+    "mode": "managed",
+    "resource": "m09-strict-v1-managed",
+    "amountSats": "125",
+    "depth": 2,
+    "http": 402,
+    "issuerVerified": true,
+    "expiryHeight": 1375898,
+    "mtlsLookup": true,
+    "bytes": 1317,
+    "payerSats": "9750",
+    "sponsorMicroSTX": "499993438",
+    "estimate": {
+      "estimatedEachMicroSTX": 1317,
+      "estimationError": "NoEstimateAvailable",
+      "withinLimit": true,
+      "source": "per-byte"
+    },
+    "budget": {
+      "dailyMicroSTX": 10000,
+      "usedMicroSTX": {
+        "wallet": 6562,
+        "merchant": 9705,
+        "delegation": 6562
+      },
+      "remainingMicroSTX": 295
+    },
+    "affordable": false,
+    "routeEnabled": false,
+    "paymentSigned": false,
+    "broadcast": false
+  },
+  "managedRoute": {
+    "expiresUTC": "2026-12-21T19:04:47.263124",
+    "enabled": false,
+    "maxFee": 10000,
+    "sponsorAttempts": 0
+  }
+}

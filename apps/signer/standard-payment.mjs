@@ -1,5 +1,5 @@
 // One dedicated M09 testnet purchase. A restart may observe, never create a second payment.
-import {createPrivateKey,hash,randomBytes} from 'node:crypto'
+import {generateKeyPairSync,createPrivateKey,hash,randomBytes} from 'node:crypto'
 import {once} from 'node:events'
 import {createServer} from 'node:http'
 import {join} from 'node:path'
@@ -8,9 +8,9 @@ import {isDeepStrictEqual} from 'node:util'
 import express from 'express'
 import {Hono} from 'hono'
 import {createAdaptorServer} from '@hono/node-server'
-import {privateKeyToPublic} from '@stacks/transactions'
-import {signGet} from '@tollguard/protocol'
-import {remoteAuthority,testnetNode} from '@tollguard/sponsorship'
+import {deserializeTransaction,privateKeyToPublic} from '@stacks/transactions'
+import {signGet,deliveryHash,checkOffer,unsignedPayment} from '@tollguard/protocol'
+import {preflight,remoteAuthority,testnetNode} from '@tollguard/sponsorship'
 import {localDatabase,repository,workerDatabase,queue,observations} from '../../packages/storage/dist/index.js'
 import {createTollguardClient,stacksWallet,openPurchaseStore} from '../../packages/sdk/dist/buyer.js'
 import {journal} from '../../packages/sdk/dist/purchases.js'
@@ -18,7 +18,8 @@ import * as expressAdapter from '../../packages/express/dist/index.js'
 import * as honoAdapter from '../../packages/hono/dist/index.js'
 import {facilitator} from '../api/dist/facilitator.js'
 import {worker} from '../worker/dist/index.js'
-import {prepareRoute,strictDir,strictResource,issuerFor,ready,consumption} from './strict-pilot.mjs'
+import {prepareRoute,strictDir,strictResource,issuerFor,ready,consumption,remainingBudget} from './strict-pilot.mjs'
+import {quoteContractFee} from './deploy-testnet.mjs'
 import {candidates} from './prepare-g1.mjs'
 import {chainTip,observer,hiro} from '../worker/dist/observer.js'
 import {signerServer} from './dist/index.js'
@@ -36,6 +37,8 @@ const operationPrefix='m09-'+profile+'-'+mode+'-'
 
 async function run(cmd) {
   const send=cmd==='send-125'
+  const rehearsal=cmd==='rehearse'
+  if (rehearsal) ensure(strict && !byos && process.env.TOLLGUARD_ENABLE_TESTNET_BROADCAST!=='yes','INVALID_REHEARSAL')
   const plan=inspect(root)
   const {operatorId,merchantId,addresses:{payer,payee,[mode]:sponsor}}=plan
   check(dir,true)
@@ -72,9 +75,16 @@ async function run(cmd) {
       ${enabled?"AND NOT enabled AND max_fee="+cap:""} RETURNING enabled`)
     ensure(result===(enabled?'t':'f'),'ROUTE_ERROR')
   }
-  if (!send) route(false)
+  if (cmd==='observe') route(false)
   database(plan,false,credential)
-  if (strict && send) {
+  let estimate
+  if (strict && !byos) chain.estimate=async bytes=>{
+    const tx=deserializeTransaction(bytes)
+    ensure(tx.payload.functionName.content==='settle','INVALID_CALL')
+    estimate=await quoteContractFee(tx,BigInt(cap))
+    return BigInt(estimate.estimatedEachMicroSTX)
+  }
+  if (strict && (send || rehearsal)) {
     const ok=admin(`SELECT EXISTS(SELECT FROM access_grants WHERE credential_hash='${actor}'
       AND can_issue AND can_read AND revoked_at IS NULL AND valid_until>now())`)
     ensure(ok==='t','GRANT_EXPIRED')
@@ -98,7 +108,7 @@ async function run(cmd) {
     const previous=await allAttempts()
     const index=previous.filter(denied).length
     const operationId=operationPrefix+String(index+1).padStart(3,'0')
-    if (send) ensure(previous.every(denied),'ALREADY_ATTEMPTED')
+    if (send || rehearsal) ensure(previous.every(denied),'ALREADY_ATTEMPTED')
     if (send && index) {
       const estimate=chain.estimate
       chain.estimate=async bytes=>{
@@ -131,6 +141,42 @@ async function run(cmd) {
         signer.clientFingerprint),signer.port)
     } else if (!send) stopOwner=await startOwner('observe',sponsor)
     const remote=remoteAuthority(settings.routes[0].endpoint,{cert:get('client.pem'),key:get('client.key'),ca:get('server.pem')})
+    if (rehearsal) {
+      const {privateKey,publicKey}=generateKeyPairSync('ed25519')
+      const purchaseId=randomBytes(32).toString('hex')
+      const url=origin+path
+      const headers=await signGet(url,'quote',{'tollguard-purchase-id':purchaseId,
+        'tollguard-merchant':merchantId,'tollguard-payer':payer},privateKey)
+      const response=await fetch(host+path,{headers,redirect:'error',signal:AbortSignal.timeout(20000)})
+      await response.body?.cancel()
+      const raw=response.headers.get('payment-required')
+      ensure(response.status===402 && raw && raw.length<=12288,'OFFER_REQUIRED')
+      const message=JSON.parse(Buffer.from(raw,'base64').toString())
+      const {terms:q,signature}=message.accepts[0].extra.tollguard
+      checkOffer(message,url,q,Math.floor(Date.now()/1000),signature)
+      const {expiryHeight,...deployment}=q.settlement
+      ensure(q.purchaseId===purchaseId && q.operatorId===operatorId && q.merchantId===merchantId &&
+        q.deliveryHash===deliveryHash(publicKey.export({format:'jwk'}).x) && q.subjectHash===null &&
+        q.requestHash===hash('sha256','GET\n'+url) && q.resourceHash===hash('sha256',resource+':1') &&
+        q.mode==='strict' && q.amount===sats && q.depth===2 && q.payer===payer && q.payee===payee &&
+        q.sponsor===sponsor && q.sponsorship===mode && isDeepStrictEqual(deployment,writer),'OFFER_MISMATCH')
+      const buyer=await chain.payer(payer)
+      const tx=await unsignedPayment(q,privateKeyToPublic(read(home,'payer.key')),buyer.nonce,signature)
+      const originBytes=tx.serialize()
+      const fee=await preflight(chain,q,originBytes,buyer.nonce)
+      const wallet=await chain.sponsor(sponsor)
+      const decision=await remote.lookup({id:randomBytes(32).toString('hex'),terms:q,origin:originBytes,fee:String(fee)})
+      ensure(decision.state==='unknown' && !wallet.busy && wallet.available>=fee,'SPONSOR_NOT_READY')
+      database(plan,false,credential)
+      ensure(!executions && !(await allAttempts()).length && !broadcasts && !signatures,'UNEXPECTED_ATTEMPT')
+      const budget=remainingBudget(plan)
+      report({utc:new Date().toISOString(),profile,mode,resource,amountSats:q.amount,depth:q.depth,
+        http:response.status,issuerVerified:true,expiryHeight,mtlsLookup:true,bytes:tx.serializeBytes().length,
+        payerSats:String(buyer.available),sponsorMicroSTX:String(wallet.available),estimate,budget,
+        affordable:estimate.withinLimit && BigInt(budget.remainingMicroSTX)>=fee,
+        routeEnabled:false,paymentSigned:false,broadcast:false})
+      return
+    }
     const jobs=worker({key,jobs:queue(work),routes:[{operatorId,sponsor,mode,authority:remote}],
       chain:{...chain,async broadcast(bytes) {
         ensure(send && ++broadcasts===1,'BROADCAST_DISABLED')
@@ -153,6 +199,10 @@ async function run(cmd) {
       async authorize(tx,q){
         ensure(send && ++signatures===1 && q.amount===sats && q.payer===payer && q.payee===payee &&
           q.sponsor===sponsor && q.sponsorship===mode && q.depth===2 && q.mode===profile,'UNAUTHORIZED')
+        if (strict && !byos) {
+          const fee=await chain.estimate(tx.transaction.serialize())
+          ensure(fee<=BigInt(remainingBudget(plan).remainingMicroSTX),'SPONSOR_BUDGET_EXCEEDED')
+        }
         payId=q.payId
         tx.signOrigin(payerKey)
       }})
@@ -246,7 +296,7 @@ if (import.meta.main) {
   process.umask(0o077)
   try {
     const cmd=process.argv[2]?.replace(/^strict-/,'')
-    ensure(process.argv.length===(byos?4:3) && (['send-125','observe'].includes(cmd) || (strict && ['setup','check'].includes(cmd))),'INVALID_COMMAND')
+    ensure(process.argv.length===(byos?4:3) && (['send-125','observe'].includes(cmd) || (strict && ['setup','check','rehearse'].includes(cmd))),'INVALID_COMMAND')
     ensure(cmd!=='send-125' || process.env.TOLLGUARD_ENABLE_TESTNET_BROADCAST==='yes','BROADCAST_DISABLED')
     if (strict && cmd==='send-125') ensure(process.env.TOLLGUARD_STRICT_MANIFEST===candidates().manifestHash,'UNAPPROVED_MANIFEST')
     await run(cmd)

@@ -105,7 +105,7 @@ test('publication caps apply even if the total fits and never enable broadcast',
 import {spawnSync} from 'node:child_process'
 import {Cl} from '@stacks/transactions'
 import {candidates,simulate} from '../prepare-g1.mjs'
-import {checkStep,scheduleArgs,validateCost,readGuard,voteLimit,scheduleQuote} from '../deploy-testnet.mjs'
+import {checkStep,scheduleArgs,validateCost,readGuard,voteLimit,scheduleQuote,quoteVote} from '../deploy-testnet.mjs'
 
 test('M09.2 · reproduce both candidates from public files, reject identity drift',()=>{
   const {plan,manifest,bodies,writer}=candidates()
@@ -160,7 +160,7 @@ test('M09.2 · publication and Strict purchase commands fail closed before loadi
 })
 
 import {submitOnce} from '../deploy-testnet.mjs'
-import {makeUnsignedContractDeploy,privateKeyToPublic,randomPrivateKey,deserializeTransaction} from '@stacks/transactions'
+import {makeUnsignedContractCall,makeUnsignedContractDeploy,privateKeyToPublic,randomPrivateKey,deserializeTransaction} from '@stacks/transactions'
 
 test('M09.2 · a lost publish response leaves a durable txId and forbids a second transmission',async t=>{
   const {dir}=setup(t)
@@ -203,4 +203,37 @@ test('G1 · a missing schedule estimate never passes the per-vote budget check',
   assert.equal(scheduleQuote(400,{reason:'NoEstimateAvailable'}).withinLimit,false)
   assert.throws(()=>quote(0))
   assert.throws(()=>scheduleQuote(503,{}))
+})
+
+test('G1 · only NoEstimateAvailable permits a per-byte vote fee, still capped',async()=>{
+  const {writer,manifest}=candidates()
+  const tx=await makeUnsignedContractCall({network:'testnet',publicKey:privateKeyToPublic(randomPrivateKey()),
+    nonce:0n,fee:0n,contractAddress:manifest.deployer,contractName:'replay-guard',functionName:'schedule',
+    functionArgs:scheduleArgs(writer,200,1200,100),validateWithAbi:false})
+  const missing=()=>Response.json({reason:'NoEstimateAvailable'},{status:400})
+  const rate=n=>url=>url.endsWith('/transaction')?missing():new Response(String(n))
+  const result=await quoteVote(tx,rate(2))
+  assert.equal(result.estimatedEachMicroSTX,2*tx.serializeBytes().length)
+  assert.equal(result.withinLimit,true)
+  assert.equal((await quoteVote(tx,rate(100))).withinLimit,false)
+  await assert.rejects(quoteVote(tx,rate(0)))
+  await assert.rejects(quoteVote(tx,async()=>Response.json({reason:'NoEstimateAvailable'},{status:503})))
+  const high=await quoteVote(tx,async()=>Response.json({estimations:[{},{fee:20001}]}))
+  assert.equal(high.source,'transaction')
+  assert.equal(high.withinLimit,false)
+})
+
+import {budgetSnapshot} from '../strict-pilot.mjs'
+test('Strict rehearsal · the tightest daily budget applies, including existing holds',()=>{
+  assert.equal(budgetSnapshot(['6562','9705','6562'],10000).remainingMicroSTX,295)
+  assert.equal(budgetSnapshot(['0','0','10001'],10000).remainingMicroSTX,0)
+  assert.equal(budgetSnapshot(['0','0','0'],10000).remainingMicroSTX,10000)
+  assert.throws(()=>budgetSnapshot(['0','0',''],10000))
+})
+
+test('Strict rehearsal · refuses a broadcasting environment before reading keys',()=>{
+  const child=spawnSync(process.execPath,['apps/signer/standard-payment.mjs','strict-rehearse'],{
+    env:{TOLLGUARD_ENABLE_TESTNET_BROADCAST:'yes'},encoding:'utf8'})
+  assert.equal(child.status,1)
+  assert.match(child.stderr,/INVALID_REHEARSAL/)
 })

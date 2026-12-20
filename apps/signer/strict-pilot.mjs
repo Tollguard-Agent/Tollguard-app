@@ -51,3 +51,25 @@ export async function consumption(q,height,call=readGuard) {
   if (Cl.serialize(record)!==Cl.serialize(expected)) throw Error('CONSUMPTION_MISMATCH')
   return {K:Cl.serialize(key),Q:commitment(q),writer:s.contract,guard:s.guard,generation:s.generation,height}
 }
+
+// Diagnostic only. The admission trigger remains authoritative under concurrent requests.
+export function remainingBudget(plan) {
+  const {operatorId:o,merchantId:m,addresses:{[mode]:s},delegations:{[mode]:d}}=plan
+  if (![o,m,d].every(x=>/^[a-f0-9]{64}$/.test(x)) || !/^ST[A-Z0-9]+$/.test(s))
+    throw Error('INVALID_BUDGET_SCOPE')
+  const row=admin(`SELECT
+    coalesce(sum(fee) FILTER (WHERE sponsor='${s}'),0),
+    coalesce(sum(fee) FILTER (WHERE operator_id='${o}' AND merchant_id='${m}'),0),
+    coalesce(sum(fee) FILTER (WHERE operator_id='${o}' AND delegation_id='${d}'),0)
+    FROM sponsor_attempts WHERE state<>'denied'
+    AND (state<>'spent' OR reserved_day=(now() AT TIME ZONE 'UTC')::date)`)
+  return budgetSnapshot(row.split('|'),Number(cap))
+}
+
+export function budgetSnapshot(used,limit) {
+  if (used.length!==3 || !used.every(x=>/^\d+$/.test(x) && Number.isSafeInteger(Number(x))) ||
+    !Number.isSafeInteger(limit) || limit<=0) throw Error('INVALID_BUDGET')
+  const [wallet,merchant,delegation]=used.map(Number)
+  return {dailyMicroSTX:limit,usedMicroSTX:{wallet,merchant,delegation},
+    remainingMicroSTX:Math.max(0,limit-Math.max(wallet,merchant,delegation))}
+}

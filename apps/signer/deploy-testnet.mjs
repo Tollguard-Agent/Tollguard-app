@@ -2,7 +2,7 @@
 import {hash} from 'node:crypto'
 import {writeFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {Cl,PayloadType,serializePayloadBytes,makeUnsignedContractDeploy,makeUnsignedContractCall,privateKeyToPublic,TransactionSigner} from '@stacks/transactions'
+import {Cl,PayloadType,fetchFeeEstimateTransfer,serializePayloadBytes,makeUnsignedContractDeploy,makeUnsignedContractCall,privateKeyToPublic,TransactionSigner} from '@stacks/transactions'
 import {testnet} from '@tollguard/protocol'
 import {testnetNode} from '@tollguard/sponsorship'
 import {chainTip,hiro} from '../worker/dist/observer.js'
@@ -84,29 +84,45 @@ export async function previewSchedule(c,transport=fetch) {
     status.paused.type==='false' && status.successor.type==='none','GUARD_STATE_CHANGED')
   requireOk((await query('get-writer',[Cl.principal(writer.contract),Cl.uint(writer.generation)])).type==='none' &&
     (await query('issuer-blocked',[Cl.bufferFromHex(writer.issuerKeyId)])).type==='false','WRITER_UNAVAILABLE')
-  const activation=height+60,retirement=activation+1000
+  const activation=height+60,retirement=activation+10000
   const args=scheduleArgs(writer,activation,retirement,height+1)
   // The fee endpoint only receives the payload and the length of a single-sig transaction.
   const tx=await makeUnsignedContractCall({network:'testnet',fee:0n,nonce:0n,
     publicKey:'0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798',
     contractAddress:m.deployer,contractName:'replay-guard',functionName:'schedule',functionArgs:args,validateWithAbi:false})
-  const response=await transport(base+'/v2/fees/transaction',{method:'POST',redirect:'error',
-    signal:AbortSignal.timeout(8000),headers:{'content-type':'application/json'},
-    body:JSON.stringify({transaction_payload:Buffer.from(serializePayloadBytes(tx.payload)).toString('hex'),
-      estimated_len:tx.serializeBytes().length})})
-  const quote=await response.json()
-  const fee=scheduleQuote(response.status,quote)
+  const fee=await quoteVote(tx,transport)
   return {manifestHash:c.manifestHash,height,depths,guard:writer.guard,voters:m.council.slice(0,2),
     function:'schedule',args:args.map(arg=>Cl.stringify(arg)),activation,retirement,exampleOnly:true,
     ...fee,capEachMicroSTX:Number(adminPerCall),totalCapMicroSTX:Number(scheduleTotal),broadcast:false}
 }
 
-export function scheduleQuote(status,quote) {
+// Mirror Stacks.js only for a missing contract estimate. Never bypass a quoted fee.
+export async function quoteVote(tx,transport=fetch) {
+  requireOk(tx.chainId===testnet.chainId && tx.payload.functionName.content==='schedule','INVALID_VOTE')
+  return quoteContractFee(tx,adminPerCall,transport)
+}
+
+export async function quoteContractFee(tx,limit,transport=fetch) {
+  requireOk(tx.chainId===testnet.chainId && tx.payload.payloadType===PayloadType.ContractCall,'INVALID_CALL')
+  const response=await transport(base+'/v2/fees/transaction',{method:'POST',redirect:'error',
+    signal:AbortSignal.timeout(8000),headers:{'content-type':'application/json'},
+    body:JSON.stringify({transaction_payload:Buffer.from(serializePayloadBytes(tx.payload)).toString('hex'),
+      estimated_len:tx.serializeBytes().length})})
+  const quote=await response.json()
+  const result=scheduleQuote(response.status,quote,limit)
+  if (result.estimatedEachMicroSTX!==null) return {...result,source:'transaction'}
+  const fallback=await fetchFeeEstimateTransfer({transaction:tx,network:'testnet',
+    client:{baseUrl:base,fetch:(url,init)=>transport(url,{...init,redirect:'error',signal:AbortSignal.timeout(8000)})}})
+  requireOk(fallback>0n && fallback<=BigInt(Number.MAX_SAFE_INTEGER),'INVALID_FEE_ESTIMATE')
+  return {...result,source:'per-byte',estimatedEachMicroSTX:Number(fallback),withinLimit:fallback<=limit}
+}
+
+export function scheduleQuote(status,quote,limit=adminPerCall) {
   if (status===400 && quote.reason==='NoEstimateAvailable')
     return {estimatedEachMicroSTX:null,estimationError:quote.reason,withinLimit:false}
   const fee=quote.estimations?.[1]?.fee
   requireOk(status===200 && Number.isSafeInteger(fee) && fee>0,'INVALID_FEE_ESTIMATE')
-  return {estimatedEachMicroSTX:fee,withinLimit:BigInt(fee)<=adminPerCall}
+  return {estimatedEachMicroSTX:fee,withinLimit:BigInt(fee)<=limit}
 }
 
 async function run() {
@@ -168,7 +184,9 @@ async function run() {
       codeBody:c.bodies[i]})
   }
   requireOk(tx.chainId===testnet.chainId,'NETWORK_MISMATCH')
-  const fee=await chain.estimate(tx.serialize())
+  const estimate=vote?await quoteVote(tx):null
+  const fee=vote?BigInt(estimate.estimatedEachMicroSTX):await chain.estimate(tx.serialize())
+  if (vote) console.log(JSON.stringify({step,estimate}))
   validateCost(fee,limit,wallet)
   await submitOnce({step,pin,args,tx,key,fee,wallet,journal:home,chain:testnetNode(base,true),
     report:entry=>console.log(JSON.stringify(entry))})
