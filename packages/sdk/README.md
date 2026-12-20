@@ -1,77 +1,142 @@
-# SDK comprador · M03
+# @tollguard/sdk
 
-El submódulo `@tollguard/sdk/buyer` está diseñado para agentes Node 24 con SQLite local. El comprador usa su wallet Stacks y una clave temporal Ed25519 por compra. No se registra en Tollguard ni recibe credenciales de comercio. Esta versión de desarrollo funciona con el perfil de testnet de [M01](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/protocol/README.md).
+**Let a Node.js agent pay for an HTTP resource with sBTC on Stacks testnet.** Your wallet signs the payment, a sponsor pays the STX network fee, and the SDK retrieves the resource once the merchant confirms settlement. Buyers need no Tollguard account or API key.
 
-## Integración
+**Stacks testnet** · **Node.js 24+** · **ES modules** · **TypeScript declarations included**
 
-Configurar una vez por aplicación, agente y entorno. Los valores de confianza del ejemplo provienen de la configuración del integrador. Verificar el dominio, receptor, sponsor, precio máximo y versión de recurso por un canal independiente del 402. Proporcionar una clave aleatoria de 32 bytes desde el gestor de secretos y una ruta absoluta en una carpeta local privada y persistente. Mantener la misma clave y archivo al reiniciar.
+[Website](https://tollguard.dev) · [Source](https://github.com/zzzbedream/Tollguard-app/tree/main/packages/sdk) · [Changelog](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/sdk/CHANGELOG.md) · [Security](https://github.com/zzzbedream/Tollguard-app/blob/main/SECURITY.md)
 
-```ts
-import { createTollguardClient, openPurchaseStore, stacksWallet } from '@tollguard/sdk/buyer'
+## Install
 
-const store = openPurchaseStore({
-  path: config.sqlitePath,
-  key: await secrets.readBuyerKey(),
-  agentId: config.agentId,
-  create: provisioningFirstInstall,
-})
-
-const wallet = stacksWallet({
-  publicKey: account.publicKey,
-  nextNonce: () => account.nextNonce(),
-  async authorize(signer, terms) {
-    await account.approvePayment(terms)
-    await account.signOriginOnly(signer)
-  },
-})
-
-const client = createTollguardClient({
-  origin: 'https://reports.example',
-  network: 'testnet',
-  operatorId: config.operatorId,
-  merchantId: config.merchantId,
-  wallet,
-  store,
-  resources: {
-    '/daily': {
-      resource: 'daily', version: 1, mode: 'standard', depth: 2,
-      payee: config.payee,
-      sponsors: { managed: config.sponsor, byos: config.ownSponsor },
-    },
-  },
-})
-
-const result = await client.get('/daily', { operationId: job.id, maxSats: 250n })
+```sh
+npm install @tollguard/sdk
 ```
 
-En este ejemplo `account`, `job`, `config`, `secrets` y `provisioningFirstInstall` pertenecen al integrador. La wallet programable autoriza el gasto y llama a [TransactionSigner.signOrigin](https://docs.stacks.co/reference/stacks.js/stacks-transactions/signing/transactionsigner) dentro de su entorno. También se puede implementar `BuyerWallet` con una wallet externa que reciba bytes y devuelva bytes firmados sin transmitir. El SDK reconstruye la transacción para comprobarlos antes de enviarlos. El integrador coordina los nonces de la wallet entre compras diferentes.
+The `/buyer` and `/x402` imports come with the SDK. The buyer uses Node's built-in SQLite and requires persistent local storage.
 
-Para permitir únicamente BYOS incluir solo `byos` en `sponsors`. Para Strict usar `mode: 'strict'`, añadir `settlement` con contract, version, guard, generation e issuerKeyId de confianza y proporcionar `currentHeight()` desde un lector canónico. El SDK exige cuatro bloques de margen antes y después de firmar. Una oferta ya admitida se sigue con sus términos originales aunque cambie la configuración.
+## Try a balance check offline
 
-## Recuperación
+Run this example as `check.mjs` with `node check.mjs`. It checks sample balances locally without a wallet, network request or transaction.
 
-Usar una referencia local estable y única por intención. El SDK nunca la transmite. Si se pierde la respuesta, reabrir el almacén sin `create` y ejecutar `await client.resume(job.id)`. Para esperar varias consultas usar `await client.wait(job.id, signal)`. La espera respeta Retry-After y limita a dos minutos la programación de consultas. Cancelar detiene el seguimiento. Cada solicitud tiene su propio timeout de 15 segundos.
+```js
+import { preflight } from '@tollguard/sdk'
 
-| Resultado | Acción |
-|---|---|
-| `delivered` | Leer `result.response` y conservar `result.receipt`. El SDK verifica los campos del recibo, sin afirmar finalidad de cadena. El contenido se carga completo en memoria y no se guarda en SQLite. |
-| `pending` | Conservar operationId y reanudar tras retryAfterMs. Solo se consulta estado y, si está confirmado y disponible, se solicita el recurso con una prueba nueva. |
-| `rejected` | Revisar precio, wallet y políticas. Usar otra referencia únicamente para una compra nueva deliberada. |
-| `review` | Detener reintentos económicos. Consultar la misma operación ante incertidumbre de transporte. Si falta la clave, la firma quedó indeterminada o se perdió el contenido ya ejecutado, conciliar con el comercio. |
+preflight({
+  amount: 125n,             // sBTC in satoshis
+  payerSats: 500n,
+  feeMicroStx: 6_500n,      // STX in microSTX
+  sponsorMicroStx: 10_000n,
+})
+console.log('Both balances cover the payment')
+```
 
-Una caída antes de autorizar deja un borrador. `resume` devuelve `AUTHORIZATION_REQUIRED` y `get` con los mismos parámetros permite recuperar la oferta. Una caída durante la firma deja `SIGNATURE_UNCERTAIN`. Si ya se guardó el resultado firmado, la recuperación únicamente consulta estado. La referencia no se sustituye automáticamente. Una operación cerrada conserva una marca sin el cuerpo de respuesta. Solo llamar a `store.close()` al terminar los consumidores del archivo.
+Change `payerSats` to `124n` to see `PAYER_INSUFFICIENT_SBTC`. Restore it and set `sponsorMicroStx` to `6_499n` to see `SPONSOR_INSUFFICIENT_STX`. This check uses only the values you supply.
 
-## Persistencia y límites
+## Buy a daily report for up to 125 sats
 
-- [SQLite de Node](https://nodejs.org/api/sqlite.html) guarda registros cifrados y autenticados con AES-256-GCM mediante [node:crypto](https://nodejs.org/docs/latest-v24.x/api/crypto.html). La clave de protección procede del operador. El modo del archivo es 0600. Aplicar permisos privados también al directorio y las copias de seguridad.
-- Crear solo en el aprovisionamiento inicial. La apertura falla ante archivos ausentes, otra clave, otro agente o versión de esquema desconocida. Conservar los archivos ante errores. No regenerar claves ni crear archivos de sustitución para continuar una compra.
-- Dos procesos que comparten archivo compiten por revisión antes de firmar y antes de reanudar. Archivos distintos o restauraciones antiguas no ofrecen esa exclusión. Conciliar antes de reactivar un respaldo. Eliminar el secreto de compra de las operaciones cerradas en la primera apertura después de siete días. Las compras ambiguas requieren resolución.
-- En M03 se registra la URL HTTPS exacta. `requestHash` calcula SHA-256 de GET, salto de línea y URL. El compromiso de recurso se deriva del nombre, dos puntos y versión decimal. Usar una ruta fija por representación y evitar parámetros duplicados. No usar un transporte con reintentos automáticos, redirecciones o interceptores que compren por su cuenta.
+An agent requests `GET /daily`. On HTTP 402, the SDK checks the merchant's offer against your policy before asking the wallet to sign. This example accepts a managed sponsor and requires two confirmations.
 
-## Pruebas
+Supply three inputs from your application.
 
-`pnpm test` ejecuta [la suite del comprador](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/sdk/test/buyer.test.mjs) con wallets efímeras, transporte simulado y dos procesos reales de Node. `pnpm test:db` añade [el puente de prueba](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/sdk/test/merchant.mjs) hacia PostgreSQL. El puente verifica una oferta Standard y la consulta firmada tras una respuesta ambigua. La [integración M04](https://github.com/zzzbedream/Tollguard-app/blob/main/apps/signer/test/sponsorship.test.mjs) añade la orden de pago Standard y la firma del sponsor. M05 incorpora [deliverStandard y observación](https://github.com/zzzbedream/Tollguard-app/blob/main/apps/worker/README.md) en el servidor del comercio. [M06](https://github.com/zzzbedream/Tollguard-app/blob/main/docs/standard-http.md) incorpora protect, paymentStatus y routeX402. [M08](https://github.com/zzzbedream/Tollguard-app/blob/main/docs/strict-http.md) añade la emisión y recuperación Strict. Ninguna prueba envía fondos.
+- **Merchant policy.** Obtain the exact HTTPS origin (without a trailing slash), operator and merchant IDs (each 64 lowercase hex characters), payee and sponsor addresses through a trusted channel. Verify the path, resource name and version independently of the 402 response.
+- **Wallet.** Provide a funded testnet `BuyerWallet` that can sign only the origin of a sponsored transaction. Coordinate nonces across all jobs using that wallet.
+- **Storage.** Use an absolute SQLite path in a private directory, a stable agent ID and a random 32-byte encryption key from your secret manager. Set `create: true` only when provisioning a new file.
 
-## Consulta sin entrega
+```ts
+import {
+  createTollguardClient,
+  openPurchaseStore,
+  type BuyerWallet,
+} from '@tollguard/sdk/buyer'
 
-Con Node 24 y los mismos datos de la integración anterior, usar `await client.inspect(job.id)`. La consulta emite una prueba de estado con la clave temporal local. No pide firma de pago ni reanuda el recurso. Al terminar una compra nueva, la prueba queda disponible durante siete días en el almacén cifrado. Las compras cerradas con versiones anteriores pueden carecer de términos y devolver `NO_STATUS_PROOF`. El resultado solo contiene datos de estado, sin claves ni cabeceras firmadas.
+type ReportConfig = {
+  origin: string
+  operatorId: string
+  merchantId: string
+  payee: string
+  sponsor: string
+  wallet: BuyerWallet
+  storage: Parameters<typeof openPurchaseStore>[0]
+}
+
+export function reportClient(config: ReportConfig) {
+  const store = openPurchaseStore(config.storage)
+  try {
+    const client = createTollguardClient({
+      network: 'testnet',
+      origin: config.origin,
+      operatorId: config.operatorId,
+      merchantId: config.merchantId,
+      wallet: config.wallet,
+      store,
+      resources: {
+        '/daily': {
+          resource: 'daily', version: 1, mode: 'standard', depth: 2,
+          payee: config.payee,
+          sponsors: { managed: config.sponsor },
+        },
+      },
+    })
+    return { client, store }
+  } catch (error) {
+    store.close()
+    throw error
+  }
+}
+
+export async function buyReport(config: ReportConfig, operationId: string) {
+  const { client, store } = reportClient(config)
+  try {
+    let result = await client.get('/daily', { operationId, maxSats: 125n })
+    if (result.status === 'pending') result = await client.wait(operationId)
+    if (result.status === 'delivered') {
+      console.log('Payment transaction', result.receipt.transaction)
+      // The caller can now read result.response and save the receipt.
+    }
+    return result
+  } finally {
+    store.close()
+  }
+}
+```
+
+Pass a durable job ID as `operationId`. Generate it once per intended purchase and save it **before** calling `buyReport`. The ID stays local. Reuse it with the same path and price cap across retries.
+
+### Connect a wallet
+
+Implement `BuyerWallet.signOrigin(unsigned, terms)` to approve the terms and return signed transaction bytes without broadcasting. For a Stacks.js integration, `stacksWallet({ publicKey, nextNonce, authorize })` supplies a transaction signer and the quoted terms to your `authorize` callback. Call `signer.signOrigin` inside the wallet after approval. Keep the spending key there. The SDK checks the signed transaction before submission.
+
+## Recover a purchase
+
+After a restart, call `reportClient` with the same wallet, file, key and agent ID and `create: false`. Choose the operation based on what you need. Close the store after all calls finish.
+
+| Call | Behavior |
+| --- | --- |
+| `await client.inspect(operationId)` | Sign a status query with the temporary purchase key. Never request delivery. |
+| `await client.resume(operationId)` | Check the saved purchase once and request delivery if confirmed and available. |
+| `await client.wait(operationId, signal)` | Poll with `Retry-After` for a two-minute scheduling window. Aborting stops polling and leaves the payment intact. |
+
+**Never generate a new operation ID just because a response timed out.** Handle the returned `status` explicitly.
+
+| Status | What your agent should do |
+| --- | --- |
+| `delivered` | Consume `response` and persist `receipt`. The SDK checks receipt fields. The merchant verifies chain confirmations. The response is buffered in memory and never saved to SQLite. |
+| `pending` | Schedule another check after `retryAfterMs` with the same operation ID. |
+| `rejected` | Check `code` and resolve the policy, balance or wallet issue before authorizing a new purchase. |
+| `review` | Pause automated spending. For `AUTHORIZATION_REQUIRED`, repeat `get` with the original arguments. For `SIGNATURE_UNCERTAIN` or lost delivery, reconcile with the merchant first. |
+
+Each purchase gets a temporary Ed25519 key. The store encrypts records with AES-256-GCM and retains status proofs for seven days after closure. Older records may return `NO_STATUS_PROOF`. Protect backups and reconcile stale copies before restoring them. Separate files cannot coordinate concurrent attempts to sign or claim the same purchase.
+
+## Choose a payment policy
+
+- **Sponsorship.** Use `sponsors: { byos: address }` to allow only the merchant's own sponsor. Include both `managed` and `byos` to accept either configured address.
+- **Standard.** The merchant coordinates replay protection and one-time delivery. See the [Standard HTTP flow](https://github.com/zzzbedream/Tollguard-app/blob/main/docs/standard-http.md).
+- **Strict.** Add on-chain replay protection with `mode: 'strict'`. Pin `settlement` fields `contract`, `version`, `guard`, `generation` and `issuerKeyId`. Supply `currentHeight()` from a trusted chain reader. The SDK requires at least four blocks of validity before and after signing. See the [Strict HTTP flow](https://github.com/zzzbedream/Tollguard-app/blob/main/docs/strict-http.md).
+
+## Integrate with existing APIs
+
+**Already using x402?** Import `routeX402` from `@tollguard/sdk/x402` and call `routeX402(buyerConfig, { urls, fetch })`. List the exact HTTPS URLs your existing client handles in `urls` and pass its request function as `fetch`. Keep those URLs separate from Tollguard routes. Route requests before automatic payment interceptors and never forward purchase proofs between clients.
+
+**Selling access?** Protect merchant routes with [Express](https://github.com/zzzbedream/Tollguard-app/tree/main/packages/express) or [Hono](https://github.com/zzzbedream/Tollguard-app/tree/main/packages/hono). The SDK's `LocalLedger` is for simulations only.
+
+[Buyer integration tests](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/sdk/test/buyer.test.mjs) · [Report a bug](https://github.com/zzzbedream/Tollguard-app/issues) · [Apache-2.0 license](https://github.com/zzzbedream/Tollguard-app/blob/main/LICENSE)

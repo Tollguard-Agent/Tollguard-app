@@ -1,30 +1,47 @@
 {
   "name": "@tollguard/protocol",
   "version": "0.1.0",
+  "description": "TypeScript primitives for sBTC payments on Stacks testnet. Encode Clarity quotes, verify sponsored transactions and sign HTTP requests.",
+  "keywords": [
+    "tollguard",
+    "stacks",
+    "sbtc",
+    "bitcoin",
+    "x402",
+    "clarity",
+    "http-message-signatures",
+    "sponsored-transactions",
+    "ed25519",
+    "typescript"
+  ],
+  "author": "Tollguard",
+  "license": "Apache-2.0",
+  "homepage": "https://tollguard.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zzzbedream/Tollguard-app.git",
+    "directory": "packages/protocol"
+  },
+  "bugs": {
+    "url": "https://github.com/zzzbedream/Tollguard-app/issues"
+  },
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "types": "./dist/index.d.ts",
   "exports": "./dist/index.js",
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p ."
   },
   "dependencies": {
     "@stacks/transactions": "7.8.0",
     "http-message-signatures": "1.1.2"
-  },
-  "description": "Stacks testnet payment terms, commitments and HTTP proofs",
-  "license": "Apache-2.0",
-  "engines": {
-    "node": ">=24"
-  },
-  "types": "./dist/index.d.ts",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/zzzbedream/Tollguard-app.git",
-    "directory": "packages/protocol"
-  },
-  "publishConfig": {
-    "access": "public"
   }
 }

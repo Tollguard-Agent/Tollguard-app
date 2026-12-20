@@ -1,11 +1,42 @@
 {
   "name": "@tollguard/express",
   "version": "0.1.0",
+  "description": "Express 5 middleware for paid HTTP routes on Stacks testnet. Charge sBTC, expose signed payment status queries and control one-time delivery.",
+  "keywords": [
+    "tollguard",
+    "stacks",
+    "sbtc",
+    "bitcoin",
+    "x402",
+    "express",
+    "express-middleware",
+    "http-402",
+    "micropayments",
+    "typescript"
+  ],
+  "author": "Tollguard",
+  "license": "Apache-2.0",
+  "homepage": "https://tollguard.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zzzbedream/Tollguard-app.git",
+    "directory": "packages/express"
+  },
+  "bugs": {
+    "url": "https://github.com/zzzbedream/Tollguard-app/issues"
+  },
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "types": "./dist/index.d.ts",
   "exports": "./dist/index.js",
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p ."
   },
@@ -15,19 +46,5 @@
   },
   "peerDependencies": {
     "express": "^5.1.0"
-  },
-  "description": "Express 5 middleware for Tollguard sBTC payments",
-  "license": "Apache-2.0",
-  "engines": {
-    "node": ">=24"
-  },
-  "types": "./dist/index.d.ts",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/zzzbedream/Tollguard-app.git",
-    "directory": "packages/express"
-  },
-  "publishConfig": {
-    "access": "public"
   }
 }
