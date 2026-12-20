@@ -4,7 +4,7 @@
 
 **Stacks testnet** · **Node.js 24+** · **ES modules** · **TypeScript declarations included**
 
-[Website](https://tollguard.dev) · [Source](https://github.com/zzzbedream/Tollguard-app/tree/main/packages/protocol) · [Changelog](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/protocol/CHANGELOG.md) · [Security](https://github.com/zzzbedream/Tollguard-app/blob/main/SECURITY.md)
+[Website](https://tollguard.dev) · [Source](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/protocol) · [Changelog](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/packages/protocol/CHANGELOG.md) · [Security](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/SECURITY.md)
 
 ## Install
 
@@ -12,11 +12,11 @@
 npm install @tollguard/protocol
 ```
 
-For an agent that buys resources and recovers pending purchases, start with the [buyer SDK](https://github.com/zzzbedream/Tollguard-app/tree/main/packages/sdk). For merchant routes, see [Express](https://github.com/zzzbedream/Tollguard-app/tree/main/packages/express) or [Hono](https://github.com/zzzbedream/Tollguard-app/tree/main/packages/hono).
+For an agent that buys resources and recovers pending purchases, start with the [buyer SDK](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/sdk). For merchant routes, see [Express](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/express) or [Hono](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/hono).
 
 ## Verify a quote commitment offline
 
-Save this [test vector](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/protocol/test/fixture.mjs) as `quote.mjs` and run `node quote.mjs`. The fixed timestamps and synthetic identities make the result reproducible. No wallet, RPC connection or funds are needed.
+Save this [test vector](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/packages/protocol/test/fixture.mjs) as `quote.mjs` and run `node quote.mjs`. The fixed timestamps and synthetic identities make the result reproducible. No wallet, RPC connection or funds are needed.
 
 ```js
 import assert from 'node:assert/strict'
@@ -75,4 +75,4 @@ The RFC 9421 profile uses Ed25519 for `quote`, `pay`, `resume` and `status`. Pro
 
 From the monorepo root, run `pnpm test` for local protocol tests or `pnpm contracts` with Clarinet for cross-language vectors. The optional `pnpm check:testnet` reads the public network and token source to check the pinned testnet profile.
 
-[Protocol specification](https://github.com/zzzbedream/Tollguard-app/blob/main/docs/architecture/01-protocol.md) · [Test suite](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/protocol/test/protocol.test.mjs) · [Report a bug](https://github.com/zzzbedream/Tollguard-app/issues) · [Apache-2.0 license](https://github.com/zzzbedream/Tollguard-app/blob/main/LICENSE)
+[Protocol specification](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/docs/architecture/01-protocol.md) · [Test suite](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/packages/protocol/test/protocol.test.mjs) · [Report a bug](https://github.com/Tollguard-Agent/Tollguard-app/issues) · [Apache-2.0 license](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/LICENSE)

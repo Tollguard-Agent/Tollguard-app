@@ -19,11 +19,11 @@
   "homepage": "https://tollguard.dev",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zzzbedream/Tollguard-app.git",
+    "url": "git+https://github.com/Tollguard-Agent/Tollguard-app.git",
     "directory": "packages/protocol"
   },
   "bugs": {
-    "url": "https://github.com/zzzbedream/Tollguard-app/issues"
+    "url": "https://github.com/Tollguard-Agent/Tollguard-app/issues"
   },
   "type": "module",
   "engines": {

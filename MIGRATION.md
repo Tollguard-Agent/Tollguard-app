@@ -1,6 +1,6 @@
 # De StacksAgent a Tollguard
 
-Tollguard se construye desde cero en `zzzbedream/Tollguard-app`. El equipo definirá la primera versión del SDK, la API y los contratos Clarity sin importar código previo. El desarrollo puede avanzar mientras se resuelve la redirección de M1.
+Tollguard se construye desde cero en `Tollguard-Agent/Tollguard-app`. El equipo definirá la primera versión del SDK, la API y los contratos Clarity sin importar código previo. El desarrollo puede avanzar mientras se resuelve la redirección de M1.
 
 ## Redirección contractual · Lucas
 

@@ -4,7 +4,7 @@
 
 **Hono 4** · **Node.js 24+** · **ES modules** · **TypeScript declarations included**
 
-[Website](https://tollguard.dev) · [Source](https://github.com/zzzbedream/Tollguard-app/tree/main/packages/hono) · [Changelog](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/hono/CHANGELOG.md) · [Security](https://github.com/zzzbedream/Tollguard-app/blob/main/SECURITY.md)
+[Website](https://tollguard.dev) · [Source](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/hono) · [Changelog](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/packages/hono/CHANGELOG.md) · [Security](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/SECURITY.md)
 
 ## Install
 
@@ -78,7 +78,7 @@ Replace the sample values with trusted server configuration. Register the same p
 | `base` | Facilitator URL ending in `/internal/v1/{operatorId}/{merchantId}`. Each ID is 64 lowercase hex characters. Use HTTPS outside local loopback. |
 | `credential` | Private merchant credential of 64 lowercase hex characters. Load it from a server-side secret manager. Keep it out of client code and logs. |
 
-Use the [buyer SDK](https://github.com/zzzbedream/Tollguard-app/tree/main/packages/sdk) to request a signed quote and submit a payer-signed transaction. The buyer needs no merchant credential. Keep the URL exact and send a bodyless GET without query parameters or range headers.
+Use the [buyer SDK](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/sdk) to request a signed quote and submit a payer-signed transaction. The buyer needs no merchant credential. Keep the URL exact and send a bodyless GET without query parameters or range headers.
 
 | Response on `GET /daily` | What happens next |
 | --- | --- |
@@ -92,6 +92,6 @@ Use the [buyer SDK](https://github.com/zzzbedream/Tollguard-app/tree/main/packag
 - `protect(route, handler)` reserves delivery before running the handler. Keep it idempotent and return a bounded response because the adapter buffers the body. A lost connection can leave the buyer without a copy.
 - `paymentStatus(backend)` handles signed status queries without running the report handler. A payment ID alone cannot authorize delivery.
 - Both endpoints set `Cache-Control: private, no-store` and extend `Vary`, including on paid responses. Disable CDN and reverse proxy caching on both paths. Register `paymentCache` before other routes that need the cache policy. It merges `Vary` after downstream handlers return. This helper alone does not enforce payment.
-- [Standard](https://github.com/zzzbedream/Tollguard-app/blob/main/docs/standard-http.md) coordinates replay protection through the facilitator. For [Strict](https://github.com/zzzbedream/Tollguard-app/blob/main/docs/strict-http.md), configure the corresponding on-chain replay guard and settlement policy with the facilitator and set `mode: 'strict'` on the route.
+- [Standard](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/docs/standard-http.md) coordinates replay protection through the facilitator. For [Strict](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/docs/strict-http.md), configure the corresponding on-chain replay guard and settlement policy with the facilitator and set `mode: 'strict'` on the route.
 
-[Payment protocol](https://github.com/zzzbedream/Tollguard-app/tree/main/packages/protocol) · [Report a bug](https://github.com/zzzbedream/Tollguard-app/issues) · [Apache-2.0 license](https://github.com/zzzbedream/Tollguard-app/blob/main/LICENSE)
+[Payment protocol](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/protocol) · [Report a bug](https://github.com/Tollguard-Agent/Tollguard-app/issues) · [Apache-2.0 license](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/LICENSE)

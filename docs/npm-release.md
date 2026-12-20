@@ -25,12 +25,12 @@ En GitHub, una vez integrado en `main` y con M1 verde para el mismo commit, ejec
 
 | Campo | Valor |
 | --- | --- |
-| Organization or user | `zzzbedream` |
+| Organization or user | `Tollguard-Agent` |
 | Repository | `Tollguard-app` |
 | Workflow filename | `npm-release.yml` |
 | Environment | `npm-production` |
 
-Si un nombre aún no tiene página de configuración en npm, detener la activación de ese paquete. Coordinar con los propietarios una primera publicación autenticada y aprobada por separado si npm la requiere. Usar los mismos tarballs revisados en el orden indicado y conservar las huellas. Una versión publicada no puede reemplazarse para añadir procedencia retroactivamente. Configurar después OIDC y comprobar los permisos de los cuatro paquetes. No introducir credenciales personales en Actions.
+El [comando npm trust](https://docs.npmjs.com/cli/v11/commands/npm-trust/) requiere que el paquete ya exista en el registro. Según la [guía de npm](https://docs.npmjs.com/trusted-publishers/), cada nueva configuración expira si no se valida mediante una publicación en dos días. Activarla cuando esté lista la siguiente publicación autorizada. Coordinar con los propietarios una primera publicación autenticada y aprobada por separado si npm la requiere. Usar los mismos tarballs revisados en el orden indicado y conservar las huellas. Una versión publicada no puede reemplazarse para añadir procedencia retroactivamente. Configurar después OIDC y comprobar los permisos de los cuatro paquetes. No introducir credenciales personales en Actions.
 
 ## Publicación futura con autorización explícita
 
