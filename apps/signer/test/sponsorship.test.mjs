@@ -576,7 +576,9 @@ for (const strict of [false,true]) for (const framework of ['Express','Hono']) f
       }
       assert.equal((await advance(payId)).state,'submitted')
       const fixture=chainFixture(ctx,payId)
-      fixture.state.tip=101
+      // A waiting HTTP handler can reserve immediately at depth two. Keep this
+      // pre-delivery fork at depth one until the new canonical chain is ready.
+      fixture.state.tip=strict && scenario!=='pending'?100:101
       if (strict) {
         const {tx}=fixture
         assert.equal(tx.contract_call.contract_id,deployment.contract)
@@ -601,11 +603,14 @@ for (const strict of [false,true]) for (const framework of ['Express','Hono']) f
           assert.equal((await fixture.tick()).error,'INVALID_STRICT_EVIDENCE')
           obj[name]=saved
         }
-        assert.equal((await fixture.tick()).canResume,true)
+        const beforeFork=await fixture.tick()
+        assert.equal(beforeFork.settlement,scenario==='pending'?'confirmed':'included')
+        assert.equal(beforeFork.canResume,scenario==='pending')
         fixture.state.fork=100
         assert.equal((await fixture.tick()).error,'REORG')
         assert.equal((await fixture.status()).canResume,false)
         fixture.state.fork=Infinity
+        fixture.state.tip=101
         if (scenario==='pending') data.blocked=true // retirement after inclusion
       }
       const status=await fixture.tick()
