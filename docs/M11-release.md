@@ -2,6 +2,8 @@
 
 Esta candidata se preparó para revisión local en Stacks testnet. Todavía no hay una publicación npm ni una etiqueta de GitHub asociada a estos archivos. La [guía de integración](integracion.md) explica los roles de agente, comercio, operador y sponsor.
 
+La [guía de publicación](npm-release.md) explica los ensayos, la aprobación y el proceso de actualización de los cuatro paquetes.
+
 ## Distribución
 
 | Paquete | Contenido |

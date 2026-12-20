@@ -31,6 +31,8 @@
     "dashboard": "pnpm build:dashboard && node apps/dashboard/server.mjs",
     "build:dashboard": "node apps/dashboard/build.mjs",
     "release:check": "pnpm build && pnpm build:dashboard && pnpm inventory && node scripts/release.mjs",
+    "release:version": "pnpm changeset version && pnpm install --lockfile-only --ignore-scripts",
+    "release:preview": "pnpm release:check && node scripts/npm-release.mjs preview",
     "changeset": "pnpm dlx @changesets/cli@3.2.0"
   },
   "devDependencies": {

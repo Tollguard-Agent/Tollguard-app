@@ -1,0 +1,51 @@
+# Publicación coordinada de Tollguard
+
+Los cuatro paquetes comparten una versión estable, una etiqueta `vX.Y.Z` y una GitHub Release. El orden es `@tollguard/protocol`, `@tollguard/sdk`, `@tollguard/express` y `@tollguard/hono`. Las aplicaciones y bibliotecas privadas quedan fuera. La candidata inicial ya tiene versión y changelogs `0.1.0`.
+
+## Ensayo sin publicar
+
+Con Node 24 y pnpm 10.14.0, desde la raíz de una copia limpia, ejecutar
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm test
+pnpm release:preview
+```
+
+El ensayo ejecuta `release:check`, comprueba el inventario, instala los tarballs en un consumidor temporal y ejecuta `npm publish --dry-run --ignore-scripts` por paquete. Revisar `.cache/release/0.1.0/` con los cuatro archivos, `manifest.json` y `RELEASE.md`. Cambiar la versión de la ruta para futuras candidatas. Resolver cualquier changeset pendiente antes de preparar una release.
+
+En GitHub, una vez integrado en `main` y con M1 verde para el mismo commit, ejecutar **Coordinated npm release** con la versión sin prefijo y `confirmation` en `preview`. Revisar el artefacto en Actions. El ensayo carece de permiso OIDC y no crea una etiqueta. El flujo [M1 candidate](../.github/workflows/m1-candidate.yml) sigue disponible para reunir también la demo, el dashboard y las evidencias de M1.
+
+## Configuración de los responsables
+
+1. Confirmar el control de `@tollguard` y el nombre canónico del repositorio. Si cambia, actualizar los cuatro `repository.url`, los enlaces, la comprobación de repositorio en el script y los cuatro publicadores de npm. Usar un repositorio público para la procedencia pública.
+2. En GitHub habilitar la creación de PR por Actions para [Package versions](../.github/workflows/versions.yml). Proteger `main` y revisar los cambios en workflows y scripts. Si el PR del bot no dispara CI, aplicar `pnpm release:version` en una rama de un mantenedor y abrir un PR con sus cambios. Confirmar siempre M1 en el commit final de `main`.
+3. Crear el entorno `npm-production` con revisores obligatorios, sin autoaprobación y limitado a `main`. Mantener la variable de **repositorio** `NPM_RELEASE_ENABLED` ausente o en `false` durante la preparación. El entorno por sí solo no activa el envío.
+4. En cada paquete, configurar **Trusted Publisher → GitHub Actions** con los valores siguientes. Autorizar publicación directa. El workflow no usa `npm dist-tag` ni tokens npm persistentes. Ver [guía oficial de npm](https://docs.npmjs.com/trusted-publishers/).
+
+| Campo | Valor |
+| --- | --- |
+| Organization or user | `zzzbedream` |
+| Repository | `Tollguard-app` |
+| Workflow filename | `npm-release.yml` |
+| Environment | `npm-production` |
+
+Si un nombre aún no tiene página de configuración en npm, detener la activación de ese paquete. Coordinar con los propietarios una primera publicación autenticada y aprobada por separado si npm la requiere. Usar los mismos tarballs revisados en el orden indicado y conservar las huellas. Una versión publicada no puede reemplazarse para añadir procedencia retroactivamente. Configurar después OIDC y comprobar los permisos de los cuatro paquetes. No introducir credenciales personales en Actions.
+
+## Publicación futura con autorización explícita
+
+Completar primero las [puertas de M1](M11-release.md). El flujo [npm-release.yml](../.github/workflows/npm-release.yml) requiere un runner de GitHub, Node 24 y npm 11.5.1 o posterior.
+
+1. Habilitar temporalmente `NPM_RELEASE_ENABLED=true`. Iniciar manualmente desde `main` con `version` igual a `X.Y.Z` y `confirmation` igual a `publish-vX.Y.Z`. Una integración, un push o una etiqueta por sí solos nunca publican. Si el job `publish` aparece omitido, no se efectuó la publicación.
+2. Antes de aprobar el entorno, contrastar el SHA, las notas y las cuatro huellas con el ensayo. La ejecución genera su propio artefacto. Se publica ese mismo artefacto con `--provenance` y OIDC, sin reconstruirlo en el job privilegiado.
+3. Verificar en npm el contenido y la procedencia de cada paquete. El último job comprueba `dist.integrity` y `latest`, instala las cuatro versiones desde npm en limpio e importa sus módulos. Solo entonces crea la release con el SHA validado, enlaces, notas, manifiesto y tarballs. Guardar los enlaces y cerrar la variable de activación.
+
+## Fallos y recuperación
+
+npm procesa las publicaciones por separado. Si falla una, algunas versiones pueden estar visibles. Conservar el artefacto y reejecutar los jobs fallidos del mismo run tras resolver el problema. El script omite una versión existente únicamente si coincide su integridad SHA-512 y es `latest`. Un conflicto o una versión superior detiene el envío. No borrar paquetes ni retroceder etiquetas. Si se necesitan otros bytes, preparar otra versión. Si ya se creó la etiqueta y falló la carga de adjuntos, revisar el SHA y completar la release existente.
+
+## Actualizaciones posteriores
+
+Ejecutar `pnpm changeset` en la rama del cambio, seleccionar los paquetes afectados y describir en inglés el impacto y la migración. Usar `patch` para correcciones, `minor` para funciones compatibles y `major` para incompatibilidades. Incluir el archivo generado en el PR. El grupo fijo adopta el mayor incremento solicitado.
+
+Al integrar el changeset en `main`, [Changesets Action](https://github.com/changesets/action) prepara un PR de versiones y changelogs. Revisar las cuatro versiones, las referencias internas, el lockfile y las notas. Para simular ese PR, ejecutar `pnpm release:version` en una copia desechable porque consume los changesets. Tras integrar el PR, repetir el ensayo y la aprobación manual.
