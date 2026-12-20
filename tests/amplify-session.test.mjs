@@ -5,7 +5,7 @@ const env={BACKEND:'https://test--tollguard-api.backend.amplify.app',PUBLISHABLE
 test('session reuses JWT, refreshes before expiry, reauthenticates expired cookie, retries only 401',async()=>{
  let now=0,login=0,refresh=0,writes=0,expired=false,status=200
  const db=session(env,async(url,init)=>{
-   assert.equal(init.redirect,'error')
+   assert.equal(init.redirect,'manual')
    if(url.endsWith('/sign-in/email'))return new Response(null,{headers:{'set-cookie':'sid='+(++login)+'; HttpOnly'}})
    if(url.endsWith('/auth/token')){
      assert.equal(init.headers.cookie,'sid='+login)

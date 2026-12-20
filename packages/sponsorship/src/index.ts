@@ -90,7 +90,7 @@ export function vault(key:Buffer) {
       const iv=randomBytes(12)
       const cipher=createCipheriv('aes-256-gcm',key,iv)
       cipher.setAAD(Buffer.from(id))
-      const data=Buffer.concat([cipher.update(value),cipher.final()])
+      const data=Buffer.concat([cipher.update(Buffer.from(value)),cipher.final()])
       return Buffer.concat([iv,cipher.getAuthTag(),data]).toString('base64')
     },
     open(id:string,value:string) {

@@ -1,0 +1,26 @@
+{
+  "name": "tollguard-testnet-edge-api",
+  "main": "api-live.mjs",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "services": [
+    {
+      "binding": "SPONSOR",
+      "service": "tollguard-testnet-edge-sponsor"
+    },
+    {
+      "binding": "OBSERVER",
+      "service": "tollguard-testnet-edge-observer"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "api.tollguard.dev",
+      "custom_domain": true
+    }
+  ]
+}

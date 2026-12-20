@@ -6,12 +6,12 @@ export function database(env){
 }
 export function session(env,transport=fetch,clock=Date.now){
  const {BACKEND:base,PUBLISHABLE_KEY:apikey,SERVICE_EMAIL:email,SERVICE_PASSWORD:password}=env
- if(!/^https:\/\/[a-z0-9-]+--tollguard-api\.backend\.amplify\.app$/.test(base)||!apikey||!email||!password)
+ if(!/^https:\/\/([a-z0-9-]+--)?tollguard-api\.backend\.amplify\.app$/.test(base)||!apikey||!email||!password)
    throw Error('INVALID_SERVICE_CONFIG')
  let cookie='',token='',renewAt=0
  const request=(path,extra={},body)=>transport(base+path,{method:body?'POST':'GET',
-   redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000),
-   headers:{apikey,origin:base.replace('.backend.amplify.app','.amplify.app'),
+   redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(8000),
+   headers:{apikey,'user-agent':'Tollguard/1.0',accept:'application/json',origin:base.replace('.backend.amplify.app','.amplify.app'),
      ...(body?{'content-type':'application/json'}:{}),...extra},body:body?JSON.stringify(body):undefined})
  function cookies(r){
    const parts=r.headers.getSetCookie?.()??r.headers.getAll?.('Set-Cookie')??[]
