@@ -6,7 +6,7 @@ import {Cl,makeUnsignedContractDeploy,makeUnsignedContractCall,privateKeyToPubli
 import {testnet} from '@tollguard/protocol'
 import {testnetNode} from '@tollguard/sponsorship'
 import {chainTip,hiro} from '../worker/dist/observer.js'
-import {candidates,pilot,simulate} from './prepare-g1.mjs'
+import {candidates,pilot,simulate,scheduleTotal} from './prepare-g1.mjs'
 import {read,root} from './m09.mjs'
 
 const base='https://api.testnet.hiro.so'
@@ -67,6 +67,12 @@ export function validateCost(fee,limit,wallet) {
   requireOk(!wallet.busy && wallet.available>=fee,'WALLET_NOT_READY')
 }
 
+export function voteLimit(cap) {
+  requireOk(typeof cap==='string' && /^[1-9][0-9]{0,17}$/.test(cap) && BigInt(cap)>=2n,'ADMIN_BUDGET_DISABLED')
+  requireOk(BigInt(cap)<=scheduleTotal,'SCHEDULE_LIMIT_EXCEEDED')
+  return BigInt(cap)/2n
+}
+
 async function run() {
   const [step='status',pin,...args]=process.argv.slice(2)
   const vote=['vote1','vote2'].includes(step)
@@ -99,9 +105,7 @@ async function run() {
   const options={publicKey:privateKeyToPublic(key),network:'testnet',nonce:wallet.nonce,fee:0n}
   let tx,limit=300000n
   if (vote) {
-    const cap=process.env.TOLLGUARD_SCHEDULE_TOTAL_MICROSTX??'0'
-    requireOk(/^[1-9][0-9]{0,17}$/.test(cap),'ADMIN_BUDGET_DISABLED')
-    limit=BigInt(cap)/2n
+    limit=voteLimit(process.env.TOLLGUARD_SCHEDULE_TOTAL_MICROSTX)
     const functionArgs=scheduleArgs(writer,...args.map(Number),state.height+1)
     if (step==='vote2') {
       const prior=JSON.parse(read(home,'vote1.json'))

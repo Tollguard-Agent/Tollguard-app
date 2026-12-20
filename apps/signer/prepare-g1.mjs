@@ -105,6 +105,11 @@ export function simulate(plan,bodies) {
   } finally { rmSync(temp,{recursive:true,force:true}) }
 }
 
+// Two schedule votes, plus a separate pause and two resume votes.
+export const adminPerCall=20000n
+export const scheduleTotal=2n*adminPerCall
+const emergencyReserve=3n*adminPerCall
+
 export function budget(fees,balance) {
   const perContract=300000n, limit=600000n
   assert.equal(fees.length,2)
@@ -114,7 +119,8 @@ export function budget(fees,balance) {
   return {perContractMicroSTX:String(perContract),limitMicroSTX:String(limit),
     estimatedTotalMicroSTX:String(total),withinLimits:total<=limit && fees.every(f=>f<=perContract),
     balanceMicroSTX:String(balance),fundedForEstimate:balance>=total,
-    administrationMicroSTX:'0',broadcast:false}
+    administrationMicroSTX:String(scheduleTotal+emergencyReserve),
+    scheduleLimitMicroSTX:String(scheduleTotal),emergencyReserveMicroSTX:String(emergencyReserve),broadcast:false}
 }
 
 async function estimate(a,bodies) {

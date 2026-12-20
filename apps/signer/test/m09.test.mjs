@@ -105,7 +105,7 @@ test('publication caps apply even if the total fits and never enable broadcast',
 import {spawnSync} from 'node:child_process'
 import {Cl} from '@stacks/transactions'
 import {candidates,simulate} from '../prepare-g1.mjs'
-import {checkStep,scheduleArgs,validateCost,readGuard} from '../deploy-testnet.mjs'
+import {checkStep,scheduleArgs,validateCost,readGuard,voteLimit} from '../deploy-testnet.mjs'
 
 test('M09.2 · reproduce both candidates from public files, reject identity drift',()=>{
   const {plan,manifest,bodies,writer}=candidates()
@@ -183,4 +183,14 @@ test('M09.2 · a lost publish response leaves a durable txId and forbids a secon
   await assert.rejects(attempt(),/LOST_RESPONSE/)
   await assert.rejects(attempt(),{code:'EEXIST'})
   assert.equal(transmissions,1)
+})
+
+test('G1 · schedule votes cannot use the pause and resume reserve',()=>{
+  const plan=budget([300000n,300000n],600000n)
+  assert.equal(plan.administrationMicroSTX,'100000')
+  assert.equal(plan.emergencyReserveMicroSTX,'60000')
+  assert.equal(plan.scheduleLimitMicroSTX,'40000')
+  assert.equal(voteLimit(plan.scheduleLimitMicroSTX),20000n)
+  assert.equal(voteLimit('39999'),19999n)
+  for (const cap of [undefined,'0','1','-1','1e4','40001','100000']) assert.throws(()=>voteLimit(cap))
 })

@@ -1,0 +1,106 @@
+{
+  "network": "testnet",
+  "manifestHash": "be8b1546cabcc6a16dfb8895146765e36c13c3a36f8b075829af03d267750626",
+  "beforeDistribution": {
+    "tip": 1375619,
+    "utc": "2026-12-20T18:26:49.011Z",
+    "wallets": [
+      {
+        "role": "deployer",
+        "address": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B",
+        "balanceMicroSTX": "500000000",
+        "txId": "0x7b9dc8b3937f65ebfbcf4e34c18c2690b7dd80a884b2a3719cc6e5f01d233262",
+        "amountMicroSTX": "500000000",
+        "height": 1374967,
+        "confirmations": 653,
+        "canonical": true,
+        "status": "success"
+      },
+      {
+        "role": "council1",
+        "address": "ST2JBRNQRAW6YGT5KNJCZD9KCPBWX9WP159HNGEYR",
+        "balanceMicroSTX": "500000000",
+        "txId": "0x70b49878542a7d10bcc10b16e583f0b522ce1cf31379e7c04da42020cfdf323e",
+        "amountMicroSTX": "500000000",
+        "height": 1375407,
+        "confirmations": 213,
+        "canonical": true,
+        "status": "success"
+      },
+      {
+        "role": "council2",
+        "address": "STQJ836ZT1MFX0ZA1FFRTS4H67CCW4DVQJNQ264Q",
+        "balanceMicroSTX": "0"
+      },
+      {
+        "role": "council3",
+        "address": "STSE3S9SHBM592RZZ0H0TNZRD2M40ZX9NR4CTJJV",
+        "balanceMicroSTX": "0"
+      },
+      {
+        "role": "guardian",
+        "address": "ST3FWF5Z9S6REST7WKHBMSFRM9XJ6AY1JHDVEEB33",
+        "balanceMicroSTX": "0"
+      }
+    ],
+    "source": "Hiro STX faucet"
+  },
+  "distribution": {
+    "sender": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B",
+    "perTransferFeeLimitMicroSTX": "10000",
+    "totalFeesMicroSTX": "1755",
+    "receipts": [
+      {
+        "recipient": "ST2JBRNQRAW6YGT5KNJCZD9KCPBWX9WP159HNGEYR",
+        "amountMicroSTX": "1000000",
+        "feeMicroSTX": "299",
+        "nonce": 0,
+        "txId": "0xffda5a415fb094b60d8e7fd7c757e4d4e03a9c788a338f68c7ef26892ad3776c",
+        "height": 1375624,
+        "status": "success",
+        "canonical": true
+      },
+      {
+        "recipient": "STQJ836ZT1MFX0ZA1FFRTS4H67CCW4DVQJNQ264Q",
+        "amountMicroSTX": "1000000",
+        "feeMicroSTX": "618",
+        "nonce": 1,
+        "txId": "0x5cefa5ad7364fcaffcfaefa6d636394e9c70ab77900b6c54367f7305ba0ff84d",
+        "height": 1375627,
+        "status": "success",
+        "canonical": true
+      },
+      {
+        "recipient": "STSE3S9SHBM592RZZ0H0TNZRD2M40ZX9NR4CTJJV",
+        "amountMicroSTX": "1000000",
+        "feeMicroSTX": "459",
+        "nonce": 2,
+        "txId": "0x3d6ebc047676a27e550949bac7a6f8abcae8a7099e3da84e7860e22352385d04",
+        "height": 1375629,
+        "status": "success",
+        "canonical": true
+      },
+      {
+        "recipient": "ST3FWF5Z9S6REST7WKHBMSFRM9XJ6AY1JHDVEEB33",
+        "amountMicroSTX": "1000000",
+        "feeMicroSTX": "379",
+        "nonce": 3,
+        "txId": "0x55465363b60a2389e96a460cbb88238549b903edcee951621082f45aaee28a4a",
+        "height": 1375631,
+        "status": "success",
+        "canonical": true
+      }
+    ]
+  },
+  "afterDistribution": {
+    "tip": 1375634,
+    "balancesMicroSTX": {
+      "deployer": "495998245",
+      "council1": "501000000",
+      "council2": "1000000",
+      "council3": "1000000",
+      "guardian": "1000000"
+    }
+  },
+  "deployment": false
+}
