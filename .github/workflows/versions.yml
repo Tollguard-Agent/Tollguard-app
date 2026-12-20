@@ -17,9 +17,6 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    permissions:
-      contents: write
-      pull-requests: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -30,11 +27,20 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm install -g pnpm@10.14.0 --ignore-scripts
-      - uses: changesets/action@8eb63fb4cfc7f9643537c7d39d0b68c835012a19 # v1.5.3
+      - name: Prepare reviewable version changes without repository writes
+        run: |
+          pnpm release:version
+          git add -A -- .changeset pnpm-lock.yaml packages/{protocol,sdk,express,hono}/{package.json,CHANGELOG.md}
+          if git diff --cached --quiet; then
+            echo "No pending changesets" >> "$GITHUB_STEP_SUMMARY"
+          else
+            git diff --cached --check
+            git diff --cached --binary > versions.patch
+            git diff --cached --stat >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: hashFiles('versions.patch') != ''
         with:
-          version: pnpm release:version
-          title: Prepare coordinated Tollguard release
-          commit: "chore: version Tollguard packages"
-          createGithubReleases: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: versions-${{ github.sha }}
+          path: versions.patch
+          if-no-files-found: error
