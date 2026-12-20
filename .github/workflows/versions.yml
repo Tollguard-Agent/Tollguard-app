@@ -29,6 +29,10 @@ jobs:
       - run: npm install -g pnpm@10.14.0 --ignore-scripts
       - name: Prepare reviewable version changes without repository writes
         run: |
+          if [[ -z "$(find .changeset -maxdepth 1 -name '*.md' ! -name README.md -print -quit)" ]]; then
+            echo "No pending changesets" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           pnpm release:version
           git add -A -- .changeset pnpm-lock.yaml packages/{protocol,sdk,express,hono}/{package.json,CHANGELOG.md}
           if git diff --cached --quiet; then
