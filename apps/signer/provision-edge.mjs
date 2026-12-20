@@ -36,7 +36,7 @@ for(const k of [payee,sponsor])assert.match(k,/^S[TN][A-Z0-9]{20,40}$/)
 const digest=hash('sha256',credential),request=hash('sha256','GET\nhttps://merchant.example/m09-standard')
 const roles=['api','sponsor','observer']
 let sql=`BEGIN; SET LOCAL search_path=tollguard_private,pg_catalog;
-INSERT INTO access_grants VALUES('${digest}','${o}','${m}','merchant',true,${preview},now()+interval '30 days',NULL);
+INSERT INTO access_grants(credential_hash,operator_id,merchant_id,actor,can_read,can_issue,valid_until,revoked_at) VALUES('${digest}','${o}','${m}','merchant',true,${preview},now()+interval '30 days',NULL);
 INSERT INTO sponsor_limits VALUES ('merchant','${o}:${m}',10000),('delegation','${o}:${d}',10000),('wallet','${sponsor}',10000);
 INSERT INTO resource_policies VALUES('${o}','${m}','m09-standard',1,'${request}','${payee}','${sponsor}','managed',125,2,true);
 INSERT INTO sponsor_routes VALUES('${o}','${m}','${digest}','${sponsor}','managed','${d}',10000,${preview});`
