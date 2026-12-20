@@ -25,6 +25,8 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - run: pnpm test 2>&1 | tee "$RUNNER_TEMP/tests.log"
       - run: pnpm test:db 2>&1 | tee "$RUNNER_TEMP/postgres.log"
+      - name: Verify Amplify workload isolation on PostgreSQL 17
+        run: bash infra/amplify-api/test-roles.sh 2>&1 | tee "$RUNNER_TEMP/amplify-roles.log"
       - run: node scripts/m10-independence.mjs 2>&1 | tee "$RUNNER_TEMP/independence.log"
       - run: pnpm contracts 2>&1 | tee "$RUNNER_TEMP/simnet.log"
       - run: pnpm m09:g1 2>&1 | tee "$RUNNER_TEMP/candidates.log"
@@ -37,6 +39,7 @@ jobs:
             ${{ runner.temp }}/tests.log
             ${{ runner.temp }}/simnet.log
             ${{ runner.temp }}/postgres.log
+            ${{ runner.temp }}/amplify-roles.log
             ${{ runner.temp }}/candidates.log
             ${{ runner.temp }}/independence.log
             docs/OSS.md
