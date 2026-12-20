@@ -17,10 +17,10 @@ jobs:
           node-version: 24
       - run: npm install -g pnpm@10.14.0 && pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm check:brand
-      - name: Install Clarinet 3.7.0
+      - name: Install Clarinet 4.3.0
         run: |
-          curl -fsSL https://github.com/stx-labs/clarinet/releases/download/v3.7.0/clarinet-linux-x64-glibc.tar.gz -o "$RUNNER_TEMP/clarinet.tar.gz"
-          echo "57c550cae0149744a17471adf03cfe4f64201a689b7dbf5546a40a43be66dc32  $RUNNER_TEMP/clarinet.tar.gz" | sha256sum -c -
+          curl -fsSL https://github.com/stx-labs/clarinet/releases/download/v4.3.0/clarinet-linux-x64-glibc.tar.gz -o "$RUNNER_TEMP/clarinet.tar.gz"
+          echo "ff4fd27dc7d3cd36583a290b0225cb97d1e7a1c5963591c23bb530bd7b3b0b91  $RUNNER_TEMP/clarinet.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/clarinet.tar.gz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - run: pnpm test 2>&1 | tee "$RUNNER_TEMP/tests.log"

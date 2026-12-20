@@ -22,7 +22,7 @@ Tollguard se desarrolla desde cero en este monorepo para cobrar acceso a recurso
 
 ## Desarrollo
 
-Usar Node.js 24, pnpm 10.14.0 y Clarinet 3.7.0. Desde la raíz ejecutar:
+Usar Node.js 24, pnpm 10.14.0 y Clarinet 4.3.0. Desde la raíz ejecutar:
 
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts

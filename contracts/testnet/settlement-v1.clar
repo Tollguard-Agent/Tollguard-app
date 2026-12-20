@@ -26,7 +26,7 @@
     (asserts! (and (is-eq chain-id u2147483648) (is-eq (get network q) chain-id)
       (is-eq (get domain q) "tollguard") (is-eq (get profile q) u1)
       (is-eq (get mode q) "strict") (is-eq (get entrypoint q) "settle")
-      (is-eq (get destination q) (as-contract tx-sender))
+      (is-eq (get destination q) current-contract)
       (is-eq (get guard s) .replay-guard) (is-eq (get version s) writer-version)
       (is-eq (get token q) token) (is-eq (get asset q) "sbtc-token")
       (or (is-eq (get sponsorship q) "managed") (is-eq (get sponsorship q) "byos"))

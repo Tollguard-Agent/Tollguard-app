@@ -1,0 +1,155 @@
+{
+  "network": "testnet",
+  "manifestHash": "85f63c5e1f2a2b841d17f662d1d3bdde2aa3066c4018ff1980d4a0c4ecd20cca",
+  "clarinet": "4.3.0",
+  "simnetChecks": 15,
+  "priorRejection": {
+    "txId": "0x4a94c37e9f8ff54516f2141284f7a20732da79fcbfc81ad0aabb9b6517ff28ad",
+    "reason": "Versioned Clarity 3 deployment rejected by Stacks 4.1 before inclusion",
+    "chargedMicroSTX": 0
+  },
+  "deployments": [
+    {
+      "utc": "2026-12-20T18:39:45.739Z",
+      "id": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.replay-guard",
+      "txId": "0xbcc873670f3ae8675f0744396e7b97cc08ed25dc87c3c0e48e21ff098dcde640",
+      "nonce": 4,
+      "feeMicroSTX": "167535",
+      "block": 1375705,
+      "blockHash": "0x8899516bc0abc4466d5fdfb6b7d4f264357e7c635c800b90c917fed49e96acc9",
+      "tip": 1375706,
+      "confirmations": 2,
+      "canonical": true,
+      "status": "success",
+      "sha256": "a28079074b232d22b892aac10eb8f44f1b48c901913b5a032637da73559a2a67",
+      "sourceMatches": true,
+      "guard": "{ operator: 0x032bcf3aa363c16a1a70d71f73ea8715fdec965b306e7379cb473f0689f15e86, paused: false, revision: u0, successor: none }",
+      "writer": "none",
+      "payloadClarityVersion": null,
+      "effectiveClarityVersion": 7,
+      "epoch": "Epoch41",
+      "explorer": "https://explorer.hiro.so/txid/0xbcc873670f3ae8675f0744396e7b97cc08ed25dc87c3c0e48e21ff098dcde640?chain=testnet",
+      "contractExplorer": "https://explorer.hiro.so/txid/ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.replay-guard?chain=testnet"
+    },
+    {
+      "utc": "2026-12-20T18:42:51.796Z",
+      "id": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.settlement-v1",
+      "txId": "0xfe64c0334fcbea5a51869dab26c5fc2329a8b6503431913ad77cebde6d39a214",
+      "nonce": 5,
+      "feeMicroSTX": "235816",
+      "block": 1375732,
+      "blockHash": "0xfb059847f19e0b2052f8173ee4c2b45d2b1d7478e2d4c95e70a4371ca485455a",
+      "tip": 1375733,
+      "confirmations": 2,
+      "canonical": true,
+      "status": "success",
+      "sha256": "cf80e8d045d912198bc40d16dd72b0ec3d57283a365228c8c1ac8eddd5efbf56",
+      "sourceMatches": true,
+      "guard": "{ operator: 0x032bcf3aa363c16a1a70d71f73ea8715fdec965b306e7379cb473f0689f15e86, paused: false, revision: u0, successor: none }",
+      "writer": "none",
+      "payloadClarityVersion": null,
+      "effectiveClarityVersion": 7,
+      "epoch": "Epoch41",
+      "explorer": "https://explorer.hiro.so/txid/0xfe64c0334fcbea5a51869dab26c5fc2329a8b6503431913ad77cebde6d39a214?chain=testnet",
+      "contractExplorer": "https://explorer.hiro.so/txid/ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.settlement-v1?chain=testnet"
+    }
+  ],
+  "totalMicroSTX": 403351,
+  "limitMicroSTX": 600000,
+  "remainingMicroSTX": 196649,
+  "postDeploymentChecks": {
+    "utc": "2026-12-20T18:43:05.006Z",
+    "height": 1375733,
+    "depths": [
+      29,
+      2
+    ],
+    "wallets": [
+      {
+        "address": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B",
+        "nonce": "6",
+        "balanceMicroSTX": "495594894"
+      },
+      {
+        "address": "ST2JBRNQRAW6YGT5KNJCZD9KCPBWX9WP159HNGEYR",
+        "nonce": "0",
+        "balanceMicroSTX": "501000000"
+      },
+      {
+        "address": "STQJ836ZT1MFX0ZA1FFRTS4H67CCW4DVQJNQ264Q",
+        "nonce": "0",
+        "balanceMicroSTX": "1000000"
+      },
+      {
+        "address": "STSE3S9SHBM592RZZ0H0TNZRD2M40ZX9NR4CTJJV",
+        "nonce": "0",
+        "balanceMicroSTX": "1000000"
+      },
+      {
+        "address": "ST3FWF5Z9S6REST7WKHBMSFRM9XJ6AY1JHDVEEB33",
+        "nonce": "0",
+        "balanceMicroSTX": "1000000"
+      }
+    ],
+    "revision": 0,
+    "paused": false,
+    "writerRegistered": false,
+    "issuerBlocked": false,
+    "proposal": {
+      "voters": [
+        "ST2JBRNQRAW6YGT5KNJCZD9KCPBWX9WP159HNGEYR",
+        "STQJ836ZT1MFX0ZA1FFRTS4H67CCW4DVQJNQ264Q"
+      ],
+      "function": "schedule",
+      "args": [
+        "u0",
+        "'ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.settlement-v1",
+        "u1",
+        "0x93a7eacbc1f050e2851b958acfd7cd43277c8ca72d09e302481313b8422e7c28",
+        "u1375793",
+        "u1376793"
+      ],
+      "activation": 1375793,
+      "retirement": 1376793,
+      "exampleOnly": true,
+      "estimatedEachMicroSTX": null,
+      "estimationError": "NoEstimateAvailable",
+      "capEachMicroSTX": 20000,
+      "totalCapMicroSTX": 40000,
+      "emergencyReserveMicroSTX": 60000
+    },
+    "broadcast": false
+  },
+  "activationPreview": {
+    "manifestHash": "85f63c5e1f2a2b841d17f662d1d3bdde2aa3066c4018ff1980d4a0c4ecd20cca",
+    "height": 1375737,
+    "depths": [
+      33,
+      6
+    ],
+    "guard": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.replay-guard",
+    "voters": [
+      "ST2JBRNQRAW6YGT5KNJCZD9KCPBWX9WP159HNGEYR",
+      "STQJ836ZT1MFX0ZA1FFRTS4H67CCW4DVQJNQ264Q"
+    ],
+    "function": "schedule",
+    "args": [
+      "u0",
+      "'ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.settlement-v1",
+      "u1",
+      "0x93a7eacbc1f050e2851b958acfd7cd43277c8ca72d09e302481313b8422e7c28",
+      "u1375797",
+      "u1376797"
+    ],
+    "activation": 1375797,
+    "retirement": 1376797,
+    "exampleOnly": true,
+    "estimatedEachMicroSTX": null,
+    "estimationError": "NoEstimateAvailable",
+    "withinLimit": false,
+    "capEachMicroSTX": 20000,
+    "totalCapMicroSTX": 40000,
+    "broadcast": false
+  },
+  "votesSubmitted": 0
+}

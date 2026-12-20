@@ -94,7 +94,7 @@
 ;; Sealing is irreversible. The successor is a principal, never a dynamic call.
 (define-public (seal (rev uint) (target principal))
   (begin
-    (asserts! (and (var-get paused) (not (is-eq target (as-contract tx-sender)))
+    (asserts! (and (var-get paused) (not (is-eq target current-contract))
       (is-some (get name (unwrap! (principal-destruct? target) invalid)))) invalid)
     (if (try! (vote (sha256 (unwrap-panic (to-consensus-buff?
         {op: "seal", rev: rev, target: target}))) rev))

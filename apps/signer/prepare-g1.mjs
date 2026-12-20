@@ -56,7 +56,11 @@ export function render({addresses:a,operatorId}) {
 `
   const start=template.indexOf('(define-constant denied ')
   assert.ok(start>0)
-  return [header+template.slice(start),writer]
+  // Clarity 7 exposes the contract principal directly.
+  return [header+template.slice(start),writer].map(body=>{
+    assert.equal(body.split('(as-contract tx-sender)').length,2)
+    return body.replace('(as-contract tx-sender)','current-contract')
+  })
 }
 
 export function simulate(plan,bodies) {
@@ -70,10 +74,14 @@ export function simulate(plan,bodies) {
     const deploy=source('deployments/default.simnet-plan.yaml')
       .replaceAll(sim.guard.split('.')[0],a.deployer)
       .replace(/        - emulated-contract-publish:\n            contract-name: settlement-v2[\s\S]*?      epoch:/,'      epoch:')
+      .replaceAll('clarity-version: 3','clarity-version: 7')
+      .replace('epoch: "3.1"','epoch: "4.1"')
     writeFileSync(join(temp,'deployments/default.simnet-plan.yaml'),deploy)
-    writeFileSync(join(temp,'Clarinet.toml'),source('Clarinet.toml').split('[contracts.settlement-v2]')[0])
+    writeFileSync(join(temp,'Clarinet.toml'),source('Clarinet.toml').split('[contracts.settlement-v2]')[0]
+      .replaceAll('clarity_version = 3','clarity_version = 7').replaceAll('epoch = 3.1','epoch = 4.1'))
     names.forEach((n,i)=>writeFileSync(join(temp,'contracts',n+'.clar'),bodies[i]))
     const run=(cmd,input)=>stripVTControlCharacters(execFileSync('clarinet',[cmd,'-d'],{cwd:temp,input,encoding:'utf8'}))
+    assert.match(execFileSync('clarinet',['--version'],{encoding:'utf8'}),/^clarinet 4\.3\.0\b/,'Use Clarinet 4.3.0')
     run('check')
     const args="'"+a.deployer+'.settlement-v1 u1 0x'+plan.issuerKeyId+' u60 u200'
     const schedule='schedule u0 '+args
@@ -95,6 +103,7 @@ export function simulate(plan,bodies) {
     call(a.council1,'pause','(err u403)')
     call(a.guardian,'pause','(ok true)')
     call(a.deployer,verify,'(err u423)')
+    call(a.council1,"seal u2 '"+a.deployer+'.replay-guard','(err u400)')
     call(a.guardian,'resume u2','(err u403)')
     call(a.council2,'resume u2','(ok false)')
     call(a.council3,'resume u2','(ok true)')
@@ -137,7 +146,7 @@ async function estimate(a,bodies) {
     assert.equal(r.status,404)
     assert.match(await r.text(),/No contract source data found/)
     const tx=await makeUnsignedContractDeploy({publicKey,contractName,codeBody:bodies[i],
-      network:'testnet',clarityVersion:3,nonce:wallet.nonce+BigInt(i),fee:0n})
+      network:'testnet',nonce:wallet.nonce+BigInt(i),fee:0n})
     assert.equal(tx.chainId,testnet.chainId)
     const fee=await node.estimate(tx.serialize())
     assert.ok(fee>0n)
@@ -151,7 +160,9 @@ export function candidates(local) {
   const raw=source('testnet/manifest.json')
   const m=JSON.parse(raw)
   assert.equal(m.network,'testnet')
-  assert.equal(m.clarity,3)
+  assert.equal(m.clarity,7)
+  assert.equal(m.epoch,'4.1')
+  assert.equal(m.payload,'unversioned')
   assert.equal(m.threshold,2)
   assert.equal(m.council.length,3)
   assert.equal(m.contracts.length,2)

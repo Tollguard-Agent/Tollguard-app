@@ -2,11 +2,11 @@
 import {hash} from 'node:crypto'
 import {writeFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {Cl,makeUnsignedContractDeploy,makeUnsignedContractCall,privateKeyToPublic,TransactionSigner} from '@stacks/transactions'
+import {Cl,PayloadType,serializePayloadBytes,makeUnsignedContractDeploy,makeUnsignedContractCall,privateKeyToPublic,TransactionSigner} from '@stacks/transactions'
 import {testnet} from '@tollguard/protocol'
 import {testnetNode} from '@tollguard/sponsorship'
 import {chainTip,hiro} from '../worker/dist/observer.js'
-import {candidates,pilot,simulate,scheduleTotal} from './prepare-g1.mjs'
+import {candidates,pilot,simulate,scheduleTotal,adminPerCall} from './prepare-g1.mjs'
 import {read,root} from './m09.mjs'
 
 const base='https://api.testnet.hiro.so'
@@ -73,11 +73,52 @@ export function voteLimit(cap) {
   return BigInt(cap)/2n
 }
 
+// Read-only rehearsal. Heights must be refreshed before the first vote.
+export async function previewSchedule(c,transport=fetch) {
+  const {writer,manifest:m}=c
+  const {height,depths}=await deploymentState(c,transport)
+  checkStep('vote1',depths)
+  const query=(fn,args=[])=>readGuard(writer,m.deployer,fn,args,transport)
+  const status=(await query('get-status')).value
+  requireOk(status.operator.value===m.operatorId && status.revision.value===0n &&
+    status.paused.type==='false' && status.successor.type==='none','GUARD_STATE_CHANGED')
+  requireOk((await query('get-writer',[Cl.principal(writer.contract),Cl.uint(writer.generation)])).type==='none' &&
+    (await query('issuer-blocked',[Cl.bufferFromHex(writer.issuerKeyId)])).type==='false','WRITER_UNAVAILABLE')
+  const activation=height+60,retirement=activation+1000
+  const args=scheduleArgs(writer,activation,retirement,height+1)
+  // The fee endpoint only receives the payload and the length of a single-sig transaction.
+  const tx=await makeUnsignedContractCall({network:'testnet',fee:0n,nonce:0n,
+    publicKey:'0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798',
+    contractAddress:m.deployer,contractName:'replay-guard',functionName:'schedule',functionArgs:args,validateWithAbi:false})
+  const response=await transport(base+'/v2/fees/transaction',{method:'POST',redirect:'error',
+    signal:AbortSignal.timeout(8000),headers:{'content-type':'application/json'},
+    body:JSON.stringify({transaction_payload:Buffer.from(serializePayloadBytes(tx.payload)).toString('hex'),
+      estimated_len:tx.serializeBytes().length})})
+  const quote=await response.json()
+  const fee=scheduleQuote(response.status,quote)
+  return {manifestHash:c.manifestHash,height,depths,guard:writer.guard,voters:m.council.slice(0,2),
+    function:'schedule',args:args.map(arg=>Cl.stringify(arg)),activation,retirement,exampleOnly:true,
+    ...fee,capEachMicroSTX:Number(adminPerCall),totalCapMicroSTX:Number(scheduleTotal),broadcast:false}
+}
+
+export function scheduleQuote(status,quote) {
+  if (status===400 && quote.reason==='NoEstimateAvailable')
+    return {estimatedEachMicroSTX:null,estimationError:quote.reason,withinLimit:false}
+  const fee=quote.estimations?.[1]?.fee
+  requireOk(status===200 && Number.isSafeInteger(fee) && fee>0,'INVALID_FEE_ESTIMATE')
+  return {estimatedEachMicroSTX:fee,withinLimit:BigInt(fee)<=adminPerCall}
+}
+
 async function run() {
   const [step='status',pin,...args]=process.argv.slice(2)
   const vote=['vote1','vote2'].includes(step)
-  requireOk(vote || ['status','g1','v1'].includes(step),'INVALID_STEP')
+  requireOk(vote || ['status','plan','g1','v1'].includes(step),'INVALID_STEP')
   const c=candidates()
+  if (step==='plan') {
+    requireOk(pin===undefined,'INVALID_ARGUMENTS')
+    console.log(JSON.stringify(await previewSchedule(c)))
+    return
+  }
   if (step==='status') {
     requireOk(!pin,'INVALID_ARGUMENTS')
     console.log(JSON.stringify({...await deploymentState(c),manifestHash:c.manifestHash,broadcast:false}))
@@ -124,7 +165,7 @@ async function run() {
   } else {
     const i=step==='g1'?0:1
     tx=await makeUnsignedContractDeploy({...options,contractName:m.contracts[i].id.split('.')[1],
-      codeBody:c.bodies[i],clarityVersion:3})
+      codeBody:c.bodies[i]})
   }
   requireOk(tx.chainId===testnet.chainId,'NETWORK_MISMATCH')
   const fee=await chain.estimate(tx.serialize())
@@ -135,6 +176,8 @@ async function run() {
 
 export async function submitOnce({step,pin,args,tx,key,fee,wallet,journal,chain,report}) {
   requireOk(['g1','v1','vote1','vote2'].includes(step) && tx.chainId===testnet.chainId,'INVALID_STEP')
+  const publishing=step==='g1' || step==='v1'
+  if (publishing) requireOk(tx.payload.payloadType===PayloadType.SmartContract,'VERSIONED_DEPLOY_DISABLED')
   tx.setFee(fee)
   const signer=new TransactionSigner(tx)
   signer.signOrigin(key)
@@ -142,7 +185,7 @@ export async function submitOnce({step,pin,args,tx,key,fee,wallet,journal,chain,
   signed.verifyOrigin()
   const txId=signed.txid()
   const entry={step,pin,args,txId,fee:String(fee),nonce:String(wallet.nonce)}
-  writeFileSync(join(journal,step+'.json'),JSON.stringify(entry)+'\n',{flag:'wx',mode:0o600,flush:true})
+  writeFileSync(join(journal,step+(publishing?'-c7':'')+'.json'),JSON.stringify(entry)+'\n',{flag:'wx',mode:0o600,flush:true})
   report({...entry,state:'prepared'})
   const received=await chain.broadcast(signed.serialize())
   requireOk(received===txId,'TRANSMISSION_UNCERTAIN')

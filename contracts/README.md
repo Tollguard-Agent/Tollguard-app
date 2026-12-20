@@ -6,7 +6,7 @@
 
 ## Reproducción
 
-Desde la raíz con Clarinet 3.7.0, Node 24 y las dependencias del monorepo instaladas, ejecutar `pnpm contracts`. El comando comprueba los contratos originales con `clarinet check -d`, compila el protocolo, ejecuta [la matriz](../scripts/simnet.mjs) y coteja la serialización TypeScript–Clarity. Para abrir el proyecto original usar `cd contracts` y `clarinet console -d`. Conservar el [plan local](deployments/default.simnet-plan.yaml) que carga un token de prueba en el principal esperado por el protocolo.
+Desde la raíz con Clarinet 4.3.0, Node 24 y las dependencias del monorepo instaladas, ejecutar `pnpm contracts`. El comando comprueba los contratos originales con `clarinet check -d`, compila el protocolo, ejecuta [la matriz](../scripts/simnet.mjs) y coteja la serialización TypeScript–Clarity. Para abrir el proyecto original usar `cd contracts` y `clarinet console -d`. Conservar el [plan local](deployments/default.simnet-plan.yaml) que carga un token de prueba en el principal esperado por el protocolo.
 
 El [manifiesto](simnet.json) fija fuentes, red simulada, actores, emisores, generaciones y hashes. El control falla si cambian. Tras revisar los cambios y compilar el protocolo, regenerarlo deliberadamente con `node scripts/simnet.mjs --write-manifest` y revisar el diff. Los hashes de las copias de prueba son distintos de los originales.
 

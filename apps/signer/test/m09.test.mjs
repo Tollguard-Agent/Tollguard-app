@@ -79,7 +79,7 @@ test('Standard rehearsal checks each balance, both nonce queues and the fee ceil
 
 import { budget,render } from '../prepare-g1.mjs'
 
-test('G1 pilot binds its own operator, independent addresses and the original V1 code',t=>{
+test('G1 pilot binds its own operator, independent addresses and the Clarity 7 V1 adaptation',t=>{
   const {plan}=setup(t)
   assert.throws(()=>render(plan))
   for (const role of ['council1','council2','council3','guardian'])
@@ -88,7 +88,7 @@ test('G1 pilot binds its own operator, independent addresses and the original V1
   assert.ok(guard.includes(plan.operatorId))
   for (const role of ['deployer','council1','council2','council3','guardian'])
     assert.ok(guard.includes(plan.addresses[role]))
-  assert.equal(v1,readFileSync('contracts/contracts/settlement-v1.clar','utf8'))
+  assert.equal(v1,readFileSync('contracts/contracts/settlement-v1.clar','utf8').replace('(as-contract tx-sender)','current-contract'))
   plan.addresses.guardian=plan.addresses.council3
   assert.throws(()=>render(plan))
 })
@@ -105,11 +105,11 @@ test('publication caps apply even if the total fits and never enable broadcast',
 import {spawnSync} from 'node:child_process'
 import {Cl} from '@stacks/transactions'
 import {candidates,simulate} from '../prepare-g1.mjs'
-import {checkStep,scheduleArgs,validateCost,readGuard,voteLimit} from '../deploy-testnet.mjs'
+import {checkStep,scheduleArgs,validateCost,readGuard,voteLimit,scheduleQuote} from '../deploy-testnet.mjs'
 
 test('M09.2 · reproduce both candidates from public files, reject identity drift',()=>{
   const {plan,manifest,bodies,writer}=candidates()
-  assert.equal(simulate(plan,bodies),14)
+  assert.equal(simulate(plan,bodies),15)
   assert.equal(manifest.contracts[1].id,writer.contract)
   assert.ok(bodies[1].includes('tx-sponsor?'))
   assert.ok(bodies[0].includes('chain-id u2147483648'))
@@ -166,8 +166,9 @@ test('M09.2 · a lost publish response leaves a durable txId and forbids a secon
   const {dir}=setup(t)
   const key=randomPrivateKey()
   const {bodies,manifestHash}=candidates()
-  const unsigned=()=>makeUnsignedContractDeploy({publicKey:privateKeyToPublic(key),network:'testnet',
-    contractName:'replay-guard',codeBody:bodies[0],clarityVersion:3,fee:0n,nonce:4n})
+  const unsigned=(clarityVersion)=>makeUnsignedContractDeploy({publicKey:privateKeyToPublic(key),network:'testnet',
+    contractName:'replay-guard',codeBody:bodies[0],clarityVersion,fee:0n,nonce:4n})
+  await assert.rejects(submitOnce({step:'g1',tx:await unsigned(3)}),/VERSIONED_DEPLOY_DISABLED/)
   let transmissions=0
   const attempt=async()=>submitOnce({step:'g1',pin:manifestHash,args:[],tx:await unsigned(),key,
     wallet:{nonce:4n},fee:12345n,journal:dir,report:()=>{},chain:{async broadcast(bytes){
@@ -175,7 +176,7 @@ test('M09.2 · a lost publish response leaves a durable txId and forbids a secon
       const tx=deserializeTransaction(bytes)
       tx.verifyOrigin()
       assert.equal(tx.auth.spendingCondition.fee,12345n)
-      const recorded=JSON.parse(readFileSync(join(dir,'g1.json'),'utf8'))
+      const recorded=JSON.parse(readFileSync(join(dir,'g1-c7.json'),'utf8'))
       assert.equal(recorded.txId,tx.txid())
       assert.equal(recorded.pin,manifestHash)
       throw Error('LOST_RESPONSE')
@@ -193,4 +194,13 @@ test('G1 · schedule votes cannot use the pause and resume reserve',()=>{
   assert.equal(voteLimit(plan.scheduleLimitMicroSTX),20000n)
   assert.equal(voteLimit('39999'),19999n)
   for (const cap of [undefined,'0','1','-1','1e4','40001','100000']) assert.throws(()=>voteLimit(cap))
+})
+
+test('G1 · a missing schedule estimate never passes the per-vote budget check',()=>{
+  const quote=fee=>scheduleQuote(200,{estimations:[{}, {fee}]})
+  assert.equal(quote(20000).withinLimit,true)
+  assert.equal(quote(20001).withinLimit,false)
+  assert.equal(scheduleQuote(400,{reason:'NoEstimateAvailable'}).withinLimit,false)
+  assert.throws(()=>quote(0))
+  assert.throws(()=>scheduleQuote(503,{}))
 })

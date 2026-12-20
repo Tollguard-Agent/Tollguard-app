@@ -2,7 +2,7 @@
   "network": "testnet",
   "deployment": false,
   "custody": "local pilot",
-  "clarity": 3,
+  "clarity": 7,
   "deployer": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B",
   "operatorId": "032bcf3aa363c16a1a70d71f73ea8715fdec965b306e7379cb473f0689f15e86",
   "issuerKeyId": "93a7eacbc1f050e2851b958acfd7cd43277c8ca72d09e302481313b8422e7c28",
@@ -16,12 +16,14 @@
   "contracts": [
     {
       "id": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.replay-guard",
-      "sha256": "cf83056548d7ac30667644a948d8715f8ad1c25b287d049165ae3faa1355a911"
+      "sha256": "a28079074b232d22b892aac10eb8f44f1b48c901913b5a032637da73559a2a67"
     },
     {
       "id": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.settlement-v1",
-      "sha256": "911cea6b43c14bc4018430d1e097b68aa2135529b110aec6d37b2a9818d78630"
+      "sha256": "cf80e8d045d912198bc40d16dd72b0ec3d57283a365228c8c1ac8eddd5efbf56"
     }
   ],
-  "simnetChecks": 14
+  "simnetChecks": 15,
+  "epoch": "4.1",
+  "payload": "unversioned"
 }
