@@ -34,7 +34,7 @@ const {operatorId:o,merchantId:m,payee,sponsor,credential,delegation:d}=cfg
 for(const k of [o,m,d,credential])assert.match(k,/^[a-f0-9]{64}$/)
 for(const k of [payee,sponsor])assert.match(k,/^S[TN][A-Z0-9]{20,40}$/)
 const digest=hash('sha256',credential),request=hash('sha256','GET\nhttps://merchant.example/m09-standard')
-const roles=['api','sponsor','observer']
+const roles=['api','sponsor','observer',...preview?[]:['recovery']]
 let sql=`BEGIN; SET LOCAL search_path=tollguard_private,pg_catalog;
 INSERT INTO access_grants(credential_hash,operator_id,merchant_id,actor,can_read,can_issue,valid_until,revoked_at) VALUES('${digest}','${o}','${m}','merchant',true,${preview},now()+interval '30 days',NULL);
 INSERT INTO sponsor_limits VALUES ('merchant','${o}:${m}',10000),('delegation','${o}:${d}',10000),('wallet','${sponsor}',10000);
@@ -51,8 +51,16 @@ for(const role of roles){
   run(['backend','user','create','--email',email,'--email-verified','--name','Tollguard '+stage+' '+role],env.SERVICE_PASSWORD+'\n')
   fs.writeFileSync(root+role+'.created','')
  }
- sql+=`INSERT INTO workloads(subject,capability,operator_id,merchant_id,credential_hash,expires_at,writes_enabled)
+ const assign=`INSERT INTO workloads(subject,capability,operator_id,merchant_id,credential_hash,expires_at,writes_enabled)
  VALUES((SELECT id FROM auth."user" WHERE email='${email}'),'${role}','${o}','${m}','${digest}',now()+interval '30 days',${preview});`
+ if(role==='recovery'&&fs.existsSync(root+'seeded')&&!fs.existsSync(root+'recovery.granted')){
+  run(['db','query',startRecovery(assign),'--psql','psql'])
+  fs.writeFileSync(root+'recovery.granted','')
+ }
+ sql+=assign
+}
+function startRecovery(assign){
+ return 'BEGIN; SET LOCAL search_path=tollguard_private,pg_catalog;'+assign.slice(0,-1)+' ON CONFLICT DO NOTHING;COMMIT;'
 }
 if(!fs.existsSync(root+'seeded')){
  run(['db','query',sql+'COMMIT;','--psql','psql'])
