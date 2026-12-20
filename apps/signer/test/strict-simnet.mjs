@@ -43,7 +43,7 @@ export function executeStrict(q,bytes) {
       `(unwrap-panic (to-consensus-buff? {key: ${key}, consumption: (unwrap-panic (contract-call? '${guard} get-consumption ${key}))}))`,
     ]
     const output=stripVTControlCharacters(execFileSync('clarinet',['console','-d'],{
-      cwd,input:commands.join('\n')+'\n',encoding:'utf8',maxBuffer:1024*1024,
+      env:{...process.env,TERM:'dumb'},cwd,input:commands.join('\n')+'\n',encoding:'utf8',maxBuffer:1024*1024,
     }))
     const lines=output.split('>> ').slice(1).map(s=>s.trim().split('\n').at(-1))
     assert.equal(lines[1],'(ok false)')
@@ -99,7 +99,7 @@ export function sharedGuard(first,next,peer) {
     add('::set_tx_sender '+first.q.payer)
     add(settle(first),'(err u409)')
     add(`(contract-call? '${testnet.token} balance '${first.q.payee})`,'u375')
-    const raw=execFileSync('clarinet',['console','-d'],{cwd,input:commands.join('\n')+'\n',encoding:'utf8'})
+    const raw=execFileSync('clarinet',['console','-d'],{env:{...process.env,TERM:'dumb'},cwd,input:commands.join('\n')+'\n',encoding:'utf8'})
     const results=stripVTControlCharacters(raw).split('>> ').slice(1).map(s=>s.trim().split('\n').at(-1))
     checks.forEach((expected,i)=>{if(expected) assert.equal(results[i],expected,'Simnet command '+i)})
   } finally {rmSync(cwd,{recursive:true,force:true})}

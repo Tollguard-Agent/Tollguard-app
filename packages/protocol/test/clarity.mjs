@@ -11,7 +11,7 @@ for (const mode of ['standard', 'strict']) {
   const value = '(unwrap-panic (to-consensus-buff? ' + Cl.stringify(cv) + '))'
   const input = value + '\n(sha256 ' + value + ')\n::quit\n'
   const output = stripVTControlCharacters(execFileSync('clarinet', ['console','-d'], {
-    cwd: new URL('../../../contracts/', import.meta.url), input, encoding: 'utf8',
+    env:{...process.env,TERM:'dumb'},cwd: new URL('../../../contracts/', import.meta.url), input, encoding: 'utf8',
   }))
   const lines = output.split('\n').map(l => l.trim().replace(/^>> /, ""))
   for (const expected of [Cl.serialize(cv), commitment(q)]) {

@@ -80,7 +80,7 @@ export function simulate(plan,bodies) {
     writeFileSync(join(temp,'Clarinet.toml'),source('Clarinet.toml').split('[contracts.settlement-v2]')[0]
       .replaceAll('clarity_version = 3','clarity_version = 7').replaceAll('epoch = 3.1','epoch = 4.1'))
     names.forEach((n,i)=>writeFileSync(join(temp,'contracts',n+'.clar'),bodies[i]))
-    const run=(cmd,input)=>stripVTControlCharacters(execFileSync('clarinet',[cmd,'-d'],{cwd:temp,input,encoding:'utf8'}))
+    const run=(cmd,input)=>stripVTControlCharacters(execFileSync('clarinet',[cmd,'-d'],{env:{...process.env,TERM:'dumb'},cwd:temp,input,encoding:'utf8'}))
     assert.match(execFileSync('clarinet',['--version'],{encoding:'utf8'}),/^clarinet 4\.3\.0\b/,'Use Clarinet 4.3.0')
     run('check')
     const args="'"+a.deployer+'.settlement-v1 u1 0x'+plan.issuerKeyId+' u60 u200'

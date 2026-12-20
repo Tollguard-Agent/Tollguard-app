@@ -68,7 +68,7 @@ for (const [name,body] of Object.entries(contracts)) {
 writeFileSync(join(root,'Clarinet.toml'),manifest)
 writeFileSync(join(root,'deployments/default.simnet-plan.yaml'),deployment.replace('      epoch:',extra+'      epoch:'))
 function run(input) {
-  const output=stripVTControlCharacters(execFileSync('clarinet',['console','-d'],{cwd:root,
+  const output=stripVTControlCharacters(execFileSync('clarinet',['console','-d'],{env:{...process.env,TERM:'dumb'},cwd:root,
     input:input+'\n',encoding:'utf8',maxBuffer:16*1024*1024}))
   return output.split('>> ').slice(1).map(part=>part.trim())
 }
