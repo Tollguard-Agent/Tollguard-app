@@ -1,0 +1,62 @@
+{
+  height: 1377316,
+  amountSats: '125',
+  fee: '417',
+  payerNonce: '4',
+  sponsorNonce: '2',
+  sats: '9500',
+  microStx: '499992121',
+  day: '2026-12-20',
+  spent: '7879',
+  ceiling: '17879',
+  mtlsLookup: true,
+  writes: true,
+  signed: false,
+  broadcast: false
+}
+quote 402
+pay 202
+status 200
+{
+  payId: 'f30ca4375ac290995cdb0bba8da42eb21e813f056158b8eba9f45493ffa6b7b3',
+  txId: 'f909ec19ece7f4669b628d316a668cb78cbff0bcf37d3b1bb548f787f407b701',
+  settlement: 'included',
+  observed: 1,
+  delivery: 'ungranted'
+}
+status 200
+{
+  payId: 'f30ca4375ac290995cdb0bba8da42eb21e813f056158b8eba9f45493ffa6b7b3',
+  txId: 'f909ec19ece7f4669b628d316a668cb78cbff0bcf37d3b1bb548f787f407b701',
+  settlement: 'confirmed',
+  observed: 2,
+  delivery: 'ungranted'
+}
+status 200
+resume 200
+{
+  payId: 'f30ca4375ac290995cdb0bba8da42eb21e813f056158b8eba9f45493ffa6b7b3',
+  txId: 'f909ec19ece7f4669b628d316a668cb78cbff0bcf37d3b1bb548f787f407b701',
+  served: 1,
+  cache: 'private, no-store'
+}
+{ accounting: 'spent' }
+status 200
+{
+  final: {
+    network: 'stacks:2147483648',
+    mode: 'standard',
+    sponsorship: 'managed',
+    payId: 'f30ca4375ac290995cdb0bba8da42eb21e813f056158b8eba9f45493ffa6b7b3',
+    amount: '125',
+    txId: 'f909ec19ece7f4669b628d316a668cb78cbff0bcf37d3b1bb548f787f407b701',
+    settlement: 'confirmed',
+    delivery: 'served',
+    incident: false,
+    observed: 2,
+    required: 2
+  },
+  replay: 409,
+  reason: 'PAYMENT_REPLAY',
+  extra: 0
+}

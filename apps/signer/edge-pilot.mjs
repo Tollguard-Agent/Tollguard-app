@@ -1,10 +1,10 @@
 import {fork} from 'node:child_process'
-import {randomBytes} from 'node:crypto'
+import {randomBytes,createPrivateKey} from 'node:crypto'
 import {join} from 'node:path'
 import {setTimeout as sleep} from 'node:timers/promises'
 import {once} from 'node:events'
 import {privateKeyToPublic} from '@stacks/transactions'
-import {commitment,unsignedPayment} from '@tollguard/protocol'
+import {commitment,unsignedPayment,signGet} from '@tollguard/protocol'
 import {remoteAuthority,testnetNode} from '@tollguard/sponsorship'
 import {openPurchaseStore,stacksWallet,createTollguardClient} from '../../packages/sdk/dist/buyer.js'
 import {journal} from '../../packages/sdk/dist/purchases.js'
@@ -98,7 +98,9 @@ async function purchase(send){
    async transport(target,{headers}){
     ensure(target.startsWith(origin+'/'),'INVALID_TARGET')
     const req={method:'GET',path:target.slice(origin.length),headers:new Headers(headers),body:false}
-    return req.path===path?route(req,async()=>{ensure(++served===1,'REPLAY');return new Response('M09 paid')}):status(req)
+    const response=await (req.path===path?route(req,async()=>{ensure(++served===1,'REPLAY');return new Response('M09 paid')}):status(req))
+    console.log(headers['tollguard-operation'],response.status)
+    return response
    }})
   if(send){
    const p=await client.get(path,{operationId,maxSats:125n})
@@ -118,6 +120,7 @@ async function purchase(send){
    const v=await request('/payments/'+q.payId+'/observe','POST')
    ensure(!v.incident,'CHAIN_INCIDENT')
    const view=await client.inspect(operationId)
+   console.log({payId:q.payId,txId:view.txId,settlement:view.settlement,observed:view.observed,delivery:view.delivery})
    ensure(!view.incident&&view.settlement!=='failed','SETTLEMENT_FAILED')
    if(view.settlement!=='confirmed')continue
    if(purchase.phase==='closed'){ensure(view.delivery==='served','DELIVERY_UNCERTAIN');break}
@@ -125,13 +128,25 @@ async function purchase(send){
    const r=await client.resume(operationId)
    if(r.status==='pending')continue
    ensure(r.status==='delivered'&&served===1&&await r.response.text()==='M09 paid',r.code||'DELIVERY_FAILED')
-   console.log({payId:q.payId,txId:r.receipt.transaction,served})
+   ensure(view.observed>=2&&r.receipt.transaction===view.txId,'STATUS_MISMATCH')
+   console.log({payId:q.payId,txId:r.receipt.transaction,served,cache:r.response.headers.get('cache-control')})
    break
   }
   if(accounting!=='spent')accounting=await run(true)
   console.log({accounting})
   ensure(accounting==='spent'||(!send&&accounting==='unclaimed'&&purchase.phase==='closed'),'RECOVERY_PENDING')
   ensure(purchase.phase==='closed'||served===1,'PENDING_CONFIRMATIONS')
+  const final=await client.inspect(operationId)
+  ensure(final.settlement==='confirmed'&&final.observed>=2&&!final.incident&&final.delivery==='served','DELIVERY_UNCERTAIN')
+  const secret=purchase.secret??purchase.retained.secret
+  const proof=await signGet(origin+path,'resume',{'tollguard-merchant':merchantId,'tollguard-payer':env.PAYER,
+   'tollguard-purchase-id':q.purchaseId,'tollguard-resume':q.payId},
+   createPrivateKey({key:Buffer.from(secret,'base64'),type:'pkcs8',format:'der'}))
+  let extra=0
+  const replay=await route({method:'GET',path,headers:new Headers(proof),body:false},async()=>{extra++;throw Error('REPLAY')})
+  const reason=(await replay.json()).error
+  ensure(replay.status===409&&reason==='PAYMENT_REPLAY'&&extra===0,'REPLAY_CHECK_FAILED')
+  console.log({final,replay:replay.status,reason,extra})
  }finally{store.close()}
 }
 const cmd=process.argv[2]

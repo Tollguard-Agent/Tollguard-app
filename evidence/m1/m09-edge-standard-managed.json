@@ -1,0 +1,56 @@
+{
+  "utc": "2026-12-20T22:47:59.000Z",
+  "network": "stacks:2147483648",
+  "api": "https://api.tollguard.dev",
+  "mode": "standard",
+  "sponsorship": "managed",
+  "payId": "f30ca4375ac290995cdb0bba8da42eb21e813f056158b8eba9f45493ffa6b7b3",
+  "txId": "f909ec19ece7f4669b628d316a668cb78cbff0bcf37d3b1bb548f787f407b701",
+  "explorer": "https://explorer.hiro.so/txid/0xf909ec19ece7f4669b628d316a668cb78cbff0bcf37d3b1bb548f787f407b701?chain=testnet",
+  "txStatus": "success",
+  "asset": "SN3VMHXEN64ZZF71JQ5VESXDWTR301XTTXGF4J8F1.sbtc-token::sbtc-token",
+  "sats": 125,
+  "feeMicroSTX": 417,
+  "maxFeeMicroSTX": 10000,
+  "dayTotalMicroSTX": 8296,
+  "dayCapMicroSTX": 17879,
+  "payerNonce": 4,
+  "sponsorNonce": 2,
+  "canonicalBlocks": [
+    {
+      "height": 1377319,
+      "hash": "0xa8aaad5ca0c7b0588631acdae4473a1d3a1eeef8e213ca4daab8d4499295bbb8"
+    },
+    {
+      "height": 1377320,
+      "hash": "0x9ddf820f1baba4f6fecbd573c1c5e14e02a87e8a87a295111f7b6cda879163d6"
+    }
+  ],
+  "postgres": {
+    "settlement": "confirmed",
+    "atDelivery": 2,
+    "deliveries": 1,
+    "outcome": "served",
+    "accounting": "spent",
+    "incident": false
+  },
+  "merchant": {
+    "transport": "local SDK paymentEndpoint",
+    "resource": "m09-standard",
+    "quote": 402,
+    "pay": 202,
+    "resume": 200,
+    "cache": "private, no-store",
+    "replay": 409,
+    "error": "PAYMENT_REPLAY",
+    "additionalExecutions": 0
+  },
+  "balancesAfter": {
+    "payerSats": 9375,
+    "sponsorMicroSTX": 499991704
+  },
+  "gateAfter": {
+    "writes": false,
+    "broadcast": false
+  }
+}
