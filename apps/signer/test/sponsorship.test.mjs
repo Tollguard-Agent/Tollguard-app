@@ -14,13 +14,14 @@ import { strictIssuer,strictHeight,testnetNode,remoteAuthority } from '@tollguar
 import { openAuthority,signerServer } from '../dist/index.js'
 import { worker } from '../../worker/dist/index.js'
 import { facilitator } from '../../api/dist/facilitator.js'
-import { localDatabase,repository,workerDatabase,queue } from '../../../packages/storage/dist/index.js'
+import { localDatabase,repository,queue } from '../../../packages/storage/dist/index.js'
 import { stacksWallet,createTollguardClient,openPurchaseStore,requestHash } from '../../../packages/sdk/dist/buyer.js'
 
 const id=()=>randomBytes(32).toString('hex')
 const read=name=>readFileSync('.secrets/'+name,'utf8')
-const admin=input=>execFileSync('docker',['compose','exec','-T','postgres','psql','-XAtq',
-  '-U','postgres','-d','tollguard_test','-v','ON_ERROR_STOP=1'],{input,encoding:'utf8'}).trim()
+const sqlFor=name=>input=>execFileSync('docker',['compose','exec','-T','postgres','psql','-XAtq',
+  '-U','postgres','-d',name,'-v','ON_ERROR_STOP=1'],{input,encoding:'utf8'}).trim()
+const admin=sqlFor('tollguard_test')
 const origin='https://merchant.example'
 const payee='ST000000000000000000002AMW42H'
 async function listen(t,server) {
@@ -36,16 +37,18 @@ function certificate(dir,name) {
   return {key:readFileSync(key),cert:readFileSync(cert)}
 }
 
-async function setup(t,mode,daily=900n,depth=2,strict=false,poolSize=4) {
+async function setup(t,mode,daily=900n,depth=2,strict=false,poolSize=4,fixture={}) {
+  const admin=sqlFor(fixture.name??'tollguard_test')
+  const env={TOLLGUARD_PG_DATABASE:fixture.name}
   const dir=mkdtempSync(join(tmpdir(),'tg-sponsor-'))
-  const operator=id(),merchant=id(),delegation=id(),credential=id()
+  const operator=fixture.operator??id(),merchant=fixture.merchant??id(),delegation=id(),credential=id()
   const privateKey=randomPrivateKey(), sponsor=getAddressFromPrivateKey(privateKey,'testnet')
   const actor=hash('sha256',credential)
-  const db=localDatabase(read('pg-app'),poolSize), work=workerDatabase(read('pg-worker'))
+  const db=database('app',read('pg-app'),poolSize,env), work=database('worker',read('pg-worker'),4,env)
   const key=randomBytes(32),jobs=queue(work)
   const app=workerConfig=>worker({key,jobs,chain,routes:[{operatorId:operator,sponsor,mode,authority:workerConfig}]})
   const data={nonce:7n,stx:300n,sats:125n,fee:300n,seen:'unknown',broadcasts:0,signs:0,lookups:0}
-  const issuerKey=randomPrivateKey()
+  const issuerKey=fixture.issuerKey??randomPrivateKey()
   const writers=[1,2].map(version=>({contract:guard.split('.')[0]+'.settlement-v'+version,version,guard,
     generation:version,issuerKeyId:hash('sha256',Buffer.from(privateKeyToPublic(issuerKey),'hex'))}))
   const issuer=strictIssuer([{operatorId:operator,privateKey:issuerKey,writers}])
@@ -104,20 +107,20 @@ async function setup(t,mode,daily=900n,depth=2,strict=false,poolSize=4) {
       ('delegation','${operator}:${delegation}',600);
     COMMIT;`)
   const rotate=writer=>admin(`UPDATE resource_policies SET strict_deployment='${JSON.stringify(writer)}'
-    WHERE operator_id='${operator}'`)
+    WHERE operator_id='${operator}' AND merchant_id='${merchant}'`)
   if (strict) rotate(writers[0])
   const store=openPurchaseStore({path:join(dir,'buyer.sqlite'),agentId:'test',key:randomBytes(32),create:true})
   t.after(async()=>{
     store.close();journal.close()
     await Promise.all([db.end(),work.end()])
     admin(`BEGIN;
-      DELETE FROM quote_nonces WHERE operator_id='${operator}';
-      DELETE FROM sponsor_attempts WHERE operator_id='${operator}';
+      DELETE FROM quote_nonces WHERE operator_id='${operator}' AND merchant_id='${merchant}';
+      DELETE FROM sponsor_attempts WHERE operator_id='${operator}' AND merchant_id='${merchant}';
       DELETE FROM sponsor_limits WHERE subject IN ('${sponsor}','${operator}:${merchant}','${operator}:${delegation}');
-      DELETE FROM sponsor_routes WHERE operator_id='${operator}';
-      DELETE FROM offers WHERE operator_id='${operator}';
-      DELETE FROM resource_policies WHERE operator_id='${operator}';
-      DELETE FROM access_grants WHERE operator_id='${operator}';
+      DELETE FROM sponsor_routes WHERE operator_id='${operator}' AND merchant_id='${merchant}';
+      DELETE FROM offers WHERE operator_id='${operator}' AND merchant_id='${merchant}';
+      DELETE FROM resource_policies WHERE operator_id='${operator}' AND merchant_id='${merchant}';
+      DELETE FROM access_grants WHERE operator_id='${operator}' AND merchant_id='${merchant}';
       COMMIT;`)
     rmSync(dir,{recursive:true,force:true})
   })
@@ -936,6 +939,9 @@ test('M09.1 · interrupted local reservation closes only after expiry and does n
     assert.equal(data.broadcasts,0)
   } finally { db.close() }
 })
+
+import { registerCutover } from './m10-cutover.mjs'
+registerCutover({setup,merchant,sqlFor,origin,payee,chainFixture})
 
 import { registerProxyTests } from './m10-proxy.mjs'
 if (process.env.M10_TARGET) registerProxyTests({setup,merchant,chainFixture,origin,payee})

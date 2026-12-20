@@ -80,6 +80,8 @@ export function repository(db: postgres.Sql, admission?: Admission) {
       const {purchaseId,payer,requestHash,deliveryHash,resource}=input
       const mode=buyer?.mode??'standard'
       async function existing(tx:postgres.TransactionSql) {
+        const [retired]=await tx`SELECT 1 FROM retired_purchases WHERE purchase_id=${purchaseId}`
+        if (retired) throw new StoreError('PURCHASE_CONFLICT')
         const [row]=await tx<Row[]>`SELECT terms,commitment,resource,issuer_signature FROM offers WHERE purchase_id=${purchaseId}`
         if (!row) return
         const q=row.terms

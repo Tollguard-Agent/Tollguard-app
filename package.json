@@ -6,6 +6,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "test:m10:independence": "pnpm db:up && pnpm build && node scripts/m10-independence.mjs",
     "test:m10": "pnpm db:up && pnpm build && node scripts/m10.mjs",
     "m09:deploy": "node --use-system-ca apps/signer/deploy-testnet.mjs",
     "m09:payment": "node --use-system-ca apps/signer/standard-payment.mjs",

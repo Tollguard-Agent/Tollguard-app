@@ -57,3 +57,50 @@ export function executeStrict(q,bytes) {
     return lines[12]
   } finally { rmSync(cwd,{recursive:true,force:true}) }
 }
+
+// A single G1 instance sees the original payment, the new operator's payment
+// and a second merchant still using V1. Only the sponsor context is emulated.
+export function sharedGuard(first,next,peer) {
+  const cwd=mkdtempSync(join(tmpdir(),'tg-shared-'))
+  try {
+    for (const file of ['Clarinet.toml','settings/Devnet.toml','deployments/default.simnet-plan.yaml',
+      'fixtures/sbtc-token.clar','contracts']) cpSync('contracts/'+file,join(cwd,file),{recursive:true})
+    const change=(name,from,to)=>{
+      const file=join(cwd,'contracts',name+'.clar')
+      const src=readFileSync(file,'utf8')
+      assert.ok(src.includes(from))
+      writeFileSync(file,src.replace(from,to))
+    }
+    change('replay-guard',local.operator,first.q.operatorId)
+    change('settlement-v1','tx-sponsor?',"(some (if (is-eq tx-sender '"+first.q.payer+") '"+first.q.sponsor+" '"+peer.q.sponsor+"))")
+    change('settlement-v2','tx-sponsor?',"(some '"+next.q.sponsor+")")
+    const commands=[],checks=[]
+    const add=(cmd,expected)=>{commands.push(cmd);checks.push(expected)}
+    for(const [rev,{q}] of [first,next].entries()){
+      const s=q.settlement
+      const vote=`(contract-call? '${guard} schedule u${rev} '${s.contract} u${s.generation} 0x${s.issuerKeyId} u20 u200)`
+      for(const [i,member] of local.administration.council.slice(0,2).entries()){
+        add('::set_tx_sender '+member)
+        add(vote,i?'(ok true)':'(ok false)')
+      }
+    }
+    add('::advance_stacks_chain_tip 98')
+    add('stacks-block-height','u100')
+    const settle=({q,bytes})=>{
+      const args=deserializeTransaction(bytes).payload.functionArgs.map(x=>Cl.stringify(x))
+      return `(contract-call? '${q.settlement.contract} settle ${args.join(' ')})`
+    }
+    for(const payment of [first,next,peer]){
+      const {q}=payment
+      add('::set_tx_sender '+q.payer)
+      add(`(contract-call? '${testnet.token} fund '${q.payer})`)
+      add(settle(payment),'(ok true)')
+    }
+    add('::set_tx_sender '+first.q.payer)
+    add(settle(first),'(err u409)')
+    add(`(contract-call? '${testnet.token} balance '${first.q.payee})`,'u375')
+    const raw=execFileSync('clarinet',['console','-d'],{cwd,input:commands.join('\n')+'\n',encoding:'utf8'})
+    const results=stripVTControlCharacters(raw).split('>> ').slice(1).map(s=>s.trim().split('\n').at(-1))
+    checks.forEach((expected,i)=>{if(expected) assert.equal(results[i],expected,'Simnet command '+i)})
+  } finally {rmSync(cwd,{recursive:true,force:true})}
+}

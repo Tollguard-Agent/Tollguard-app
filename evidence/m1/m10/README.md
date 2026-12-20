@@ -38,3 +38,7 @@ pnpm test:m10 cloudflare
 En esta ejecución el DNS local conservaba NXDOMAIN. Se resolvió únicamente dev-app.tollguard.dev con 1.1.1.1 dentro del proceso de prueba, manteniendo HTTPS y validación del certificado. Se usó el comportamiento observado de la zona, sin instalar reglas de caché personalizadas. Al terminar, la consulta DNS de gestión confirmó cero registros para el nombre y cloudflared confirmó la eliminación del túnel temporal. Se eliminaron el certificado y las credenciales locales del túnel.
 
 Los logs registran estados y tamaños sin incluir firmas, tokens ni cuerpos. Una ejecución fallida no sustituye la última salida aprobada del grupo. Verificar la fecha antes de adjuntar las evidencias a una release.
+
+## Independencia y migración
+
+La [ejecución complementaria](independence.log) incluye 13 pruebas, con casos compartidos con las suites anteriores. No sumar los recuentos como casos únicos. Se instaló una copia limpia del código sin metadatos Git mediante `pnpm install --offline --ignore-scripts --frozen-lockfile` con dependencias disponibles en la caché local y se compiló con `pnpm build`. Se reutilizó PostgreSQL de pruebas y se generaron bases temporales para los destinos. El campo base es nulo por la ausencia de Git. Las huellas identifican los archivos comprobados. Ver [procedimiento y límites](../../../docs/M10-independencia.md).

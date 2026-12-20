@@ -16,19 +16,21 @@ const endpoints={
 function probeFor(t,target) {
   const path='/control-'+randomUUID().replaceAll('-','')+'.css'
   const traces=new Set()
+  let endpoint=endpoints[target]
   async function listen(t,server) {
     server.prependListener('request',(_,res)=>{
       const trace=randomUUID()
       traces.add(trace)
       res.setHeader('X-M10-Origin',trace)
     })
-    server.listen(18931,'127.0.0.1')
+    server.listen(target==='origin'?0:18931,'127.0.0.1')
     await once(server,'listening')
     t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections()}))
-    return endpoints[target]
+    if(target==='origin') endpoint='http://127.0.0.1:'+server.address().port
+    return endpoint
   }
   async function request(step,url,headers,expected) {
-    const r=await fetch(endpoints[target]+url,{headers,redirect:'error',signal:AbortSignal.timeout(10000)})
+    const r=await fetch(endpoint+url,{headers,redirect:'error',signal:AbortSignal.timeout(10000)})
     const h=r.headers, trace=h.get('x-m10-origin'), cf=h.get('cf-cache-status'), nginx=h.get('x-m10-cache')
     const cache=target==='nginx'?nginx:cf
     const vary=h.get('vary')??''

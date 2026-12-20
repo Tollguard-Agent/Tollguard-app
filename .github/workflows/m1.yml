@@ -25,6 +25,7 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - run: pnpm test 2>&1 | tee "$RUNNER_TEMP/tests.log"
       - run: pnpm test:db 2>&1 | tee "$RUNNER_TEMP/postgres.log"
+      - run: node scripts/m10-independence.mjs 2>&1 | tee "$RUNNER_TEMP/independence.log"
       - run: pnpm contracts 2>&1 | tee "$RUNNER_TEMP/simnet.log"
       - run: pnpm m09:g1 2>&1 | tee "$RUNNER_TEMP/candidates.log"
       - run: pnpm inventory && git diff --exit-code -- docs/OSS.md
@@ -37,4 +38,5 @@ jobs:
             ${{ runner.temp }}/simnet.log
             ${{ runner.temp }}/postgres.log
             ${{ runner.temp }}/candidates.log
+            ${{ runner.temp }}/independence.log
             docs/OSS.md
