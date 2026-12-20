@@ -13,6 +13,7 @@ GRANT USAGE ON SCHEMA auth TO authenticated;
 \i migrations/20261220213000_private_schema.sql
 \i migrations/20261220215000_private_ledger.sql
 \i migrations/20261220215100_workload_reads.sql
+\i migrations/20261220220000_transactional_writes.sql
 SET LOCAL search_path=tollguard_private,pg_catalog;
 INSERT INTO auth."user" VALUES ('api'),('observer'),('recovery'),('other'),('unassigned');
 DO $$
