@@ -33,6 +33,7 @@ try{
  const test=spawn(process.execPath,['apps/signer/test-edge.mjs'],{stdio:'inherit'})
  const [code]=await once(test,'exit')
  process.exitCode=code??1
+ if(code===0)await import('./clean-preview.mjs')
 }finally{
  if(server?.pid&&server.exitCode===null)process.kill(-server.pid,'SIGTERM')
  rmSync(tmp,{recursive:true,force:true})
