@@ -1,7 +1,35 @@
 {
   "name": "@tollguard/sdk",
   "version": "0.1.0",
+  "description": "Node.js SDK for AI agents to pay for HTTP APIs with sBTC on Stacks testnet. Supports payer-signed transactions, sponsored fees and x402 routing.",
+  "keywords": [
+    "tollguard",
+    "stacks",
+    "sbtc",
+    "bitcoin",
+    "x402",
+    "http-402",
+    "ai-agents",
+    "micropayments",
+    "sponsored-transactions",
+    "typescript"
+  ],
+  "author": "Tollguard",
+  "license": "Apache-2.0",
+  "homepage": "https://tollguard.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zzzbedream/Tollguard-app.git",
+    "directory": "packages/sdk"
+  },
+  "bugs": {
+    "url": "https://github.com/zzzbedream/Tollguard-app/issues"
+  },
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": "./dist/index.js",
     "./x402": "./dist/x402.js",
@@ -10,25 +38,14 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p ."
   },
   "dependencies": {
     "@tollguard/protocol": "workspace:*",
     "@stacks/transactions": "7.8.0"
-  },
-  "description": "Tollguard buyer SDK and merchant payment endpoints for Node.js",
-  "license": "Apache-2.0",
-  "engines": {
-    "node": ">=24"
-  },
-  "types": "./dist/index.d.ts",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/zzzbedream/Tollguard-app.git",
-    "directory": "packages/sdk"
-  },
-  "publishConfig": {
-    "access": "public"
   }
 }

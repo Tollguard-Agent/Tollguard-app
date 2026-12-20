@@ -1,20 +1,78 @@
-# @tollguard/protocol · M01
+# @tollguard/protocol
 
-Paquete de protocolo para verificar la viabilidad del perfil v1 de [Tollguard](https://github.com/zzzbedream/Tollguard-app/blob/main/docs/architecture/01-protocol.md). Los únicos accesos externos previstos son las lecturas opcionales de la fuente del token. Las pruebas generan claves efímeras, usan identidades ficticias y nunca difunden transacciones.
+**Build and verify sBTC payment requests on Stacks testnet.** Use these primitives when implementing a wallet, facilitator or independent verifier. The same payment terms produce the same commitment in Node.js and Clarity.
 
-| Entrada | Garantía local | Requisito de integración |
-|---|---|---|
-| `quoteTuple`, `commitment` | Serialización Clarity y Q sobre términos tipados de testnet. Los IDs y resúmenes son hex minúsculo de 32 bytes. | El servidor deriva recurso y solicitud de la ruta y busca la configuración autorizada del comercio. |
-| `paymentOption`, `checkOffer` | Comparación con una oferta autorizada completa y vigente. Strict verifica firma recuperable RSV sobre Q y el hash de la clave pública comprimida. | Reconstruir los términos desde fuentes de confianza. Fijar emisor y despliegue por manifiesto. El identificador de red del ejemplo es experimental. |
-| `unsignedPayment`, `verifyPaymentBytes` | Llamada patrocinada de origen individual con postcondición exacta. Al verificar, reconstruir todos los bytes, comprobar firmas y política del sponsor. | Wallet de firma sin transmisión. Guardar autorización original y comprobar su continuidad. Usar datos persistidos del intento. El txId no acredita inclusión. |
-| `signGet`, `verifyGet` | Perfil Ed25519 de RFC 9421, URI y campos firmados, prueba por petición de 60 s y tolerancia de 5 s. El nonce se reclama tras verificar. | Recibir únicamente GET sin cuerpo, rechazar campos duplicados antes de normalizar, derivar URL pública de configuración, contrastar compra y comercio y reservar nonce en almacenamiento compartido. |
+**Stacks testnet** · **Node.js 24+** · **ES modules** · **TypeScript declarations included**
 
-## Reproducción desde la raíz
+[Website](https://tollguard.dev) · [Source](https://github.com/zzzbedream/Tollguard-app/tree/main/packages/protocol) · [Changelog](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/protocol/CHANGELOG.md) · [Security](https://github.com/zzzbedream/Tollguard-app/blob/main/SECURITY.md)
 
-- `pnpm test` compila y prueba firma de origen, sponsor, términos y transporte. El proxy Node de loopback representa el salto tras terminar TLS. Las etiquetas Managed y BYOS se ejercitan con firmantes locales independientes. Los servicios y presupuestos de M04 están pendientes.
-- `pnpm contracts` compara bytes y Q de [dos vectores fijos](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/protocol/test/fixture.mjs) entre Stacks.js y Clarinet. El destino Strict es de prueba. La ejecución de Settlement corresponde a M07.
-- `pnpm check:testnet` requiere curl y red. Consulta el identificador de red y la [fuente pública del token](https://api.testnet.hiro.so/v2/contracts/source/SN3VMHXEN64ZZF71JQ5VESXDWTR301XTTXGF4J8F1/sbtc-token). Valida hash y tipo del memo. Ante cambios, detener la prueba y revisar contra la [referencia de Stacks](https://docs.stacks.co/learn/network-fundamentals/mainnet-and-testnets.md) antes de actualizar el manifiesto.
+## Install
 
-La transferencia usa el activo líquido `sbtc-token`. La función `get-balance` de la fuente verificada suma también `sbtc-token-locked`. Para M04 consultar el saldo transferible específico y probar una wallet con saldo total suficiente y saldo líquido insuficiente.
+```sh
+npm install @tollguard/protocol
+```
 
-Los resultados se registran en [evidencia local](https://github.com/zzzbedream/Tollguard-app/blob/main/evidence/m1/README.md). Quedan pendientes la interoperabilidad con clientes independientes, las pruebas con nginx y Cloudflare y los pagos públicos.
+For an agent that buys resources and recovers pending purchases, start with the [buyer SDK](https://github.com/zzzbedream/Tollguard-app/tree/main/packages/sdk). For merchant routes, see [Express](https://github.com/zzzbedream/Tollguard-app/tree/main/packages/express) or [Hono](https://github.com/zzzbedream/Tollguard-app/tree/main/packages/hono).
+
+## Verify a quote commitment offline
+
+Save this [test vector](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/protocol/test/fixture.mjs) as `quote.mjs` and run `node quote.mjs`. The fixed timestamps and synthetic identities make the result reproducible. No wallet, RPC connection or funds are needed.
+
+```js
+import assert from 'node:assert/strict'
+import { commitment, testnet } from '@tollguard/protocol'
+
+const address = 'ST000000000000000000002AMW42H'
+const quote = {
+  operatorId: '01'.repeat(32),
+  merchantId: '02'.repeat(32),
+  payId: '03'.repeat(32),
+  purchaseId: '04'.repeat(32),
+  deliveryHash: '05'.repeat(32),
+  requestHash: '06'.repeat(32),
+  resourceHash: '07'.repeat(32),
+  subjectHash: null,
+  payer: address,
+  payee: testnet.token.split('.')[0],
+  amount: '125',
+  sponsor: address,
+  sponsorship: 'managed',
+  depth: 2,
+  issued: 1800000000,
+  expires: 1800000120,
+  mode: 'standard',
+  settlement: null,
+}
+
+const digest = commitment(quote)
+assert.equal(digest, 'fbef2aa8118c935be5ec74de15475176d67608ef18936eebe45f1f2ef9363175')
+assert.notEqual(commitment({ ...quote, amount: '126' }), digest)
+console.log(digest)
+```
+
+Changing the price by one satoshi changes the commitment. A matching digest proves that the encoded terms agree. You still need to establish who authorized them and whether the payment settled.
+
+## Choose the right primitive
+
+| Task | Exports | Integration responsibility |
+| --- | --- | --- |
+| Encode terms | `quoteTuple`, `commitment` | Derive the request and resource from the configured route. Hash the serialized Clarity tuple with SHA-256. |
+| Check an offer | `paymentOption`, `checkOffer` | Supply trusted expected terms, the canonical public URL and current time. Pin the issuer and contract deployment for Strict. |
+| Prepare and check a payment | `unsignedPayment`, `verifyPaymentBytes` | Have the wallet sign the sponsored transaction's origin only. Preserve the original authorization and check the sponsor policy. Verify chain inclusion and confirmation depth separately. |
+| Authenticate a request | `signGet`, `verifyGet` | Bind the proof to the expected purchase and merchant. Atomically claim each verified nonce in shared storage. |
+
+### Quote format
+
+- Use the exported `Quote` type. Encode 32-byte IDs and hashes as 64 lowercase hexadecimal characters. Express `amount` as a positive decimal string in satoshis, timestamps in Unix seconds and `depth` as `1` or `2`.
+- **Standard** uses `settlement: null` and carries the commitment in the transfer memo. **Strict** binds the settlement contract, version, replay guard, generation, issuer key ID and expiry height. Verify the issuer signature against the pinned key ID.
+- Both modes support `managed` and `byos` sponsorship. Check the payer's liquid `sbtc-token` balance separately from locked tokens. The sponsor pays the STX fee.
+
+### Signed HTTP requests
+
+The RFC 9421 profile uses Ed25519 for `quote`, `pay`, `resume` and `status`. Proofs last 60 seconds with five seconds of clock tolerance. Accept only bodyless GET requests, reject duplicate signed fields before header normalization and derive the public URL from trusted configuration. Keep nonce claims until the deadline supplied by `verifyGet`.
+
+## Interoperability
+
+From the monorepo root, run `pnpm test` for local protocol tests or `pnpm contracts` with Clarinet for cross-language vectors. The optional `pnpm check:testnet` reads the public network and token source to check the pinned testnet profile.
+
+[Protocol specification](https://github.com/zzzbedream/Tollguard-app/blob/main/docs/architecture/01-protocol.md) · [Test suite](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/protocol/test/protocol.test.mjs) · [Report a bug](https://github.com/zzzbedream/Tollguard-app/issues) · [Apache-2.0 license](https://github.com/zzzbedream/Tollguard-app/blob/main/LICENSE)
