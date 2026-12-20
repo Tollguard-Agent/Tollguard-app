@@ -1,0 +1,25 @@
+✔ P02 vectors and binding of every quote field (172.3655ms)
+✔ P03 X11 reject mixed modes, unsupported sponsorship and malformed terms (4.595292ms)
+✔ offline payer → signed GET → sponsor standard managed (1021.543958ms)
+ℹ HTTP fields 3497 bytes
+ℹ proxied HTTP fields 3649 bytes
+✔ offline payer → signed GET → sponsor standard byos (381.832375ms)
+ℹ HTTP fields 3484 bytes
+ℹ proxied HTTP fields 3636 bytes
+✔ offline payer → signed GET → sponsor strict managed (392.09425ms)
+ℹ HTTP fields 5593 bytes
+ℹ proxied HTTP fields 5745 bytes
+✔ offline payer → signed GET → sponsor strict byos (264.343167ms)
+ℹ HTTP fields 5580 bytes
+ℹ proxied HTTP fields 5732 bytes
+✔ RFC 9421 binding, fresh proof, atomic nonce claim, size limit (16.827959ms)
+✔ X02 X03 X11 discovery and changed requirements cannot reach the wallet (21.694709ms)
+✔ HTTP proofs have a bounded lifetime including clock tolerance (8.245792ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5893.299917

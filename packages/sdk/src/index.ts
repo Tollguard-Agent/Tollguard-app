@@ -2,10 +2,11 @@ export const paymentHeader = 'Payment-Signature'
 
 export function paymentHeaders(existing = '') {
   const vary = existing.split(',').map(v => v.trim()).filter(Boolean)
+    .filter((v,i,all)=>all.findIndex(name=>name.toLowerCase()===v.toLowerCase())===i)
   if (!vary.some(v => v === '*' || v.toLowerCase() === paymentHeader.toLowerCase())) {
     vary.push(paymentHeader)
   }
-  return { 'Cache-Control': 'private, no-store', Vary: vary.join(', ') }
+  return { 'Cache-Control': 'private, no-store', Vary: vary.includes('*')?'*':vary.join(', ') }
 }
 
 export function preflight(input: {
@@ -71,3 +72,5 @@ export class LocalLedger {
     return ready
   }
 }
+export { deliverStandard } from './delivery.js'
+export * from './merchant.js'

@@ -1,6 +1,8 @@
 # 02 · Contratos Clarity y continuidad de pagos
 
-[Índice](README.md) · Revisión 0.3 · Modelo A aprobado para Strict en Stacks testnet · Sin despliegue
+[Índice](README.md) · Revisión 0.6 · Modelo A aprobado para Strict en Stacks testnet · Sin despliegue
+
+[06 · Plan de implementación](06-implementation.md) fija las decisiones técnicas y los valores iniciales de testnet para M1.
 
 **Modelo A aprobado para M1 · Settlement intercambiable con Replay Guard compartido.** Desplegar una versión nueva de Settlement por cada cambio de lógica. Conservar un único registro de consumos por dominio, llamado guard. Durante la transición, V1 y V2 pueden liquidar autorizaciones distintas contra ese mismo registro. Cada pago conserva el destino que firmó el pagador.
 
@@ -49,15 +51,47 @@ Standard usa transferencia directa y exclusión en la base compartida. Nunca cam
 
 **Clave de consumo K.** Dentro de una red, usar la tupla `(operatorId, merchantId, payId)`. Definir `operatorId` como identificador permanente del dominio de pagos, independiente de la empresa que hoy lo opera. Transferirlo junto al historial durante un cambio de proveedor. Los IDs deben ser opacos, de longitud fija y autorizados por el emisor. El pay-id tiene exactamente 32 bytes.
 
-**Compromiso Q.** Incluir K, red, perfil, modo, principal de Settlement, principal del guard, generación, identificador de clave emisora, pagador, receptor, token y activo, monto, referencia del sujeto, recurso, vigencia y política de confirmación. Usar la representación canónica del [protocolo](01-protocol.md). Verificar en Clarity los campos necesarios para ejecutar el pago y vincular los restantes al compromiso que vuelve a comprobar el servidor.
+**Compromiso Q.** Incluir K, red, perfil, modo, principal de Settlement, principal del guard, generación, identificador de clave emisora, pagador, receptor, token y activo, monto, referencia de compra, compromiso de la clave temporal de entrega por compra y referencia opaca adicional si el recurso es privado, recurso, vigencia, modalidad obligatoria de comisión, principal obligatorio del sponsor y política de confirmación. Usar la representación canónica del [protocolo](01-protocol.md). Verificar en Clarity los campos necesarios para ejecutar el pago y vincular los restantes al compromiso que vuelve a comprobar el servidor.
 
 **Consecuencia.** Dos ofertas con igual K y distinto Q compiten por un solo consumo. Cambiar de versión, pagador, importe, guard, firmante o txId nunca genera otra K. Una firma de V1 presentada a V2 falla por destino. Para comprobar además la unicidad entre versiones, el ensayo debe incluir dos autorizaciones válidas por separado con igual K. Rechazar una firma mal dirigida por sí solo no demuestra la protección compartida.
 
 El emisor persiste K y Q antes de devolver el 402. La generación identifica una habilitación específica del escritor, independiente de la versión de su código. Settlement debe rechazar una generación diferente de la autorizada por G1 y vincular la generación de Q a la que presenta al guard. Todas las réplicas deben consultar la misma decisión. Una segunda oferta con otro pay-id para la misma compra escaparía a la unicidad de K. Durante reintentos, conservar la referencia de compra y prohibir recotizar automáticamente mientras se desconozca el resultado anterior.
 
+### 2.1. Impacto de Consumer, Merchant y Platform en el Modelo A
+
+**Decisión de arquitectura.** Mantener el mismo guard y las mismas reglas de sustitución para los tres roles. Los permisos comerciales se resuelven antes de emitir la oferta. El contrato recibe los términos económicos autorizados y el origen Stacks. No hay una lista de compradores registrados ni un contrato por plataforma.
+
+| Componente | Ajuste propuesto | Invariante |
+|---|---|---|
+| Consumer | La dirección propuesta en la oferta se acredita con la firma de origen. Validar que el pagador corresponde a `tx-sender` y la ruta de llamada permitida. | Un identificador o una prueba HTTP no transfieren fondos. |
+| Merchant | El emisor resuelve `merchantId` y receptor desde la configuración autorizada. Ambos quedan comprometidos en Q. | Cambiar un receptor requiere otra autorización. El comercio y el pagador pueden usar identidades distintas. |
+| Platform | Comprobar delegación por comercio en el servidor. Registrar qué plataforma actuó y con qué permiso solo en la auditoría privada. | Gestionar un comercio no otorga el rol de escritor, de emisor de confianza ni de administrador del guard. |
+| Settlement | Incorporar a la representación de Q el compromiso opaco de entrega del [protocolo](01-protocol.md). Recalcular Q y validar autorización y origen. | Los nonces y firmas HTTP se comprueban fuera de cadena. Nunca pasar API keys a Clarity. |
+| Guard | Seguir almacenando K y el compromiso validado por el escritor habilitado. | Ni la credencial, ni la plataforma, ni la clave temporal, ni el pagador amplían la clave de consumo. |
+
+**Ejemplo de continuidad.** Una plataforma P emite por delegación una oferta para el comercio M mediante V1. Se activa V2 y M revoca a P. El operador bloquea nuevas acciones de P y conserva K, Q, la referencia de entrega y la versión V1 para que M pueda conciliar directamente. Si la firma ya se difundió, observar el resultado. Si todavía no se admitió, verificar con M si conserva una ruta de patrocinio y permisos vigentes. No sustituir destinatario, sponsor requerido ni destino firmado. Si el recurso solo existía detrás de P y M carece de una ruta de entrega, abrir conciliación. La cadena no puede restituir ese acceso.
+
+**Implicación de ABI.** Antes del primer despliegue, reservar el campo de compromiso de entrega en la tupla canónica del perfil y probar los mismos vectores en SDK y Clarity. Si después cambia su representación, introducir otro perfil con separación de dominio y versiones compatibles de Settlement, conservando K en G1. Una rotación de API key del servidor no requiere cambiar Q, desplegar contratos ni migrar estado.
+
+**Ensayos complementarios.** Para P15–P17 del protocolo verificar que dos agentes con una wallet no intercambian entregas, que una delegación de A no produce una oferta firmada para B y que rotar credenciales entre V1 y V2 no habilita otro consumo. Conservar la prueba U03 de dos autorizaciones válidas para una K común.
+
+### 2.2. Aislamiento entre operadores
+
+Un guard compartido por versiones de Settlement pertenece a un dominio de confianza. Para M1 compartir G1 únicamente entre escritores revisados por el mismo operador. Limitar cada escritor al dominio autorizado y validar el comercio contra la oferta del emisor. No admitir en G1 escritores controlados por terceros sobre la base de su compatibilidad de interfaz. La delegación de Platform solo concede acciones de servidor.
+
+La [salida de un comercio](03-system.md) no autoriza sellar G1 ni revocar una versión que otros comercios necesitan. Si el nuevo operador usa otro guard sin vínculo histórico, la exclusión en cadena queda acotada a cada despliegue. Conservar referencias anteriores, drenar ofertas y rechazar su reutilización en la nueva instalación. Reservar el sellado de la sección 6 para la sucesión de la autoridad completa.
+
+### 2.3. Patrocinio y Modelo A
+
+En M1, `managed` y `byos` ejecutan la misma ruta de Settlement. El emisor vincula la modalidad a Q y valida la política del comercio. Settlement debe exigir presencia de [`tx-sponsor?`](https://docs.stacks.co/reference/clarity/keywords) para ambas y exigir igualdad con el principal obligatorio de Q. La cadena permite comprobar al sponsor efectivo. La relación comercial, la autorización de Platform y los presupuestos internos se verifican fuera de cadena.
+
+Mantener K y el guard independientes de la modalidad. Una oferta de V1 con sponsor propio conserva sus condiciones aunque el comercio pase a administrado en V2. Si no puede completarse, conciliar primero. Ninguna rotación legitima un segundo consumo o un cambio de destinatario.
+
+Reservar `self-paid` para un perfil futuro con autorización ordinaria, ausencia de sponsor y límites de gasto del pagador. Rechazarlo en M1. Si cambia la ABI o la validación, desplegar un escritor nuevo que reconozca explícitamente el perfil y comparta el guard conforme a las reglas de continuidad. No relajar V1 mediante una bandera de configuración.
+
 ## 3. Contratos y permisos mínimos
 
-Las operaciones siguientes son especificaciones de comportamiento propuestas, pendientes de cerrar ABI y costes en Simnet.
+[M07](../../contracts/README.md) implementa estas operaciones en Clarity 3. La guía recoge la ABI, las aprobaciones, la rotación y los [costes de Simnet](../../evidence/m1/m07-simnet.log). El despliegue público sigue pendiente.
 
 | Operación | Llamante y efecto |
 |---|---|
@@ -134,7 +168,7 @@ El diagrama resume los consumos exitosos. Cada consumo requiere además la trans
 | Firma de origen recibida | Validar el destino original y reservar una sola vez. Preservar la firma si sigue vigente. | Firmar como pagador o mover la firma a V2. |
 | Patrocinada, envío desconocido o en mempool | Mantener intento, txId, bytes y nonces. Consultar la red y retransmitir solo el mismo material si sigue siendo elegible. | Suponer fallo por timeout o emitir una operación competidora. |
 | Incluida antes de E y R | Seguir el bloque y el umbral firmado con decodificador V1. | Evaluar retroactivamente el vencimiento contra la altura de confirmación. |
-| Confirmada sin entrega | Reanudar con la misma identidad y la reserva única del [sistema](03-system.md). | Exigir un segundo pago porque cambió la versión. |
+| Confirmada sin entrega | Reanudar con prueba fresca del titular de la compra y la reserva única del [sistema](03-system.md). | Exigir un segundo pago porque cambió la versión. |
 | Entrega reservada, servida o incierta | Mantener la decisión previa. Revisar una caída durante el manejador. | Liberar la reserva al cambiar de contrato. |
 | Bloque huérfano o evidencia contradictoria | Suspender nuevas entregas, reconstruir desde el ancestro común y revisar K, txId, eventos y nonces. | Confundir una vista SQL antigua o un único nodo con la historia definitiva. |
 | Fallo definitivo o expiración sin inclusión | Conciliar posibles intentos y confirmar que ninguno puede liquidar. Solicitar nueva autorización si el usuario desea continuar. | Crear otro pay-id en automático. |
@@ -196,8 +230,6 @@ Estos escenarios son requisitos de validación propuestos. No se han ejecutado. 
 
 **Evidencia por caso.** Guardar commit, red, epoch, contratos, generación, altura y orden, K sintética, txIds, estados de G1 y G2, eventos del token, saldos previos y finales, nonces, número de entregas y resultado esperado frente al observado. Redactar firmas y credenciales. Enlazar desde [evidencia M1](../../evidence/m1/README.md). La matriz amplía el [modelo de amenazas](04-security.md) sin cambiar los términos originales del hito.
 
-## 8. Decisiones que requieren revisión humana
+## 8. Controles previos al despliegue
 
-1. **Admisión Strict.** Decidir si la firma de oferta más origen es suficiente o si debe exigirse patrocinador concreto. La segunda alternativa permite controlar admisión en línea y crea dependencia operativa del sponsor. Ninguna instalación debe depender de una clave global de Tollguard.
-2. **Ventanas.** Definir duración máxima, margen mínimo antes de patrocinar y profundidad administrativa según mediciones de testnet. No derivar alturas mediante conversión fija de segundos.
-3. **Gobierno y sucesión.** Acordar responsables, firmas y demora de actualización, pausa y sellado. Decidir si aceptar la indisponibilidad posible ante un sucesor defectuoso. No habilitar un sellado irreversible sin ensayo previo.
+Aplicar [06](06-implementation.md) para ventanas, multifirma, pausa y revisión. Medir inclusión, verificar el margen de patrocinio y ensayar activación y retiro. Mantener G1 en testnet durante M1. Limitar el sellado irreversible y la sucesión a entornos aislados. Registrar custodios y responsables antes de desplegar.

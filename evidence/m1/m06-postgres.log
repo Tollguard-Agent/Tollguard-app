@@ -1,0 +1,113 @@
+
+> tollguard@ test:db <workspace>
+> pnpm db:up && pnpm build && node --test packages/storage/test/*.test.mjs apps/signer/test/*.test.mjs
+
+
+> tollguard@ db:up <workspace>
+> node scripts/db.mjs
+
+ Container tollguard-local-postgres-1 Running
+ Container tollguard-local-postgres-1 Waiting
+ Container tollguard-local-postgres-1 Healthy
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+NOTICE:  relation "migrations" already exists, skipping
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+Verified 001_offers.sql
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+Verified 002_offer_events.sql
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+Verified 003_buyer_status.sql
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+Verified 004_sponsorship.sql
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+Verified 005_observer.sql
+
+> tollguard@ build <workspace>
+> pnpm -r run build
+
+Scope: 9 of 10 workspace projects
+packages/protocol build$ tsc -p .
+packages/protocol build: Done
+packages/sdk build$ tsc -p .
+packages/sponsorship build$ tsc -p .
+packages/sponsorship build: Done
+packages/sdk build: Done
+packages/express build$ tsc -p .
+packages/hono build$ tsc -p .
+apps/signer build$ tsc -p .
+packages/storage build$ tsc -p .
+packages/express build: Done
+packages/hono build: Done
+apps/signer build: Done
+packages/storage build: Done
+apps/worker build$ tsc -p .
+apps/api build$ tsc -p .
+apps/api build: Done
+apps/worker build: Done
+✔ managed · liquid sBTC, STX, exact fee, failed provider and cap (5690.65775ms)
+✔ managed · response lost twice, durable attempt recovery, no duplicate signing or transmission (4851.701875ms)
+✔ byos · liquid sBTC, STX, exact fee, failed provider and cap (3981.741542ms)
+✔ byos · response lost twice, durable attempt recovery, no duplicate signing or transmission (2676.10425ms)
+✔ S05 · concurrent approvals cannot spend past the delegation budget (3517.714834ms)
+✔ T05 X13 · merchant and wallet ceilings, revocation and stale payer nonce (6921.059792ms)
+✔ T15 · sponsor rejects stale nonce (3346.866583ms)
+✔ BYOS · the holder budget is stricter than the facilitator allowance (2615.220625ms)
+✔ M05 · Standard, depth 2, forks before/after delivery, 100 fresh requests on two replicas (6403.186709ms)
+✔ M05 · BYOS depth 1, invalid evidence, outage, stale view, uncertain execution (4738.588458ms)
+✔ M05 · SDK resumes a signed Standard purchase with no second broadcast (4774.392667ms)
+✔ M05 · lost reservation response, two new replicas and no automatic re-execution (5303.951833ms)
+✔ M06 · Express managed fast · x402 v2 HTTP Standard (3399.766125ms)
+ℹ x402/core 2.34.0 · header bytes {"required":1924,"signature":2732,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M06 · Express byos fast-byos · x402 v2 HTTP Standard (2844.317166ms)
+ℹ x402/core 2.34.0 · header bytes {"required":1916,"signature":2728,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M06 · Express byos pending · x402 v2 HTTP Standard (4673.95075ms)
+ℹ x402/core 2.34.0 · header bytes {"required":1916,"signature":2728,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M06 · Express managed race · x402 v2 HTTP Standard (3300.915166ms)
+ℹ 32 requests across Express and Hono · 1 success, 31 conflicts
+ℹ x402/core 2.34.0 · header bytes {"required":1924,"signature":2732,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M06 · Hono managed fast · x402 v2 HTTP Standard (2474.732125ms)
+ℹ x402/core 2.34.0 · header bytes {"required":1924,"signature":2736,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M06 · Hono byos fast-byos · x402 v2 HTTP Standard (2984.440625ms)
+ℹ x402/core 2.34.0 · header bytes {"required":1916,"signature":2728,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M06 · Hono byos pending · x402 v2 HTTP Standard (4674.353333ms)
+ℹ x402/core 2.34.0 · header bytes {"required":1916,"signature":2728,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M06 · Hono managed race · x402 v2 HTTP Standard (3416.735334ms)
+ℹ 32 requests across Express and Hono · 1 success, 31 conflicts
+ℹ x402/core 2.34.0 · header bytes {"required":1924,"signature":2736,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ PostgreSQL · two facilitator replicas, durable offers, scoped access and revocation (7531.509ms)
+ℹ 32 concurrent calls, two pools, one persisted offer
+ℹ T16 · stale event lease and cross-merchant completion rejected
+ℹ P14 T02 · buyer status verified, cross-replica replay and wrong key rejected
+ℹ Restart retained original terms. New price only for new purchases. Delegation revoked.
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 83961.392417

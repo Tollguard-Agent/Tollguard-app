@@ -1,8 +1,8 @@
 # Fase cero · Arquitectura de Tollguard
 
-**Revisión 0.2 · Modelo A aprobado para M1 · Implementación pendiente**
+**Revisión 0.8 · Facilitador abierto, Modelo A, integraciones y clave temporal por compra aprobados para M1 · Implementación iniciada**
 
-El producto combina un protocolo y una implementación de código abierto con un servicio administrado opcional. Un equipo debe poder cobrar sBTC, verificar la liquidación y proteger su API sin contratar a Tollguard. El valor del servicio administrado está en operar el facilitador, patrocinar comisiones, observar la cadena, conciliar incidentes y ofrecer soporte.
+El diseño propone publicar un protocolo y una implementación de código abierto con un servicio administrado opcional. Un equipo debe poder cobrar sBTC, verificar la liquidación y proteger su API sin contratar a Tollguard. El valor del servicio administrado está en operar el facilitador, patrocinar comisiones, observar la cadena, conciliar incidentes y ofrecer soporte.
 
 La base local es un prototipo. Los siguientes documentos describen objetivos de diseño. Los ejemplos, interfaces y nombres de contratos son propuestas. El [contrato de aceptación de M1](../M1.md) sigue siendo la referencia para el alcance.
 
@@ -10,22 +10,27 @@ La base local es un prototipo. Los siguientes documentos describen objetivos de 
 
 | Documento | Decisión que permite tomar | Lectores |
 |---|---|---|
-| [01 · Protocolo v1](01-protocol.md) | Qué autoriza el pagador y cómo obtiene el recurso | SDK, API, integradores |
-| [02 · Contratos Clarity](02-contracts.md) | Revisión 0.3 · Convivencia de versiones, sucesión de guard y 14 ensayos propuestos | Contratos, operaciones |
-| [03 · Sistema y operación](03-system.md) | Qué instala un comercio y qué delega al servicio | Plataforma, producto |
-| [04 · Seguridad y fallos](04-security.md) | Qué garantías se ofrecen y cómo se demuestran | Ingeniería, QA, operadores |
+| [01 · Protocolo v1](01-protocol.md) | Revisión 0.6 · Consumer, Merchant, Platform y 18 ensayos de integración con el Modelo A | SDK, API, integradores |
+| [02 · Contratos Clarity](02-contracts.md) | Revisión 0.7 · Convivencia de versiones, sucesión de guard y 14 ensayos propuestos | Contratos, operaciones |
+| [03 · Sistema y operación](03-system.md) | Revisión 0.5 · Facilitador abierto, operación administrada, salida y 10 ensayos | Plataforma, producto |
+| [04 · Seguridad y fallos](04-security.md) | Revisión 0.4 · Límites de confianza, 20 ensayos, incidentes y riesgos residuales | Ingeniería, QA, operadores |
+| [05 · Integración y x402](05-integration.md) | Revisión 0.3 · Patrocinio, ciclo del SDK y 16 ensayos de integración | SDK, integradores, QA |
+| [06 · Plan de implementación](06-implementation.md) | Revisión 1.0 · Decisiones, dependencias M00–M12 y evidencia de los nueve entregables | Equipo y revisores |
 
 ## Decisiones y límites
 
 | Estado | Decisión | Consecuencia |
 |---|---|---|
+| Confirmada | Consumer, Merchant y Platform | Compra sin API key ni registro de Tollguard. Credenciales del backend para el servicio administrado y delegación por comercio. |
+| Confirmada | Clave temporal por compra en Standard y Strict | La wallet autoriza el gasto. El SDK conserva la prueba de continuidad por compra. No hay API key del comprador. |
+| Confirmada | Comisión de red · Managed, BYOS y Self-Paid | M1 implementará Managed y BYOS. Self-Paid queda deshabilitado, sin cambio automático de modalidad. |
 | Confirmada | Desarrollo desde cero, abierto y con oferta administrada | El repositorio histórico sirve como antecedente y para la redirección. No se importa su código. |
 | Confirmada | Clarity, Stacks, SDK, API, Express, Hono y pago sBTC en testnet | M1 exige evidencia real. Una simulación o una transmisión sin confirmar son insuficientes. |
 | Confirmada | [Modelo A](02-contracts.md) para Strict en M1 | Settlement intercambiable y Replay Guard compartido. Cada versión autorizada requiere revisión y conserva el destino firmado de sus pagos. |
-| Propuesta | Publicar motor, observador, interfaces, contratos, adaptadores, cliente de referencia y receta de instalación | Una instalación independiente debe pasar las mismas pruebas de conformidad. |
-| Propuesta | Usar el mismo protocolo en ambas modalidades | Cambiar el operador modifica la configuración de confianza. El cliente conserva el flujo de compra. |
-| Propuesta | Un servicio modular con PostgreSQL, un proceso de trabajo y firma aislada | Evitar coordinación distribuida innecesaria. Aislar el material de firma desde el inicio. |
-| Propuesta | Primera versión de cobro por lectura GET, un activo, un receptor y una transferencia por intención | Simplifica la prueba de unicidad. Operaciones con efectos externos requieren un contrato adicional de idempotencia. |
+| Confirmada | Facilitador completo open source, incluidos patrocinio y observación blockchain | Operación independiente con claves propias. Los controles críticos y la conciliación se distribuyen con el núcleo. |
+| Base técnica M1 | Usar el mismo protocolo en ambas modalidades | Cambiar el operador modifica la configuración de confianza. El cliente conserva el flujo de compra. |
+| Base técnica M1 | Un servicio modular con PostgreSQL, un proceso de trabajo y firma aislada | Evitar coordinación distribuida innecesaria. Aislar el material de firma desde el inicio. |
+| Base técnica M1 | Primera versión de cobro por lectura GET, un activo, un receptor y una transferencia por intención | Simplifica la prueba de unicidad. Operaciones con efectos externos requieren un contrato adicional de idempotencia. |
 | Diferida | Comisiones de protocolo, múltiples activos, otras cadenas, marketplace y gobernanza avanzada | Mantener límites de extensión sin construirlos en M1. |
 
 ## Cómo se comprobará la independencia
@@ -48,14 +53,6 @@ Un operador nuevo instala la versión etiquetada con su propia base, un proveedo
 
 Agrupar todo en el [índice de evidencia](../../evidence/m1/README.md) del mismo commit, incluido el video y el [inventario OSS](../OSS.md).
 
-## Qué falta aprobar
+## Paso a implementación
 
-| Prioridad | Pregunta | Recomendación para la primera versión | Responsable sugerido |
-|---|---|---|---|
-| Antes de fijar el protocolo | ¿Qué clientes y recursos admite la primera integración? | Agente con identidad autenticada y dirección Stacks asociada, GET sin cuerpo, precio fijo. Validar el impacto en clientes anónimos. | Producto y Cristian |
-| Antes de aceptar pagos | ¿Cuándo se entrega y qué ocurre ante una respuesta perdida? | Umbral configurable de Stacks, sin reentrega automática ante estado incierto. Acordar compensación y atención de incidentes. | Producto y Cristian |
-| Antes de testnet | ¿Qué versiones, direcciones, política de expiración y firmantes se autorizan? | Registro de despliegue por red, prueba de firma patrocinada, revisión de permisos y simulación de cambio de versión. | Cristian y revisor de contratos |
-| Antes de publicar | ¿Qué licencia y qué perímetro serán públicos? | Evaluar Apache-2.0 para el núcleo y contratos, especificar licencia de documentación y alcance del dashboard. Revisar condiciones del acuerdo y titularidad. | Equipo fundador |
-| Antes del cambio en GitHub | ¿Cómo conservar la URL e historial previos? | Lucas valida la ruta histórica y coordina el cambio antes de ocupar el nombre final. | Lucas |
-
-**Salida de fase.** Revisar los cuatro documentos, registrar decisiones aceptadas y disensos, y acordar el recorrido de referencia y las garantías que se comunicarán. Las pruebas técnicas propuestas corresponden a la fase siguiente. Esta revisión no aprueba publicar paquetes, operar fondos ni desplegar infraestructura.
+[06](06-implementation.md) resuelve las opciones de diseño de los cinco documentos anteriores para el piloto. M01 comenzó con [pruebas locales del protocolo](../../packages/protocol/README.md). M00 avanza por separado. Los 78 ensayos son criterios de ingeniería por ejecutar. Las autorizaciones de publicación, despliegue, licencia y uso de fondos siguen siendo independientes.

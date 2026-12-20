@@ -1,0 +1,8 @@
+Read-only smoke check | https://api.testnet.hiro.so
+GET /v2/info + /extended/v2/blocks/1369154 + /extended/v2/blocks/1369153
+height hash parent_index_matches parent_hash_matches
+1369154 0x9132eee751cee678f01c3381144e5cd19e46e1b93d0638eae82fbe0e087fff54 true true
+GET /extended/v1/tx/0xb7980a0dd3b4653f85c620ce3b19abb29e062a14b12fc4e0e2a2f16f8dee37cd
+tx_result.hex asset_id microblock_canonical is_unanchored
+0x0703 SN3VMHXEN64ZZF71JQ5VESXDWTR301XTTXGF4J8F1.sbtc-token::sbtc-token true false
+Unrelated public transfer used for schema verification only. No Tollguard payment or broadcast.

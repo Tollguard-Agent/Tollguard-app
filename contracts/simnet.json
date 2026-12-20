@@ -1,0 +1,69 @@
+{
+  "environment": "simnet",
+  "publicDeployment": false,
+  "chainId": 2147483648,
+  "clarity": 3,
+  "epoch": "3.1",
+  "token": "SN3VMHXEN64ZZF71JQ5VESXDWTR301XTTXGF4J8F1.sbtc-token",
+  "asset": "sbtc-token",
+  "tokenFixtureSha256": "c35dae1b7be637ff65b22c573eb1aaa27b298e0fb495bf2a1c5a99cc4ac1a970",
+  "operator": "0101010101010101010101010101010101010101010101010101010101010101",
+  "guard": "STC5KHM41H6WHAST7MWWDD807YSPRQKJ68T330BQ.replay-guard",
+  "guardSha256": "35773ae520dfaff552f081a1355bec51e0490190250d5506f5fc7dd88ba17567",
+  "administration": {
+    "council": [
+      "ST1THWXQ8368SDN2MJGE4BMDKMCHZ2GSVTSQDA7QF",
+      "ST3AZN3BSQYJ5VWMNG92N88Z4G9498VYSHDZD9EK",
+      "ST1YXCNCJT2NJZR6G4NYNE6NZ0CPDKPWKVJDRPKTJ"
+    ],
+    "threshold": 2,
+    "guardian": "ST322WZQS5ZDP0EQR8K869YNDJQDSQKFX7QYZET3K",
+    "delay": 12,
+    "voteLifetime": 24
+  },
+  "activation": 15,
+  "v1GenerationOneRetirement": 35,
+  "writers": [
+    {
+      "contract": "STC5KHM41H6WHAST7MWWDD807YSPRQKJ68T330BQ.settlement-v1",
+      "version": 1,
+      "sha256": "911cea6b43c14bc4018430d1e097b68aa2135529b110aec6d37b2a9818d78630",
+      "simulatedSha256": "b3722248350b1f1a43edddef0efe39dc348c7c8908e55e97100ab67b79e0ed38",
+      "entrypoint": "settle",
+      "generations": [
+        {
+          "generation": 1,
+          "issuer": "ef383c6af4bf75e07e3a4ecac643f87c9c8e676458495a063e64e11ff49bc0ba"
+        },
+        {
+          "generation": 2,
+          "issuer": "80c486eb4cf30282e3eb23b70849437fd038d3d20cfbe3548d344a946e5a4173"
+        }
+      ]
+    },
+    {
+      "contract": "STC5KHM41H6WHAST7MWWDD807YSPRQKJ68T330BQ.settlement-v2",
+      "version": 2,
+      "sha256": "2a06bb7e9ac5778f846c80a53695b8aa29462ed523a367a3a90c451100fe1129",
+      "simulatedSha256": "28c96ec6a5b0b9e1b36429ab553456aa140d9a6fbe1805338316a2cc19d6415c",
+      "entrypoint": "settle",
+      "generations": [
+        {
+          "generation": 1,
+          "issuer": "ef383c6af4bf75e07e3a4ecac643f87c9c8e676458495a063e64e11ff49bc0ba"
+        },
+        {
+          "generation": 2,
+          "issuer": "80c486eb4cf30282e3eb23b70849437fd038d3d20cfbe3548d344a946e5a4173"
+        }
+      ]
+    }
+  ],
+  "successorSimulation": {
+    "contract": "STC5KHM41H6WHAST7MWWDD807YSPRQKJ68T330BQ.successor",
+    "sha256": "322425b13a721ec2e8956b8ce227f8d2d08ca7976ba56fefde7ead71b920e765",
+    "issuer": "926560c6a7b5063d1b650ce7ee962bfa44b9dbf605a7780835768ad2b94cd9d4"
+  },
+  "simulatedSponsor": "ST3N4F3Q5QM7X4PH2JDX8SR5CC6AD3D8KN04Z0MZD",
+  "costCeilingPercent": 5
+}

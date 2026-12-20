@@ -1,0 +1,23 @@
+name: tollguard-local
+services:
+  postgres:
+    image: postgres:17-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    environment:
+      POSTGRES_DB: tollguard_test
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin
+    secrets:
+      - admin
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "tollguard_test", "-h", "127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+secrets:
+  admin:
+    file: ./.secrets/pg-admin
+volumes:
+  postgres-data:

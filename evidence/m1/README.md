@@ -6,6 +6,38 @@
 - [Clarinet y Simnet](simnet.log) · `pnpm contracts`.
 - [Inventario para Andrea](../../docs/OSS.md) · `pnpm inventory`.
 
+## M01 · Resultados previos a la integración
+
+- [Suite del monorepo](m01-tests.log) · 24 pruebas, incluidas cuatro combinaciones de firma sin difusión y medición con proxy de loopback.
+- [Comparación Clarity y TypeScript](m01-clarity.log) · bytes de consenso y hash en los dos modos.
+- [Consulta pública del token](m01-token.log) · red, altura y hash del código consultado mediante `pnpm check:testnet`. Sin transferencia.
+- [Alcance y reproducción](../../packages/protocol/README.md). Evidencia de desarrollo local anterior al SHA de release.
+
+## M02 · Prueba local de persistencia
+
+[Salida de PostgreSQL](m02-postgres.log) obtenida con `pnpm test:db`. Dos instancias HTTP en el mismo proceso, pools independientes, 32 solicitudes simultáneas y una oferta persistida. Incluye reinicio de las instancias, cambio de precio, revocación y reasignación de evento. La prueba deja la exclusión de pagos y entregas para M04–M06.
+
+## M03 · Comprador y recuperación
+
+- [Suite del monorepo](m03-tests.log) · 43 pruebas, incluidas 19 del comprador. Firma local con Stacks.js, dos procesos sobre SQLite, reanudación con 202, cambio de política, pérdida de clave y rechazo de respuestas ambiguas.
+- [Integración PostgreSQL](m03-postgres.log) · Oferta y consulta firmada con dos réplicas. Rechazo de nonce repetido y clave ajena. La simulación de comercio detiene el pago antes de admitirlo.
+- [Reproducción y límites](../../packages/sdk/README.md). Las pruebas no acreditan liquidación de testnet ni publicación de paquetes.
+
+## M04 · Patrocinio Standard
+
+- [Pruebas de Docker y mTLS](m04-postgres.log) · Ocho escenarios del patrocinador y una integración de almacenamiento. Managed y BYOS con claves efímeras, saldos deterministas, concurrencia, reinicio de la autoridad y pérdida de respuestas. Sin difusión pública.
+- [Suite general](m04-tests.log) · 44 pruebas, incluido el tratamiento del error de saldo STX del sponsor por el SDK.
+- [Lecturas de testnet](m04-testnet.log) · Comprobación de tipos de saldo disponible del pagador y del sponsor, nonces, mempool y estimación de una llamada sin firmar. El valor de la comisión es una muestra variable. La prueba exige que la difusión esté deshabilitada.
+- [Operación y límites](../../packages/sponsorship/README.md) · Evidencia de desarrollo anterior a la release. No acredita la inclusión de un pago sBTC ni la entrega del recurso.
+
+## Registro de ejecución
+
+Seguir [06 · Plan de implementación](../../docs/architecture/06-implementation.md). Separar los 78 ensayos de diseño, las 16 combinaciones de integración y los cuatro recorridos públicos previstos. Anotar por caso ID, entorno, fecha UTC, SHA, versiones, comando, resultado esperado y observado, veredicto y hash del adjunto. Los logs preliminares no acreditan estas pruebas.
+
+## Cobertura de patrocinio
+
+Registrar resultados según [la matriz del SDK](../../docs/architecture/05-integration.md) por modo de liquidación, modalidad de comisión, framework y respuesta inmediata o 202. Distinguir la evidencia local de la pública. Identificar pagador, sponsor efectivo, coste STX y txId de prueba para Managed y BYOS. Incluir rechazo de Self-Paid sin solicitar firma. Eliminar identificadores internos, credenciales y pruebas de entrega.
+
 ## Adjuntos requeridos antes de cerrar
 
 - [ ] Tag, SHA y release pública.
@@ -20,3 +52,21 @@
 - [ ] Inventario OSS regenerado con el lockfile final y avisos de licencia revisados.
 
 Cada evidencia externa debe incluir fecha UTC, red, versión, comando reproducible y resultado. Eliminar credenciales, cookies, tokens y firmas reutilizables.
+
+## M05 · Observador y entrega Standard
+
+[Pruebas generales](m05-tests.log) y [PostgreSQL](m05-postgres.log) con `pnpm test` y `pnpm test:db`. Con firmas reales locales y cadena simulada se verifican profundidades 1 y 2, recibos inválidos, indisponibilidad, caducidad, bifurcaciones, recuperación del SDK y pérdida de respuesta. La carrera sobre dos réplicas produce una ejecución y 99 conflictos. Una reserva perdida impide volver a ejecutar el recurso.
+
+[Lectura de testnet](m05-testnet.log) con el adaptador de [M05](../../apps/worker/README.md). Se contrastaron dos bloques contiguos y el formato de un evento público ajeno al proyecto. Sigue pendiente la evidencia de un pago patrocinado propio.
+
+## M06 · Express, Hono y x402 v2
+
+[Suite general](m06-tests.log) y [pruebas HTTP con PostgreSQL](m06-postgres.log). Reproducir con `pnpm test` y `pnpm test:db`. Los servidores locales usan Express 5.3.0, Hono 4.13.27 y el adaptador de Node 1.19.9. La prueba usa los esquemas de oferta y solicitud de pago y los codecs HTTP de `@x402/core` 2.34.0 con Stacks.js 7.8.0. Los tamaños registrados son bytes de los valores Base64, excluidos los nombres de los headers.
+
+Se ejercitan el pago inmediato con Managed y BYOS, el 202 con consulta firmada y reanudación en la otra réplica, el rechazo de un memo cambiado y la competencia entre entrega inmediata y reanudaciones. Se comprueba caché privada y preservación de Vary incluso con una política pública previa. La cadena y el envío son simulados. [Guía y límites de compatibilidad](../../docs/standard-http.md).
+
+## M07 · Modelo A, seguridad y costes
+
+[Simnet](m07-simnet.log) · `pnpm contracts`. Incluye 125 comprobaciones de la matriz, mediciones por llamada, firmas locales de Stacks.js y la comparación de Q entre TypeScript y Clarity. [Protocolo](m07-protocol.log) · `node --test packages/protocol/test/*.test.mjs` tras compilar el monorepo.
+
+Las dos versiones comparten G1. Se ejercitan replays en ambos órdenes, fallos del token, pausa, retiro exclusivo, rotación, revocación, rollback, sellado y una sucesión G2 aislada con fallo de lectura. Los resultados positivos usan sponsor simulado y token de prueba. Los identificadores de transacción son de firmas sin difusión. La reversión nativa por postcondiciones de U05 y la liquidación pública siguen pendientes. Ver [alcance y costes](../../contracts/README.md) y [manifiesto local](../../contracts/simnet.json).

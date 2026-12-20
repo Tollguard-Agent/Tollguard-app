@@ -1,0 +1,49 @@
+---
+id: 0
+name: "Simulated deployment, used as a default for `clarinet console`, `clarinet test` and `clarinet check`"
+network: simnet
+genesis:
+  wallets:
+    - name: deployer
+      address: STC5KHM41H6WHAST7MWWDD807YSPRQKJ68T330BQ
+      balance: "100000000"
+      sbtc-balance: "1000000000"
+  contracts:
+    - genesis
+    - lockup
+    - bns
+    - cost-voting
+    - costs
+    - pox
+    - costs-2
+    - pox-2
+    - costs-3
+    - pox-3
+    - pox-4
+    - signers
+    - signers-voting
+plan:
+  batches:
+    - id: 0
+      transactions:
+        - emulated-contract-publish:
+            contract-name: replay-guard
+            emulated-sender: STC5KHM41H6WHAST7MWWDD807YSPRQKJ68T330BQ
+            path: contracts/replay-guard.clar
+            clarity-version: 3
+        - emulated-contract-publish:
+            contract-name: sbtc-token
+            emulated-sender: SN3VMHXEN64ZZF71JQ5VESXDWTR301XTTXGF4J8F1
+            path: fixtures/sbtc-token.clar
+            clarity-version: 3
+        - emulated-contract-publish:
+            contract-name: settlement-v1
+            emulated-sender: STC5KHM41H6WHAST7MWWDD807YSPRQKJ68T330BQ
+            path: contracts/settlement-v1.clar
+            clarity-version: 3
+        - emulated-contract-publish:
+            contract-name: settlement-v2
+            emulated-sender: STC5KHM41H6WHAST7MWWDD807YSPRQKJ68T330BQ
+            path: contracts/settlement-v2.clar
+            clarity-version: 3
+      epoch: "3.1"

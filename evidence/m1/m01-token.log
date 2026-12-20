@@ -1,0 +1,9 @@
+
+> tollguard@ check:testnet <workspace>
+> pnpm --filter @tollguard/protocol build && node packages/protocol/test/testnet.mjs
+
+
+> @tollguard/protocol@0.0.0-dev.0 build <workspace>/packages/protocol
+> tsc -p .
+
+{"utc":"2026-12-19T21:59:07.435Z","tip":1366625,"publish_height":1162,"chainId":2147483648,"token":"SN3VMHXEN64ZZF71JQ5VESXDWTR301XTTXGF4J8F1.sbtc-token","asset":"sbtc-token","sourceSha256":"8f0a0edd55fa25613aac50769cf18a671227333850950d4f7f1f913ea0a9c8d1"}

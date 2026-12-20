@@ -1,0 +1,87 @@
+
+> tollguard@ test <workspace>
+> pnpm build && node --test tests/*.test.mjs packages/protocol/test/*.test.mjs packages/sdk/test/*.test.mjs
+
+
+> tollguard@ build <workspace>
+> pnpm -r run build
+
+Scope: 9 of 10 workspace projects
+packages/protocol build$ tsc -p .
+packages/protocol build: Done
+packages/sponsorship build$ tsc -p .
+packages/sdk build$ tsc -p .
+packages/sponsorship build: Done
+packages/sdk build: Done
+apps/signer build$ tsc -p .
+packages/express build$ tsc -p .
+packages/hono build$ tsc -p .
+packages/storage build$ tsc -p .
+packages/express build: Done
+packages/hono build: Done
+apps/signer build: Done
+packages/storage build: Done
+apps/worker build$ tsc -p .
+apps/api build$ tsc -p .
+apps/worker build: Done
+apps/api build: Done
+✔ P02 vectors and binding of every quote field (139.954ms)
+✔ P03 X11 reject mixed modes, unsupported sponsorship and malformed terms (5.728291ms)
+✔ offline payer → signed GET → sponsor standard managed (705.685708ms)
+ℹ HTTP fields 3493 bytes
+ℹ proxied HTTP fields 3645 bytes
+✔ offline payer → signed GET → sponsor standard byos (375.710416ms)
+ℹ HTTP fields 3484 bytes
+ℹ proxied HTTP fields 3636 bytes
+✔ offline payer → signed GET → sponsor strict managed (444.373792ms)
+ℹ HTTP fields 5597 bytes
+ℹ proxied HTTP fields 5749 bytes
+✔ offline payer → signed GET → sponsor strict byos (304.25025ms)
+ℹ HTTP fields 5581 bytes
+ℹ proxied HTTP fields 5733 bytes
+✔ RFC 9421 binding, fresh proof, atomic nonce claim, size limit (17.016375ms)
+✔ X02 X03 X11 discovery and changed requirements cannot reach the wallet (26.721583ms)
+✔ HTTP proofs have a bounded lifetime including clock tolerance (9.385209ms)
+✔ P13 signed GET and wallet, no buyer API key · standard managed (472.754542ms)
+✔ P13 signed GET and wallet, no buyer API key · standard byos (173.625125ms)
+✔ P13 signed GET and wallet, no buyer API key · strict managed (311.672875ms)
+✔ P13 signed GET and wallet, no buyer API key · strict byos (282.360916ms)
+✔ X04 X14 202 survives restart and policy changes, respects Retry-After and original target (311.629208ms)
+✔ P15 distinct operation keys even with the same payer (157.769375ms)
+✔ P18 X08 lost key, wrong agent, closed journal, corrupted record fail closed (92.2345ms)
+✔ X05 ambiguous paid response recovers via status, never resends payment (96.000125ms)
+✔ X05 served without receipt and untrusted Location never release or repay (70.869125ms)
+✔ X15 invalid wallet output and interrupted signing cannot lead to another signature (68.360541ms)
+✔ X03 X11 binding, price, wallet and deployment checks run before signing (319.163333ms)
+✔ X08 two Node processes racing a recovered 402 invoke the wallet once (693.733125ms)
+✔ X16 a new process keeps a closed operation after the retention period (85.782708ms)
+✔ bad receipt or stale status never delivers the body (73.584459ms)
+✔ T11 payment errors and 402 loops never generate a second origin (295.155ms)
+✔ T13 no implicit provisioning, no signature on missing store or unknown purchase (25.473458ms)
+✔ P07 concurrent continuations claim the same delivery only once (112.3215ms)
+✔ X16 unknown schema cannot be replaced or interpreted as an empty journal (126.103958ms)
+✔ wait observes an abort without cancelling or repaying a pending operation (2085.654291ms)
+✔ M04 pending sponsorship refusal preserves the distinct STX failure (78.062958ms)
+✔ Express 200 preserves Vary and blocks caching (218.33ms)
+✔ Hono 200 preserves Vary and blocks caching (26.571917ms)
+✔ Express 402 preserves Vary and blocks caching (62.347667ms)
+✔ Hono 402 preserves Vary and blocks caching (2.484125ms)
+✔ payer has insufficient sBTC (5.205334ms)
+✔ sponsor has insufficient STX (0.647542ms)
+✔ exact balances pass (0.338292ms)
+✔ two concurrent requests obtain one grant, tx cannot back another ID (1.672333ms)
+✔ reject mismatch in resource (0.456542ms)
+✔ reject mismatch in payee (0.374542ms)
+✔ reject mismatch in amount (0.188708ms)
+✔ reject mismatch in asset (0.863417ms)
+✔ reject mismatch in expiresAt (0.243667ms)
+✔ expiry denies authorization (3.639917ms)
+✔ status by pay-id tracks confirmation threshold (79.307375ms)
+ℹ tests 44
+ℹ suites 0
+ℹ pass 44
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6534.011417

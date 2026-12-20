@@ -11,6 +11,9 @@
     "build": "tsc -p ."
   },
   "dependencies": {
-    "@tollguard/sdk": "workspace:*"
+    "@tollguard/protocol": "workspace:*",
+    "@tollguard/sdk": "workspace:*",
+    "@tollguard/sponsorship": "workspace:*",
+    "@tollguard/storage": "workspace:*"
   }
 }

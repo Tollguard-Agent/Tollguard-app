@@ -8,3 +8,13 @@ requirements = []
 path = "contracts/replay-guard.clar"
 clarity_version = 3
 epoch = 3.1
+
+[contracts.settlement-v1]
+path = "contracts/settlement-v1.clar"
+clarity_version = 3
+epoch = 3.1
+
+[contracts.settlement-v2]
+path = "contracts/settlement-v2.clar"
+clarity_version = 3
+epoch = 3.1

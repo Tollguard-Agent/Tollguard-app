@@ -3,11 +3,19 @@
   "version": "0.0.0-dev.0",
   "private": true,
   "type": "module",
-  "exports": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./x402": "./dist/x402.js",
+    "./buyer": "./dist/buyer.js"
+  },
   "files": [
     "dist"
   ],
   "scripts": {
     "build": "tsc -p ."
+  },
+  "dependencies": {
+    "@tollguard/protocol": "workspace:*",
+    "@stacks/transactions": "7.8.0"
   }
 }

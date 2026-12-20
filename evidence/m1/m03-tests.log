@@ -1,0 +1,80 @@
+
+> tollguard@ test <workspace>
+> pnpm build && node --test tests/*.test.mjs packages/protocol/test/*.test.mjs packages/sdk/test/*.test.mjs
+
+
+> tollguard@ build <workspace>
+> pnpm -r run build
+
+Scope: 6 of 7 workspace projects
+packages/protocol build$ tsc -p .
+packages/protocol build: Done
+packages/sdk build$ tsc -p .
+packages/storage build$ tsc -p .
+packages/storage build: Done
+packages/sdk build: Done
+apps/api build$ tsc -p .
+packages/hono build$ tsc -p .
+packages/express build$ tsc -p .
+packages/express build: Done
+packages/hono build: Done
+apps/api build: Done
+✔ P02 vectors and binding of every quote field (126.265708ms)
+✔ P03 X11 reject mixed modes, unsupported sponsorship and malformed terms (2.830709ms)
+✔ offline payer → signed GET → sponsor standard managed (902.928333ms)
+ℹ HTTP fields 3497 bytes
+ℹ proxied HTTP fields 3649 bytes
+✔ offline payer → signed GET → sponsor standard byos (367.89075ms)
+ℹ HTTP fields 3484 bytes
+ℹ proxied HTTP fields 3636 bytes
+✔ offline payer → signed GET → sponsor strict managed (312.918375ms)
+ℹ HTTP fields 5597 bytes
+ℹ proxied HTTP fields 5749 bytes
+✔ offline payer → signed GET → sponsor strict byos (300.186792ms)
+ℹ HTTP fields 5581 bytes
+ℹ proxied HTTP fields 5733 bytes
+✔ RFC 9421 binding, fresh proof, atomic nonce claim, size limit (30.281042ms)
+✔ X02 X03 X11 discovery and changed requirements cannot reach the wallet (49.155708ms)
+✔ HTTP proofs have a bounded lifetime including clock tolerance (13.211125ms)
+✔ P13 signed GET and wallet, no buyer API key · standard managed (446.465ms)
+✔ P13 signed GET and wallet, no buyer API key · standard byos (271.601625ms)
+✔ P13 signed GET and wallet, no buyer API key · strict managed (439.329291ms)
+✔ P13 signed GET and wallet, no buyer API key · strict byos (235.551709ms)
+✔ X04 X14 202 survives restart and policy changes, respects Retry-After and original target (207.358875ms)
+✔ P15 distinct operation keys even with the same payer (142.770625ms)
+✔ P18 X08 lost key, wrong agent, closed journal, corrupted record fail closed (100.576709ms)
+✔ X05 ambiguous paid response recovers via status, never resends payment (102.043833ms)
+✔ X05 served without receipt and untrusted Location never release or repay (86.681833ms)
+✔ X15 invalid wallet output and interrupted signing cannot lead to another signature (92.798084ms)
+✔ X03 X11 binding, price, wallet and deployment checks run before signing (323.198667ms)
+✔ X08 two Node processes racing a recovered 402 invoke the wallet once (834.915917ms)
+✔ X16 a new process keeps a closed operation after the retention period (79.261042ms)
+✔ bad receipt or stale status never delivers the body (73.7335ms)
+✔ T11 payment errors and 402 loops never generate a second origin (269.010458ms)
+✔ T13 no implicit provisioning, no signature on missing store or unknown purchase (14.710041ms)
+✔ P07 concurrent continuations claim the same delivery only once (82.361417ms)
+✔ X16 unknown schema cannot be replaced or interpreted as an empty journal (72.7815ms)
+✔ wait observes an abort without cancelling or repaying a pending operation (2080.245833ms)
+✔ Express 200 preserves Vary and blocks caching (383.69475ms)
+✔ Hono 200 preserves Vary and blocks caching (28.759708ms)
+✔ Express 402 preserves Vary and blocks caching (68.049542ms)
+✔ Hono 402 preserves Vary and blocks caching (2.580375ms)
+✔ payer has insufficient sBTC (1.243875ms)
+✔ sponsor has insufficient STX (0.314792ms)
+✔ exact balances pass (0.1965ms)
+✔ two concurrent requests obtain one grant, tx cannot back another ID (1.350416ms)
+✔ reject mismatch in resource (0.709458ms)
+✔ reject mismatch in payee (2.303333ms)
+✔ reject mismatch in amount (0.323209ms)
+✔ reject mismatch in asset (0.206333ms)
+✔ reject mismatch in expiresAt (0.149125ms)
+✔ expiry denies authorization (6.153041ms)
+✔ status by pay-id tracks confirmation threshold (65.563125ms)
+ℹ tests 43
+ℹ suites 0
+ℹ pass 43
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6473.830083

@@ -1,0 +1,15 @@
+{
+  "name": "@tollguard/storage",
+  "version": "0.0.0-dev.0",
+  "private": true,
+  "type": "module",
+  "exports": "./dist/index.js",
+  "scripts": {
+    "build": "tsc -p ."
+  },
+  "dependencies": {
+    "@tollguard/protocol": "workspace:*",
+    "postgres": "^3.4.11",
+    "@tollguard/sponsorship": "workspace:*"
+  }
+}

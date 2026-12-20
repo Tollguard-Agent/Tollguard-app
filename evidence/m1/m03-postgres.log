@@ -1,0 +1,65 @@
+
+> tollguard@ test:db <workspace>
+> pnpm db:up && pnpm build && node --test packages/storage/test/*.test.mjs
+
+
+> tollguard@ db:up <workspace>
+> node scripts/db.mjs
+
+ Container tollguard-local-postgres-1 Running
+ Container tollguard-local-postgres-1 Waiting
+ Container tollguard-local-postgres-1 Healthy
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+NOTICE:  relation "migrations" already exists, skipping
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+Verified 001_offers.sql
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+Verified 002_offer_events.sql
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+Verified 003_buyer_status.sql
+
+> tollguard@ build <workspace>
+> pnpm -r run build
+
+Scope: 6 of 7 workspace projects
+packages/protocol build$ tsc -p .
+packages/protocol build: Done
+packages/sdk build$ tsc -p .
+packages/storage build$ tsc -p .
+packages/storage build: Done
+packages/sdk build: Done
+apps/api build$ tsc -p .
+packages/hono build$ tsc -p .
+packages/express build$ tsc -p .
+packages/express build: Done
+packages/hono build: Done
+apps/api build: Done
+✔ PostgreSQL · two facilitator replicas, durable offers, scoped access and revocation (6135.189208ms)
+ℹ 32 concurrent calls, two pools, one persisted offer
+ℹ T16 · stale event lease and cross-merchant completion rejected
+ℹ P14 T02 · buyer status verified, cross-replica replay and wrong key rejected
+ℹ Restart retained original terms. New price only for new purchases. Delegation revoked.
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6680.813417

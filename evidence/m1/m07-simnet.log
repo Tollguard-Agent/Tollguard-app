@@ -1,0 +1,173 @@
+
+> tollguard@ contracts <workspace>
+> (cd contracts && clarinet check -d) && pnpm --filter @tollguard/protocol build && node scripts/simnet.mjs && node packages/protocol/test/clarity.mjs
+
+note: using deployments/default.simnet-plan.yaml
+✔ 4 contracts checked
+
+----------------------------
+Hint: what's next?
+Once you are ready to write TypeScript unit tests for your contract, run the following command:
+
+  $ npm install
+  $ npm test
+    Run all run tests in the ./tests folder.
+
+Find more information on testing with Clarinet here: https://docs.hiro.so/stacks/clarinet-js-sdk
+These hints can be disabled in the ~/.clarinet/clarinetrc.toml file.
+  $ mkdir -p ~/.clarinet; echo "enable_hints = false" >> ~/.clarinet/clarinetrc.toml
+----------------------------
+
+> @tollguard/protocol@0.0.0-dev.0 build <workspace>/packages/protocol
+> tsc -p .
+
+note: using deployments/default.simnet-plan.yaml
+✔ 11 contracts checked
+
+----------------------------
+Hint: what's next?
+Once you are ready to write TypeScript unit tests for your contract, run the following command:
+
+  $ npm install
+  $ npm test
+    Run all run tests in the ./tests folder.
+
+Find more information on testing with Clarinet here: https://docs.hiro.so/stacks/clarinet-js-sdk
+These hints can be disabled in the ~/.clarinet/clarinetrc.toml file.
+  $ mkdir -p ~/.clarinet; echo "enable_hints = false" >> ~/.clarinet/clarinetrc.toml
+----------------------------
+Simnet Clarity 3 / epoch 3.1 · start 2
+Offline sponsored settlement-v1 txId 4ba8e8dffc56de1f26a45aeb40870a373687f7f733d4ad9afb10b026108f44b6 Q 923867ca959b00f508ea3d37c3fd5b595b9817c44fd7278ce89bcc1df715d7b6 modified postcondition rejected
+Offline sponsored settlement-v2 txId a2266a4b574b41ed9462bf4766293197db36c8217ab5396408367066ef992c44 Q 1115e074446e0d9de467d53db877431128eaf451eeebe94cdd1b3368aa644e74 modified postcondition rejected
+height / case / result / runtime / reads / read bytes / writes / write bytes
+2 fund (ok true)
+2 U06 unauthorized admin (err u403)
+2 U06 activation too early (err u400)
+2 U06 first vote (ok false)
+2 U06 duplicate vote (err u403)
+2 U06 different terms (ok false)
+2 U06 quorum (ok true)
+2 U06 stale vote (err u410)
+2 schedule first vote (ok false)
+2 schedule quorum (ok true) 50234/13/6949/3/249
+2 U14 overlapping issuer first vote (ok false)
+2 U14 overlapping issuer quorum (ok true) 50234/13/6949/3/249
+2 retire first vote (ok false)
+2 retire quorum (ok true) 49364/12/7026/3/249
+2 schedule first vote (ok false)
+2 schedule quorum (ok true) 50805/13/7490/3/254
+2 schedule first vote (ok false)
+2 schedule quorum (ok true) 50805/13/7490/3/254
+2 U06 direct guard (err u403)
+2 U06 forged writer (err u403)
+2 U06 forwarded admin (err u403)
+14 U04 before A (err u410) 325705/13/10109/0/0
+15 U06 no sponsor settlement-v1 (err u401) 98965/3/3116/0/0
+15 U06 no sponsor settlement-v2 (err u401) 98959/3/3116/0/0
+15 U06 forwarded settle (err u401) 58462/6/4239/0/0
+15 U06 truncated signature (err u401) 266554/4/3156/0/0
+15 U06 foreign operator (err u400) 301056/8/9873/0/0
+15 U06 wrong payer (err u401) 55185/3/3154/0/0
+15 U06 wrong sponsor (err u401) 99358/3/3154/0/0
+15 U02 V1 on V2 (err u400) 140738/3/3154/0/0
+15 U02 altered network (err u400) 106848/3/3154/0/0
+15 U02 altered token (err u400) 153955/3/3154/0/0
+15 U02 altered guard (err u400) 143821/3/3154/0/0
+15 U02 altered amount (err u401) 279332/4/3156/0/0
+15 U02 altered payee (err u401) 279332/4/3156/0/0
+15 U02 wrong issuer (err u403) 322586/12/10107/0/0
+15 U04 E > R (err u410) 330931/14/10111/0/0
+15 U05 zero amount (err u400) 187717/3/3154/0/0
+15 U05 token 501 (err u501) 369973/21/10706/3/285
+15 U05 rollback history true 11005/4/6854/0/0
+15 U05 rollback balance u50000
+15 U05 rollback balance u0
+15 U05 token 502 (err u502) 370932/21/10706/3/285
+15 U05 rollback history true 11005/4/6854/0/0
+15 U05 rollback balance u50000
+15 U05 rollback balance u0
+15 U05 token 50001 (err u1) 366916/21/10706/3/285
+15 U05 rollback history true 11005/4/6854/0/0
+15 U05 rollback balance u50000
+15 U05 rollback balance u0
+15 U01 new V2 (ok true) 377529/21/10706/3/285
+15 U01 pending V1 (ok true) 370932/21/10706/3/285
+15 U01 history true 15304/4/6999/0/0
+15 U01 balance u49750
+15 U01 balance u250
+15 U03 settlement-v1 first (ok true) 370932/21/10706/3/285
+15 U03 settlement-v2 replay (err u409) 342202/16/10113/1/139
+15 U03 history true 15304/4/6999/0/0
+15 U03 balance u49625
+15 U03 balance u375
+15 U03 settlement-v2 first (ok true) 377529/21/10706/3/285
+15 U03 settlement-v1 replay (err u409) 335605/16/10113/1/139
+15 U03 history true 15304/4/6999/0/0
+15 U03 balance u49500
+15 U03 balance u500
+15 U14 rotated key (ok true) 370932/21/10706/3/285
+15 U03 new payer same K (err u409) 342202/16/10113/1/139
+15 pause (ok true)
+15 paused (err u423) 314669/10/10067/0/0
+15 paused history true 15304/4/6999/0/0
+15 paused balance u49375
+15 paused balance u625
+15 guardian cannot resume (err u403)
+15 resume first vote (ok false)
+15 resume quorum (ok true) 32110/10/6832/3/59
+15 U09 before revoke (ok true) 377529/21/10706/3/285
+15 retire first vote (ok false)
+15 retire quorum (ok true) 49364/12/7026/3/249
+15 U09 after revoke (err u403) 324529/11/10069/0/0
+15 U07 rollback same K (err u409) 335605/16/10113/1/139
+15 U07 rollback new K (ok true) 372147/21/10706/3/285
+15 U07 no reactivation (err u410)
+15 schedule first vote (ok false)
+15 schedule quorum (ok true) 50234/13/6949/3/249
+34 U04 E-1 R-1 (ok true) 370932/21/10706/3/285
+34 U07 old generation (err u403) 324529/11/10069/0/0
+34 U07 fresh generation (ok true) 377529/21/10706/3/285
+35 U04 E (err u410) 265725/4/3156/0/0
+35 U04 R (err u410)
+35 U04 history after R history true 15304/4/6999/0/0
+35 U04 history after R balance u48875
+35 U04 history after R balance u1125
+35 revoke-issuer first vote (ok false)
+35 revoke-issuer quorum (ok true) 35089/10/6832/3/97
+35 U14 emergency (err u403) 326320/12/10109/0/0
+35 U14 no reuse of blocked issuer (err u400)
+35 U10 G2 before seal (err u423) 325212/14/17140/0/0
+35 U10 seal requires pause (err u400)
+35 U10 pause (ok true)
+35 seal first vote (ok false)
+35 seal quorum (ok true) 38604/11/6834/3/91
+35 U10 another successor (err u423)
+35 U10 no reopening (err u423)
+35 U11 historic K (err u409) 353706/26/31296/0/0
+35 U11 consolidated history true 25321/8/14389/0/0
+35 U11 consolidated balance u48875
+35 U11 consolidated balance u1125
+35 U12 fail reader (ok true)
+35 U12 unavailable history (err u503) 344108/22/24297/0/0
+35 U12 no partial effects history true 21022/8/14244/0/0
+35 U12 no partial effects balance u48875
+35 U12 no partial effects balance u1125
+35 U12 restore reader (ok true)
+35 U11 new K (ok true) 416610/39/31989/3/290
+35 U11 rollback G2 (err u409) 374666/34/31396/1/139
+35 U11 G2 history true 17005/4/7540/0/0
+35 U11 G2 balance u48750
+35 U11 G2 balance u1250
+35 U10 sealed schedule (err u423)
+35 U10 sealed pause (err u423)
+35 U10 sealed status true
+Cost threshold 5 % per metric. Peak % of Simnet limits {
+  Runtime: 0.0083322,
+  'Read count': 0.26,
+  'Read length (bytes)': 0.031989,
+  'Write count': 0.02,
+  'Write length (bytes)': 0.0019333333333333333
+}
+125 checks passed · transferred 1250 simulated sats
+standard Clarity = TypeScript 762 bytes, Q fbef2aa8118c935be5ec74de15475176d67608ef18936eebe45f1f2ef9363175
+strict Clarity = TypeScript 928 bytes, Q 86cc3520de1346a0fcb707ccc2760bde8a10654d740891c32d6c0956483cf9f8

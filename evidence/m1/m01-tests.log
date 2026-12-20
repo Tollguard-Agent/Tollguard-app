@@ -1,0 +1,59 @@
+
+> tollguard@ test <workspace>
+> pnpm build && node --test tests/*.test.mjs packages/protocol/test/*.test.mjs
+
+
+> tollguard@ build <workspace>
+> pnpm -r run build
+
+Scope: 5 of 6 workspace projects
+packages/protocol build$ tsc -p .
+packages/sdk build$ tsc -p .
+packages/sdk build: Done
+packages/protocol build: Done
+apps/api build$ tsc -p .
+packages/express build$ tsc -p .
+packages/hono build$ tsc -p .
+packages/express build: Done
+apps/api build: Done
+packages/hono build: Done
+✔ P02 vectors and binding of every quote field (20.323417ms)
+✔ P03 X11 reject mixed modes, unsupported sponsorship and malformed terms (0.317041ms)
+✔ offline payer → signed GET → sponsor standard managed (76.610084ms)
+ℹ HTTP fields 3497 bytes
+ℹ proxied HTTP fields 3649 bytes
+✔ offline payer → signed GET → sponsor standard byos (34.420083ms)
+ℹ HTTP fields 3484 bytes
+ℹ proxied HTTP fields 3636 bytes
+✔ offline payer → signed GET → sponsor strict managed (41.883834ms)
+ℹ HTTP fields 5593 bytes
+ℹ proxied HTTP fields 5745 bytes
+✔ offline payer → signed GET → sponsor strict byos (39.995417ms)
+ℹ HTTP fields 5581 bytes
+ℹ proxied HTTP fields 5733 bytes
+✔ RFC 9421 binding, fresh proof, atomic nonce claim, size limit (1.510291ms)
+✔ X02 X03 X11 discovery and changed requirements cannot reach the wallet (2.913833ms)
+✔ HTTP proofs have a bounded lifetime including clock tolerance (0.834125ms)
+✔ Express 200 preserves Vary and blocks caching (18.003625ms)
+✔ Hono 200 preserves Vary and blocks caching (3.483458ms)
+✔ Express 402 preserves Vary and blocks caching (6.029792ms)
+✔ Hono 402 preserves Vary and blocks caching (0.383292ms)
+✔ payer has insufficient sBTC (0.193042ms)
+✔ sponsor has insufficient STX (0.058083ms)
+✔ exact balances pass (0.041709ms)
+✔ two concurrent requests obtain one grant, tx cannot back another ID (0.207625ms)
+✔ reject mismatch in resource (0.071542ms)
+✔ reject mismatch in payee (0.061542ms)
+✔ reject mismatch in amount (0.035459ms)
+✔ reject mismatch in asset (0.032625ms)
+✔ reject mismatch in expiresAt (0.027792ms)
+✔ expiry denies authorization (0.282083ms)
+✔ status by pay-id tracks confirmation threshold (8.789959ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 301.053708

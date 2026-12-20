@@ -1,0 +1,17 @@
+{
+  "name": "@tollguard/sponsorship",
+  "version": "0.0.0-dev.0",
+  "private": true,
+  "type": "module",
+  "exports": "./dist/index.js",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p ."
+  },
+  "dependencies": {
+    "@tollguard/protocol": "workspace:*",
+    "@stacks/transactions": "7.8.0"
+  }
+}

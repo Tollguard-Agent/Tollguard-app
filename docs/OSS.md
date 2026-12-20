@@ -4,10 +4,16 @@ Generado con `pnpm inventory` tras instalar el lockfile. Incluye dependencias np
 
 Uso comercial según la licencia declarada. Conservar licencias y avisos al redistribuir, revisar cambios y NOTICE en Apache y la cláusula de no aval en BSD. Revisar los artefactos finales antes de publicar.
 
-[MIT](https://opensource.org/license/mit) · [ISC](https://opensource.org/license/isc-license-txt) · [BSD-3-Clause](https://opensource.org/license/bsd-3-clause) · [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)
+[MIT](https://opensource.org/license/mit) · [ISC](https://opensource.org/license/isc-license-txt) · [BSD-3-Clause](https://opensource.org/license/bsd-3-clause) · [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) · [Unlicense](https://spdx.org/licenses/Unlicense.html)
 
 | Paquete y versión | Función | Uso o consumidor | Licencia | Uso comercial |
 |---|---|---|---|---|
+| [@hono/node-server@1.19.9](https://www.npmjs.com/package/@hono/node-server/v/1.19.9) | Node.js Adapter for Hono | Servidor HTTP local para pruebas Hono | MIT | Sí, con condiciones |
+| [@noble/hashes@1.1.5](https://www.npmjs.com/package/@noble/hashes/v/1.1.5) | Audited & minimal 0-dependency JS implementation of SHA2, SHA3, RIPEMD, BLAKE2/3, HMAC, HKDF, PBKDF2, Scrypt | @stacks/transactions, c32check | MIT | Sí, con condiciones |
+| [@noble/secp256k1@1.7.1](https://www.npmjs.com/package/@noble/secp256k1/v/1.7.1) | Fastest JS implementation of secp256k1. Independently audited, high-security, 0-dependency ECDSA & Schnorr signatures | @stacks/transactions | MIT | Sí, con condiciones |
+| [@stacks/common@7.8.0](https://www.npmjs.com/package/@stacks/common/v/7.8.0) | Common Stacks utilities | @stacks/network, @stacks/transactions | MIT | Sí, con condiciones |
+| [@stacks/network@7.8.0](https://www.npmjs.com/package/@stacks/network/v/7.8.0) | Library for Stacks network operations | @stacks/transactions | MIT | Sí, con condiciones |
+| [@stacks/transactions@7.8.0](https://www.npmjs.com/package/@stacks/transactions/v/7.8.0) | Javascript library for constructing transactions on the Stacks blockchain. | @tollguard/protocol, @tollguard/sdk, @tollguard/signer, @tollguard/sponsorship | MIT | Sí, con condiciones |
 | [@types/body-parser@2.2.0](https://www.npmjs.com/package/@types/body-parser/v/2.2.0) | TypeScript definitions for body-parser | @types/express | MIT | Sí, con condiciones |
 | [@types/connect@3.4.38](https://www.npmjs.com/package/@types/connect/v/3.4.38) | TypeScript definitions for connect | @types/body-parser | MIT | Sí, con condiciones |
 | [@types/express-serve-static-core@5.1.5](https://www.npmjs.com/package/@types/express-serve-static-core/v/5.1.5) | TypeScript definitions for express-serve-static-core | @types/express | MIT | Sí, con condiciones |
@@ -18,9 +24,12 @@ Uso comercial según la licencia declarada. Conservar licencias y avisos al redi
 | [@types/range-parser@1.2.7](https://www.npmjs.com/package/@types/range-parser/v/1.2.7) | TypeScript definitions for range-parser | @types/express-serve-static-core | MIT | Sí, con condiciones |
 | [@types/send@1.2.1](https://www.npmjs.com/package/@types/send/v/1.2.1) | TypeScript definitions for send | @types/express-serve-static-core | MIT | Sí, con condiciones |
 | [@types/serve-static@2.2.0](https://www.npmjs.com/package/@types/serve-static/v/2.2.0) | TypeScript definitions for serve-static | @types/express | MIT | Sí, con condiciones |
+| [@x402/core@2.34.0](https://www.npmjs.com/package/@x402/core/v/2.34.0) | x402 Payment Protocol | Pruebas de los esquemas y headers x402 v2 | Apache-2.0 | Sí, con condiciones |
 | [accepts@2.0.0](https://www.npmjs.com/package/accepts/v/2.0.0) | Higher-level content negotiation | express | MIT | Sí, con condiciones |
+| [base-x@4.0.1](https://www.npmjs.com/package/base-x/v/4.0.1) | Fast base encoding / decoding of any given alphabet | c32check | MIT | Sí, con condiciones |
 | [body-parser@2.4.0](https://www.npmjs.com/package/body-parser/v/2.4.0) | Node.js body parsing middleware | express | MIT | Sí, con condiciones |
 | [bytes@3.1.2](https://www.npmjs.com/package/bytes/v/3.1.2) | Utility to parse a string bytes to bytes and vice-versa | body-parser, raw-body | MIT | Sí, con condiciones |
+| [c32check@2.0.0](https://www.npmjs.com/package/c32check/v/2.0.0) | Crockford base-32 checksum encoding | @stacks/transactions | MIT | Sí, con condiciones |
 | [call-bind-apply-helpers@1.0.2](https://www.npmjs.com/package/call-bind-apply-helpers/v/1.0.2) | Helper functions around Function call/apply/bind, for use in `call-bind` | call-bound, dunder-proto, get-intrinsic | MIT | Sí, con condiciones |
 | [call-bound@1.0.4](https://www.npmjs.com/package/call-bound/v/1.0.4) | Robust call-bound JavaScript intrinsics, using `call-bind` and `get-intrinsic`. | side-channel-map, side-channel-weakmap | MIT | Sí, con condiciones |
 | [content-disposition@2.0.1](https://www.npmjs.com/package/content-disposition/v/2.0.1) | Create and parse Content-Disposition header | express | MIT | Sí, con condiciones |
@@ -47,8 +56,9 @@ Uso comercial según la licencia declarada. Conservar licencias y avisos al redi
 | [gopd@1.2.0](https://www.npmjs.com/package/gopd/v/1.2.0) | `Object.getOwnPropertyDescriptor`, but accounts for IE's broken implementation. | dunder-proto, get-intrinsic | MIT | Sí, con condiciones |
 | [has-symbols@1.1.0](https://www.npmjs.com/package/has-symbols/v/1.1.0) | Determine if the JS environment has Symbol support. Supports spec, or shams. | get-intrinsic | MIT | Sí, con condiciones |
 | [hasown@2.0.4](https://www.npmjs.com/package/hasown/v/2.0.4) | A robust, ES3 compatible, "has own property" predicate. | get-intrinsic | MIT | Sí, con condiciones |
-| [hono@4.13.27](https://www.npmjs.com/package/hono/v/4.13.27) | Web framework built on Web Standards | @tollguard/hono, Pruebas y adaptador Hono | MIT | Sí, con condiciones |
+| [hono@4.13.27](https://www.npmjs.com/package/hono/v/4.13.27) | Web framework built on Web Standards | @hono/node-server, @tollguard/hono, Pruebas y adaptador Hono | MIT | Sí, con condiciones |
 | [http-errors@2.0.1](https://www.npmjs.com/package/http-errors/v/2.0.1) | Create HTTP error objects | body-parser, express, raw-body, send | MIT | Sí, con condiciones |
+| [http-message-signatures@1.1.2](https://www.npmjs.com/package/http-message-signatures/v/1.1.2) | HTTP message signature implementation | @tollguard/protocol | ISC | Sí, con condiciones |
 | [iconv-lite@0.7.3](https://www.npmjs.com/package/iconv-lite/v/0.7.3) | Convert character encodings in pure javascript. | body-parser, raw-body | MIT | Sí, con condiciones |
 | [inherits@2.0.4](https://www.npmjs.com/package/inherits/v/2.0.4) | Browser-friendly inheritance fully compatible with standard node.js inherits() | http-errors | ISC | Sí, con condiciones |
 | [ipaddr.js@1.9.1](https://www.npmjs.com/package/ipaddr.js/v/1.9.1) | A library for manipulating IPv4 and IPv6 addresses in JavaScript. | proxy-addr | MIT | Sí, con condiciones |
@@ -65,6 +75,7 @@ Uso comercial según la licencia declarada. Conservar licencias y avisos al redi
 | [once@1.4.0](https://www.npmjs.com/package/once/v/1.4.0) | Run a function exactly one time | express | ISC | Sí, con condiciones |
 | [parseurl@1.3.3](https://www.npmjs.com/package/parseurl/v/1.3.3) | parse a url with memoization | express, finalhandler, router, serve-static | MIT | Sí, con condiciones |
 | [path-to-regexp@8.4.2](https://www.npmjs.com/package/path-to-regexp/v/8.4.2) | Express style path to RegExp utility | router | MIT | Sí, con condiciones |
+| [postgres@3.4.11](https://www.npmjs.com/package/postgres/v/3.4.11) | Fastest full featured PostgreSQL client for Node.js | @tollguard/storage | Unlicense | Sí |
 | [proxy-addr@2.0.8](https://www.npmjs.com/package/proxy-addr/v/2.0.8) | Determine address of proxied request | express | MIT | Sí, con condiciones |
 | [qs@6.17.2](https://www.npmjs.com/package/qs/v/6.17.2) | A querystring parser that supports nesting and arrays, with a depth limit | body-parser, express | BSD-3-Clause | Sí, con condiciones |
 | [range-parser@1.3.0](https://www.npmjs.com/package/range-parser/v/1.3.0) | Range header field string parser | express, send | MIT | Sí, con condiciones |
@@ -79,6 +90,7 @@ Uso comercial según la licencia declarada. Conservar licencias y avisos al redi
 | [side-channel-weakmap@1.0.2](https://www.npmjs.com/package/side-channel-weakmap/v/1.0.2) | Store information about any JS value in a side channel. Uses WeakMap if available. | side-channel | MIT | Sí, con condiciones |
 | [side-channel@1.1.1](https://www.npmjs.com/package/side-channel/v/1.1.1) | Store information about any JS value in a side channel. Uses WeakMap if available. | qs | MIT | Sí, con condiciones |
 | [statuses@2.0.2](https://www.npmjs.com/package/statuses/v/2.0.2) | HTTP status utility | express, finalhandler, http-errors, send | MIT | Sí, con condiciones |
+| [structured-headers@2.1.1](https://www.npmjs.com/package/structured-headers/v/2.1.1) | Implementation of Structured Field Values for HTTP (RFC9651, RFC8941) | http-message-signatures | MIT | Sí, con condiciones |
 | [toidentifier@1.0.1](https://www.npmjs.com/package/toidentifier/v/1.0.1) | Convert a string of words to a JavaScript identifier | http-errors | MIT | Sí, con condiciones |
 | [type-is@2.1.0](https://www.npmjs.com/package/type-is/v/2.1.0) | Infer the content-type of a request. | body-parser, express | MIT | Sí, con condiciones |
 | [typescript@5.9.3](https://www.npmjs.com/package/typescript/v/5.9.3) | TypeScript is a language for application scale JavaScript development | Compilación de API y paquetes | Apache-2.0 | Sí, con condiciones |
@@ -86,3 +98,4 @@ Uso comercial según la licencia declarada. Conservar licencias y avisos al redi
 | [unpipe@1.0.0](https://www.npmjs.com/package/unpipe/v/1.0.0) | Unpipe a stream from all destinations | raw-body | MIT | Sí, con condiciones |
 | [vary@1.1.2](https://www.npmjs.com/package/vary/v/1.1.2) | Manipulate the HTTP Vary header | express | MIT | Sí, con condiciones |
 | [wrappy@1.0.2](https://www.npmjs.com/package/wrappy/v/1.0.2) | Callback wrapping utility | once | ISC | Sí, con condiciones |
+| [zod@4.6.7](https://www.npmjs.com/package/zod/v/4.6.7) | TypeScript-first schema declaration and validation library with static type inference | @x402/core | MIT | Sí, con condiciones |

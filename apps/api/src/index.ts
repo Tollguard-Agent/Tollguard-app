@@ -1,8 +1,13 @@
+import { testnetNode } from '@tollguard/sponsorship'
 import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
 import { LocalLedger, paymentHeaders } from '@tollguard/sdk'
 
-export function api(ledger = new LocalLedger()) {
+import { readFileSync } from 'node:fs'
+import { localDatabase, repository } from '@tollguard/storage'
+import { facilitator } from './facilitator.js'
+
+export function api(ledger: LocalLedger) {
   return createServer((req, res) => {
     const reply = (code: number, body: unknown) => {
       res.writeHead(code, { ...paymentHeaders(), 'Content-Type': 'application/json' })
@@ -18,5 +23,13 @@ export function api(ledger = new LocalLedger()) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  api().listen(3000, '127.0.0.1', () => console.log('http://127.0.0.1:3000/health'))
+  const db = localDatabase(readFileSync('.secrets/pg-app','utf8'))
+  await db`SELECT pay_id FROM offers LIMIT 0`
+  const admission = process.env.TOLLGUARD_TESTNET_NODE ? {
+    chain:testnetNode(process.env.TOLLGUARD_TESTNET_NODE),
+    key:Buffer.from(readFileSync('.secrets/sponsorship-key','utf8'),'hex'),
+  } : undefined
+  const server = facilitator(repository(db,admission))
+  server.listen(3000, '127.0.0.1', () => console.log('http://127.0.0.1:3000/health'))
+  for (const signal of ['SIGINT','SIGTERM']) process.once(signal, () => server.close(() => void db.end()))
 }

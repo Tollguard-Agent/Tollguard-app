@@ -1,0 +1,592 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { once } from 'node:events'
+import { X509Certificate,hash,randomBytes } from 'node:crypto'
+import { mkdtempSync,readFileSync,rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { deserializeTransaction,getAddressFromPrivateKey,privateKeyToPublic,randomPrivateKey } from '@stacks/transactions'
+import { paymentOption,deliveryHash } from '@tollguard/protocol'
+import { remoteAuthority } from '@tollguard/sponsorship'
+import { openAuthority,signerServer } from '../dist/index.js'
+import { worker } from '../../worker/dist/index.js'
+import { facilitator } from '../../api/dist/facilitator.js'
+import { localDatabase,repository,workerDatabase,queue } from '../../../packages/storage/dist/index.js'
+import { stacksWallet,createTollguardClient,openPurchaseStore,requestHash } from '../../../packages/sdk/dist/buyer.js'
+
+const id=()=>randomBytes(32).toString('hex')
+const read=name=>readFileSync('.secrets/'+name,'utf8')
+const admin=input=>execFileSync('docker',['compose','exec','-T','postgres','psql','-XAtq',
+  '-U','postgres','-d','tollguard_test','-v','ON_ERROR_STOP=1'],{input,encoding:'utf8'}).trim()
+const origin='https://merchant.example'
+const payee='ST000000000000000000002AMW42H'
+async function listen(t,server) {
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  t.after(()=>server.close())
+  return '127.0.0.1:'+server.address().port
+}
+function certificate(dir,name) {
+  const key=join(dir,name+'.key'),cert=join(dir,name+'.pem')
+  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-subj','/CN='+name,
+    '-days','1','-addext','subjectAltName=IP:127.0.0.1','-keyout',key,'-out',cert],{stdio:'ignore'})
+  return {key:readFileSync(key),cert:readFileSync(cert)}
+}
+
+async function setup(t,mode,daily=900n,depth=2) {
+  const dir=mkdtempSync(join(tmpdir(),'tg-sponsor-'))
+  const operator=id(),merchant=id(),delegation=id(),credential=id()
+  const privateKey=randomPrivateKey(), sponsor=getAddressFromPrivateKey(privateKey,'testnet')
+  const actor=hash('sha256',credential)
+  const db=localDatabase(read('pg-app')), work=workerDatabase(read('pg-worker'))
+  const key=randomBytes(32),jobs=queue(work)
+  const app=workerConfig=>worker({key,jobs,chain,routes:[{operatorId:operator,sponsor,mode,authority:workerConfig}]})
+  const data={nonce:7n,stx:300n,sats:125n,fee:300n,seen:'unknown',broadcasts:0,signs:0,lookups:0}
+  const chain={
+    async payer(){if (data.outage) throw Error('offline'); return {available:data.sats,nonce:data.payerNonce??0n}},
+    async sponsor(){return {available:data.stx,nonce:data.nonce,busy:data.busy}},
+    async estimate(){return data.fee},
+    async observe(txId){assert.equal(txId,data.txId);return data.seen},
+    async broadcast(bytes){
+      data.broadcasts++
+      data.bytes=bytes
+      const tx=deserializeTransaction(bytes)
+      data.txId=tx.txid()
+      assert.equal(tx.auth.sponsorSpendingCondition.nonce,data.nonce)
+      assert.equal(tx.auth.sponsorSpendingCondition.fee,data.fee)
+      if (data.dropBroadcast) throw Error('timeout')
+      return data.txId
+    },
+  }
+  const options={file:join(dir,'authority.sqlite'),key:randomBytes(32),chain,privateKey,
+    policy:{operatorId:operator,mode,merchants:{[merchant]:[payee]},daily,maxFee:300n}}
+  let journal=openAuthority({...options,create:true})
+  const proxy={
+    async sign(order){data.signs++;data.order=order;return journal.sign(order)},
+    async lookup(order){data.lookups++;return journal.lookup(order)},
+    async reconcile(order){return journal.reconcile(order)},
+  }
+  const server=certificate(dir,'server'),client=certificate(dir,'client')
+  const address=await listen(t,signerServer(proxy,{...server,ca:client.cert},new X509Certificate(client.cert).fingerprint256))
+  const remote=remoteAuthority('https://'+address,{...client,ca:server.cert})
+  const authority={...remote, async sign(order) {
+    const result=await remote.sign(order)
+    if (data.dropSign) throw Error('lost response')
+    return result
+  }}
+  const api=await listen(t,facilitator(repository(db,{chain,key})))
+  const base='http://'+api+'/internal/v1/'+operator+'/'+merchant
+  const auth={authorization:'Bearer '+credential,'content-type':'application/json'}
+  admin(`BEGIN;
+    INSERT INTO access_grants VALUES ('${actor}','${operator}','${merchant}','platform',true,true,now()+interval '1 hour',null);
+    INSERT INTO resource_policies VALUES ('${operator}','${merchant}','daily',1,'${requestHash(origin+'/daily')}',
+      '${payee}','${sponsor}','${mode}',125,${depth},true,'${origin}');
+    INSERT INTO sponsor_routes VALUES ('${operator}','${merchant}','${actor}','${sponsor}','${mode}','${delegation}',300,true);
+    INSERT INTO sponsor_limits VALUES ('wallet','${sponsor}',1200),('merchant','${operator}:${merchant}',900),
+      ('delegation','${operator}:${delegation}',600);
+    COMMIT;`)
+  const store=openPurchaseStore({path:join(dir,'buyer.sqlite'),agentId:'test',key:randomBytes(32),create:true})
+  t.after(async()=>{
+    store.close();journal.close()
+    await Promise.all([db.end(),work.end()])
+    admin(`BEGIN;
+      DELETE FROM sponsor_attempts WHERE operator_id='${operator}';
+      DELETE FROM sponsor_limits WHERE subject IN ('${sponsor}','${operator}:${merchant}','${operator}:${delegation}');
+      DELETE FROM sponsor_routes WHERE operator_id='${operator}';
+      DELETE FROM offers WHERE operator_id='${operator}';
+      DELETE FROM resource_policies WHERE operator_id='${operator}';
+      DELETE FROM access_grants WHERE operator_id='${operator}';
+      COMMIT;`)
+    rmSync(dir,{recursive:true,force:true})
+  })
+  async function buy(payer=randomPrivateKey()) {
+    let result
+    const wallet=stacksWallet({publicKey:privateKeyToPublic(payer),nextNonce:async()=>0n,authorize:async s=>{s.signOrigin(payer)}})
+    const buyer=createTollguardClient({origin,wallet,store,network:'testnet',operatorId:operator,merchantId:merchant,
+      resources:{'/daily':{resource:'daily',version:1,mode:'standard',payee,depth,sponsors:{[mode]:sponsor}}},
+      async transport(url,{headers:h}){
+        if (h['tollguard-operation']==='quote') {
+          const r=await fetch(base+'/offers',{method:'POST',headers:auth,body:JSON.stringify({resource:'daily',
+            purchaseId:h['tollguard-purchase-id'],requestHash:requestHash(url),payer:h['tollguard-payer'],
+            deliveryHash:deliveryHash(h['tollguard-delivery-key'])})})
+          data.q=(await r.json()).terms
+          const msg={x402Version:2,resource:{url},accepts:[paymentOption(data.q)]}
+          return new Response(null,{status:402,headers:{'payment-required':Buffer.from(JSON.stringify(msg)).toString('base64')}})
+        }
+        if (h['tollguard-operation']==='status') {
+          const response=await fetch(base+'/buyer/payments/'+data.q.payId,{headers:{...auth,...h}})
+          return new Response(response.body,{status:response.status,headers:response.headers})
+        }
+        if (h['tollguard-operation']==='resume')
+          return deliverStandard({base,credential,payId:data.q.payId,url,proof:h},data.handler)
+        data.payment=h['payment-signature']
+        const payload=JSON.parse(Buffer.from(h['payment-signature'],'base64')).payload
+        const endpoint=base+'/buyer/payments/'+payload.payId
+        const submit=()=>fetch(endpoint,{method:'POST',headers:{...auth,...h},body:JSON.stringify({url})})
+        const r=await submit()
+        result={code:r.status,...await r.clone().json(),submit}
+        return new Response(r.body,{status:r.status,headers:r.headers})
+      }})
+    const operationId=id()
+    const sdk=await buyer.get('/daily',{operationId,maxSats:125n})
+    assert.ok(result,sdk.code)
+    if (result.code===202) assert.equal(sdk.status,'pending')
+    return {...result,operationId,buyer}
+  }
+  async function row(payId) {
+    const [r]=await work`SELECT * FROM sponsor_attempts WHERE pay_id=${payId}`
+    return r
+  }
+  async function advance(payId) {
+    const r=await row(payId)
+    await work`UPDATE sponsor_attempts SET next_check=now() WHERE pay_id=${payId}`
+    assert.equal(await app(authority)(r.attempt_id),true)
+    return row(payId)
+  }
+  return {store,credential,buy,row,advance,data,remote,actor,operator,sponsor,delegation,merchant,work,base,auth,
+    restart(){journal.close();journal=openAuthority(options)}}
+}
+
+for (const mode of ['managed','byos']) {
+  test(mode+' · liquid sBTC, STX, exact fee, failed provider and cap',async t=>{
+    const {buy,data,advance}=await setup(t,mode)
+    data.sats=124n
+    assert.equal((await buy()).error,'PAYER_INSUFFICIENT_SBTC')
+    data.sats=125n;data.outage=true
+    assert.equal((await buy()).error,'DEPENDENCY_UNAVAILABLE')
+    data.outage=false;data.fee=301n
+    assert.equal((await buy()).error,'SPONSOR_POLICY')
+    data.fee=300n;data.stx=299n
+    const first=await buy()
+    assert.equal(first.code,202)
+    const denied=await advance(first.payId)
+    assert.equal(denied.state,'denied',denied.error)
+    assert.equal(denied.error,'SPONSOR_INSUFFICIENT_STX')
+    assert.equal(data.broadcasts,0)
+    data.stx=300n
+    data.busy=true
+    const blocked=await buy()
+    assert.equal((await advance(blocked.payId)).error,'SPONSOR_NONCE_CONFLICT')
+    data.busy=false
+    const second=await buy()
+    const accepted=await advance(second.payId)
+    assert.equal(accepted.state,'submitted',accepted.error)
+    assert.equal(accepted.sponsor_nonce,'7')
+    assert.equal(data.broadcasts,1)
+  })
+
+  test(mode+' · response lost twice, durable attempt recovery, no duplicate signing or transmission',async t=>{
+    const {buy,data,row,advance,restart,remote,base,auth}=await setup(t,mode)
+    const first=await buy()
+    assert.equal(first.code,202)
+    assert.equal((await first.submit()).status,400)
+    data.dropSign=true
+    const signed=await advance(first.payId)
+    assert.equal(signed.state,'signing')
+    assert.equal(data.signs,1)
+    assert.ok(data.order)
+    assert.ok(!signed.origin_box.includes(data.order.origin))
+    assert.equal((await buy()).error,'SPONSOR_BUSY')
+    restart()
+    data.dropBroadcast=true
+    const lost=await advance(first.payId)
+    assert.equal(lost.state,'broadcasting',lost.error)
+    assert.equal(lost.tx_id,data.txId)
+    assert.equal(data.lookups,1)
+    assert.equal((await advance(first.payId)).state,'broadcasting')
+    data.seen='seen'
+    assert.equal((await advance(first.payId)).state,'submitted')
+    data.seen='included';data.nonce++
+    assert.equal((await advance(first.payId)).state,'spent')
+    assert.equal(data.broadcasts,1)
+    assert.equal(data.signs,1)
+    const original=data.order
+    await assert.rejects(remote.sign({...original,fee:'290'}))
+    const recovered=await remote.lookup(original)
+    assert.equal(recovered.state,'signed')
+    assert.equal(deserializeTransaction(recovered.bytes).txid(),data.txId)
+    const status=await (await fetch(base+'/payments/'+first.payId,{headers:auth})).json()
+    assert.equal(status.settlement,'submitted')
+    assert.equal(status.canResume,false)
+    assert.equal((await row(first.payId)).fee,'300')
+  })
+}
+
+test('S05 · concurrent approvals cannot spend past the delegation budget',async t=>{
+  const {buy,advance,data,operator,delegation}=await setup(t,'byos')
+  admin(`UPDATE sponsor_limits SET daily=300 WHERE kind='delegation' AND subject='${operator}:${delegation}'`)
+  const results=await Promise.all([buy(),buy(),buy(),buy()])
+  const winners=results.filter(r=>r.code===202)
+  assert.equal(winners.length,1)
+  assert.equal(results.filter(r=>r.error==='SPONSOR_BUDGET_EXCEEDED').length,3)
+  const {payId}=winners[0]
+  assert.equal((await advance(payId)).state,'submitted')
+  data.seen='included';data.nonce++
+  assert.equal((await advance(payId)).state,'spent')
+  assert.equal((await buy()).error,'SPONSOR_BUDGET_EXCEEDED')
+  assert.equal(data.broadcasts,1)
+})
+
+test('T05 X13 · merchant and wallet ceilings, revocation and stale payer nonce',async t=>{
+  const {buy,advance,data,operator,merchant,sponsor,actor}=await setup(t,'managed')
+  for (const [kind,subject] of [['merchant',operator+':'+merchant],['wallet',sponsor]]) {
+    admin(`UPDATE sponsor_limits SET daily=299 WHERE kind='${kind}' AND subject='${subject}'`)
+    assert.equal((await buy()).error,'SPONSOR_BUDGET_EXCEEDED')
+    admin(`UPDATE sponsor_limits SET daily=600 WHERE kind='${kind}' AND subject='${subject}'`)
+  }
+  data.payerNonce=1n
+  assert.equal((await buy()).error,'PAYER_NONCE_MISMATCH')
+  data.payerNonce=0n
+  const payment=await buy()
+  admin(`UPDATE sponsor_routes SET enabled=false WHERE credential_hash='${actor}'`)
+  assert.equal((await advance(payment.payId)).state,'denied')
+  assert.equal((await buy()).error,'SPONSOR_POLICY')
+  assert.equal(data.signs,0)
+  assert.equal(data.broadcasts,0)
+})
+
+test('T15 · sponsor rejects stale nonce',async t=>{
+  const {buy,advance,data}=await setup(t,'byos')
+  const first=await buy()
+  assert.equal((await advance(first.payId)).state,'submitted')
+  data.seen='included';data.nonce++
+  assert.equal((await advance(first.payId)).state,'spent')
+  data.nonce--
+  const second=await buy()
+  assert.equal((await advance(second.payId)).error,'SPONSOR_NONCE_CONFLICT')
+  assert.equal(data.broadcasts,1)
+})
+
+test('BYOS · the holder budget is stricter than the facilitator allowance',async t=>{
+  const {buy,advance,data}=await setup(t,'byos',300n)
+  const first=await buy()
+  assert.equal((await advance(first.payId)).state,'submitted')
+  data.seen='included';data.nonce++
+  assert.equal((await advance(first.payId)).state,'spent')
+  const second=await buy()
+  assert.equal(second.code,202)
+  assert.equal((await advance(second.payId)).error,'SPONSOR_BUDGET_EXCEEDED')
+  assert.equal(data.broadcasts,1)
+})
+
+import { createPrivateKey } from 'node:crypto'
+import { testnet,signGet } from '@tollguard/protocol'
+import { deliverStandard } from '../../../packages/sdk/dist/index.js'
+import { journal } from '../../../packages/sdk/dist/purchases.js'
+import { observations } from '../../../packages/storage/dist/index.js'
+import { observer } from '../../worker/dist/observer.js'
+
+function chainFixture(ctx,payId) {
+  const {work,base,auth,data}=ctx
+  const h=n=>'0x'+hash('sha256',String(n))
+  const state={tip:100,fork:Infinity,raw:'0x'+data.bytes}
+  const b=n=>h(n+(n>=state.fork?10000:0))
+  const tx={tx_id:'0x'+data.txId,tx_status:'success',tx_type:'contract_call',
+    canonical:true,microblock_canonical:true,is_unanchored:false,block_height:100,block_hash:b(100),
+    sponsored:true,sponsor_address:ctx.sponsor,sender_address:data.q.payer,
+    contract_call:{contract_id:testnet.token,function_name:'transfer'},tx_result:{hex:'0x0703'},
+    event_count:1,events:[{event_type:'fungible_token_asset',asset:{asset_event_type:'transfer',
+      asset_id:testnet.token+'::'+testnet.asset,sender:data.q.payer,recipient:payee,amount:'125'}}]}
+  async function read(path) {
+    if (state.offline) throw Error()
+    if (path==='/v2/info') return {network_id:testnet.chainId,stacks_tip_height:state.tip,stacks_tip:b(state.tip).slice(2)}
+    if (path.startsWith('/extended/v2/blocks/')) {
+      const n=Number(path.split('/').pop())
+      return {height:n,canonical:true,block_time:Math.floor(Date.now()/1000)-(state.delay??0),hash:b(n),
+        index_block_hash:h(b(n)),parent_block_hash:b(n-1),parent_index_block_hash:state.broken?h(-1):h(b(n-1))}
+    }
+    if (path.endsWith('/raw')) return {raw_tx:state.raw}
+    assert.equal(path,'/extended/v1/tx/0x'+data.txId)
+    return state.missing?null:tx
+  }
+  const db=observations(work)
+  const status=async()=> (await fetch(base+'/payments/'+payId,{headers:auth})).json()
+  const tick=async()=>{
+    assert.equal(await observer(db,read)(payId),true)
+    return status()
+  }
+  return {state,tx,tick,status,b,db}
+}
+
+async function watching(t,depth=2) {
+  const ctx=await setup(t,depth===1?'byos':'managed',900n,depth)
+  const {data,buy,advance,work,store,base,credential,auth}=ctx
+  const {payId,operationId,buyer}=await buy()
+  assert.equal((await advance(payId)).state,'submitted')
+  const secret=journal(store).read(operationId).purchase.secret
+  const key=createPrivateKey({key:Buffer.from(secret,'base64'),type:'pkcs8',format:'der'})
+  const url=origin+'/daily'
+  const proof=(op='resume')=>signGet(url,op,{'tollguard-merchant':ctx.merchant,
+    'tollguard-purchase-id':data.q.purchaseId,'tollguard-payer':data.q.payer,
+    ...(op==='resume'?{'tollguard-resume':payId}:{'payment-signature':data.payment})},key)
+  const {state,tx,tick,status,b,db}=chainFixture(ctx,payId)
+  let count=0
+  data.handler=async()=>{count++;return new Response('paid')}
+  const deliver=async (backend=base,fn=data.handler)=>deliverStandard(
+    {base:backend,credential,payId,url,proof:await proof()},fn)
+  return {...ctx,state,tx,tick,status,proof,deliver,payId,url,b,db,executions:()=>count,resume:()=>buyer.resume(operationId)}
+}
+
+test('M05 · Standard, depth 2, forks before/after delivery, 100 fresh requests on two replicas',async t=>{
+  const {state,tx,b,tick,status,deliver,proof,executions,base,auth,payId,url,db}=await watching(t)
+  state.missing=true
+  assert.equal((await tick()).settlement,'submitted')
+  state.missing=false
+  assert.deepEqual((await tick()).confirmations,{observed:1,required:2})
+  assert.equal((await deliver()).status,409)
+  state.tip=101
+  state.broken=true
+  assert.equal((await tick()).error,'BROKEN_ANCESTRY')
+  state.broken=false
+  assert.equal((await tick()).canResume,true)
+  const stale=await db.read(payId)
+  state.fork=101
+  assert.equal((await tick()).error,'REORG')
+  assert.equal(await db.save(stale,{settlement:'confirmed',observed:2,cursor:stale.cursor}),false)
+  assert.equal((await deliver()).status,409)
+  assert.equal((await tick()).canResume,true)
+  state.fork=100
+  assert.equal((await tick()).settlement,'reconciling')
+  tx.block_hash=b(100)
+  assert.equal((await tick()).canResume,true)
+  const pool=localDatabase(read('pg-app'))
+  t.after(()=>pool.end())
+  const other='http://'+await listen(t,facilitator(repository(pool)))+new URL(base).pathname
+  const results=await Promise.all(Array.from({length:100},(_,i)=>deliver(i%2?base:other)))
+  assert.equal(results.filter(r=>r.status===409).length,99)
+  assert.equal(await results.find(r=>r.status===200).text(),'paid')
+  assert.equal(executions(),1)
+  assert.equal((await status()).delivery,'served')
+  const replay=await fetch(base+'/buyer/payments/'+payId,{method:'POST',headers:{...auth,...await proof('pay')},
+    body:JSON.stringify({url})})
+  assert.equal(replay.status,409)
+  assert.equal((await replay.json()).error,'PAYMENT_REPLAY')
+  state.fork=Infinity
+  const incident=await tick()
+  assert.equal(incident.incident,true)
+  assert.equal(incident.delivery,'served')
+  tx.block_hash=b(100)
+  assert.equal((await tick()).canResume,false)
+  assert.equal((await deliver()).status,409)
+  assert.equal(executions(),1)
+})
+
+test('M05 · BYOS depth 1, invalid evidence, outage, stale view, uncertain execution',async t=>{
+  const {state,tx,tick,status,deliver,data,payId}=await watching(t,1)
+  const asset=tx.events[0].asset
+  for (const [obj,k,v] of [[asset,'amount','1'],[asset,'recipient',data.q.payer],[asset,'asset_id','other'],
+    [asset,'sender',payee],[tx,'tx_id','0x'+id()],[tx,'block_hash','0x'+id()],[tx,'canonical',false],
+    [tx,'event_count',2],[state,'raw',state.raw+'00']]) {
+    const old=obj[k];obj[k]=v
+    assert.equal((await tick()).canResume,false,k)
+    obj[k]=old
+  }
+  tx.tx_status='abort_by_response'
+  assert.equal((await tick()).settlement,'failed')
+  tx.tx_status='success'
+  assert.equal((await tick()).canResume,true)
+  state.delay=130
+  assert.equal((await tick()).canResume,false)
+  state.delay=0
+  state.offline=true
+  assert.equal((await tick()).settlement,'reconciling')
+  assert.equal((await deliver()).status,409)
+  state.offline=false
+  assert.equal((await tick()).canResume,true)
+  admin(`UPDATE payment_views SET checked_at=now()-interval '31 seconds' WHERE pay_id='${payId}'`)
+  assert.equal((await status()).error,'STALE_OBSERVATION')
+  assert.equal((await deliver()).status,409)
+  await tick()
+  await assert.rejects(deliver(undefined,async()=>{throw Error('lost')}),/DELIVERY_UNCERTAIN/)
+  assert.equal((await status()).delivery,'uncertain')
+  assert.equal((await deliver()).status,409)
+})
+
+test('M05 · SDK resumes a signed Standard purchase with no second broadcast',async t=>{
+  const {state,tick,resume,executions,data,status}=await watching(t)
+  state.tip=101
+  assert.equal((await tick()).canResume,true)
+  await new Promise(resolve=>setTimeout(resolve,2100))
+  const result=await resume()
+  assert.equal(result.status,'delivered',result.code)
+  assert.equal(await result.response.text(),'paid')
+  assert.equal((await status()).delivery,'served')
+  assert.equal(data.broadcasts,1)
+  assert.equal(executions(),1)
+})
+
+test('M05 · lost reservation response, two new replicas and no automatic re-execution',async t=>{
+  const {base,auth,state,tick,url,proof,payId,status,executions,deliver}=await watching(t)
+  state.tip=114
+  assert.equal((await tick()).error,'BACKFILL')
+  assert.equal((await tick()).confirmations.observed,15)
+  const post=(h,target)=>fetch(base+'/buyer/payments/'+payId+'/delivery',
+    {method:'POST',headers:{...auth,...h},body:JSON.stringify({url:target})})
+  assert.equal((await post(await proof(),url+'?other')).status,400)
+  const headers=await proof()
+  const response=await post(headers,url)
+  assert.equal(response.status,200)
+  await response.body.cancel()
+  assert.equal((await post(headers,url)).status,400)
+  assert.equal((await status()).delivery,'reserved')
+  admin(`UPDATE deliveries SET reserved_at=now()-interval '31 seconds' WHERE pay_id='${payId}'`)
+  for (let n=0;n<2;n++) {
+    const pool=localDatabase(read('pg-app'))
+    t.after(()=>pool.end())
+    const backend='http://'+await listen(t,facilitator(repository(pool)))+new URL(base).pathname
+    assert.equal((await deliver(backend)).status,409)
+  }
+  assert.equal((await status()).delivery,'uncertain')
+  assert.equal(executions(),0)
+})
+
+import { PaymentRequiredV2Schema,PaymentPayloadV2Schema } from '@x402/core/schemas'
+import express from 'express'
+import { Hono } from 'hono'
+import { createAdaptorServer } from '@hono/node-server'
+import { createServer } from 'node:http'
+import { setTimeout as delay } from 'node:timers/promises'
+import { decodePaymentRequiredHeader,decodePaymentSignatureHeader,decodePaymentResponseHeader,
+  encodePaymentSignatureHeader } from '@x402/core/http'
+import * as expressAdapter from '../../../packages/express/dist/index.js'
+import * as honoAdapter from '../../../packages/hono/dist/index.js'
+import { routeX402 } from '../../../packages/sdk/dist/x402.js'
+
+async function merchant(t,framework,route,handler) {
+  const isExpress=framework==='Express'
+  const app=isExpress?express():new Hono()
+  const adapter=isExpress?expressAdapter:honoAdapter
+  if (isExpress) app.use((req,res,next)=>{res.set('Cache-Control','public').vary('Accept-Encoding');next()})
+  else app.use(async(c,next)=>{c.header('Cache-Control','public');c.header('Vary','Accept-Encoding');await next()})
+  app.get('/daily',adapter.protect(route,handler))
+  app.get('/v1/payments/:payId',adapter.paymentStatus(route))
+  return 'http://'+await listen(t,isExpress?createServer(app):createAdaptorServer({fetch:app.fetch}))
+}
+
+for (const framework of ['Express','Hono']) for (const scenario of ['fast','fast-byos','pending','race']) {
+  const mode=['pending','fast-byos'].includes(scenario)?'byos':'managed'
+  test('M06 · '+framework+' '+mode+' '+scenario+' · x402 v2 HTTP Standard',async t=>{
+    const ctx=await setup(t,mode)
+    const {base,credential,data,operator,merchant:merchantId,store,sponsor,advance,row}=ctx
+    const route={base,credential,origin,path:'/daily',version:1,resource:'daily',amountSats:125n,
+      waitMs:scenario==='pending'?0:8000}
+    let executions=0,signatures=0,legacy=0
+    const handler=async()=>{
+      executions++
+      return new Response('paid',{headers:{Vary:'Origin','Cache-Control':'public'}})
+    }
+    const host=await merchant(t,framework,route,handler)
+    const other=await merchant(t,framework==='Hono'?'Express':'Hono',route,handler)
+    const discovery=await fetch(host+'/daily')
+    assert.equal(discovery.status,402)
+    assert.equal(discovery.headers.has('payment-required'),false)
+    assert.equal((await fetch(host+'/daily?other')).status,400)
+    assert.equal((await fetch(host+'/daily',{method:'HEAD'})).status,405)
+    const payer=randomPrivateKey(),operationId=id()
+    const wallet=stacksWallet({publicKey:privateKeyToPublic(payer),nextNonce:async()=>0n,
+      authorize:async s=>{signatures++;s.signOrigin(payer)}})
+    const calls=[],sizes={}
+    let winner,fail,competing,quote,key,payment
+    const url=origin+'/daily'
+    async function proof(op='resume',encoded=payment) {
+      return signGet(url,op,{'tollguard-merchant':merchantId,'tollguard-purchase-id':data.q.purchaseId,
+        'tollguard-payer':data.q.payer,...(op==='resume'?{'tollguard-resume':data.q.payId}:
+        {'payment-signature':encoded})},key)
+    }
+    async function confirm() {
+      const {payId}=data.q
+      for (let i=0;i<120 && !(await row(payId));i++) await delay(25)
+      assert.equal((await advance(payId)).state,'submitted')
+      const fixture=chainFixture(ctx,payId)
+      fixture.state.tip=101
+      assert.equal((await fixture.tick()).settlement,'confirmed')
+    }
+    const client=routeX402({origin,wallet,store,network:'testnet',operatorId:operator,merchantId,
+      resources:{'/daily':{resource:'daily',version:1,mode:'standard',payee,depth:2,sponsors:{[mode]:sponsor}}},
+      async transport(target,init) {
+        try {
+          const h=init.headers,op=h['tollguard-operation']
+          calls.push(op)
+          if (op==='pay') {
+            payment=h['payment-signature']
+            const msg=decodePaymentSignatureHeader(payment)
+            PaymentPayloadV2Schema.parse(msg)
+            assert.equal(encodePaymentSignatureHeader(msg),payment)
+            assert.equal(msg.accepted.extra.paymentFlow,'upfront')
+            sizes.signature=payment.length
+            const secret=journal(store).read(operationId).purchase.secret
+            key=createPrivateKey({key:Buffer.from(secret,'base64'),type:'pkcs8',format:'der'})
+            const bytes=Buffer.from(msg.payload.transaction,'base64')
+            const offset=bytes.indexOf(Buffer.from(msg.accepted.extra.tollguard.Q,'hex'))
+            assert.ok(offset>=0)
+            bytes[offset]^=1
+            msg.payload.transaction=bytes.toString('base64')
+            const invalid=await proof('pay',encodePaymentSignatureHeader(msg))
+            assert.equal((await fetch(other+'/daily',{headers:invalid})).status,400)
+            assert.equal(await row(data.q.payId),undefined)
+          }
+          const pending=fetch((op==='resume'?other:host)+target.slice(origin.length),init)
+          if (op==='pay' && scenario!=='pending') {
+            await confirm()
+            if (scenario==='race') competing=await Promise.all(Array.from({length:31},async (_,i)=>
+              fetch((i%2?host:other)+'/daily',{headers:await proof()})))
+          }
+          const r=await pending
+          assert.equal(r.headers.get('cache-control'),'private, no-store')
+          assert.match(r.headers.get('vary'),/payment-signature/i)
+          assert.match(r.headers.get('vary'),/accept-encoding/i)
+          if (op==='quote') {
+            quote=h
+            const raw=r.headers.get('payment-required')
+            assert.equal(r.status,402)
+            sizes.required=raw.length
+            PaymentRequiredV2Schema.parse(decodePaymentRequiredHeader(raw))
+            data.q=decodePaymentRequiredHeader(raw).accepts[0].extra.tollguard.terms
+            assert.equal((await fetch(other+'/daily',{headers:quote})).status,400)
+            assert.equal((await fetch(other+'/v1/payments/'+data.q.payId)).status,404)
+          }
+          if (op==='pay' || op==='resume') winner=r.clone()
+          return new Response(r.body,{status:r.status,headers:r.headers})
+        } catch(e) {fail=e;throw e}
+      }},{urls:['https://legacy.example/route'],fetch:async path=>{legacy++;return new Response(path)}})
+    assert.equal(await (await client.get('https://legacy.example/route')).text(),'https://legacy.example/route')
+    await assert.rejects(client.get(origin+'/%64aily'),/AMBIGUOUS_TARGET/)
+    let result=await client.get(url,{operationId,maxSats:125n})
+    if (fail) throw fail
+    if (scenario==='pending') {
+      assert.equal(result.status,'pending')
+      assert.equal(winner.status,202)
+      assert.equal(winner.headers.get('location'),'/v1/payments/'+data.q.payId)
+      assert.equal(executions,0)
+      await confirm()
+      await delay(result.retryAfterMs+15)
+      result=await client.resume(operationId)
+      if (fail) throw fail
+    }
+    if (competing) {
+      const results=[winner,...competing]
+      assert.equal(results.filter(r=>r.status===409).length,31)
+      for (const r of results.filter(r=>r.status===409)) {
+        assert.equal(r.headers.has('payment-response'),false)
+        assert.equal((await r.json()).error,'PAYMENT_REPLAY')
+      }
+      winner=results.find(r=>r.status===200)
+      assert.ok(winner)
+      t.diagnostic('32 requests across Express and Hono · 1 success, 31 conflicts')
+    } else {
+      assert.equal(result.status,'delivered',result.code)
+      assert.equal(await result.response.text(),'paid')
+    }
+    const receipt=winner.headers.get('payment-response')
+    sizes.receipt=receipt.length
+    assert.equal(decodePaymentResponseHeader(receipt).transaction,data.txId)
+    assert.match(winner.headers.get('vary'),/Origin/i)
+    assert.equal(winner.headers.get('cache-control'),'private, no-store')
+    assert.equal((await fetch(host+'/daily',{headers:await proof('pay')})).status,409)
+    assert.equal((await fetch(other+'/daily',{headers:await proof()})).status,409)
+    assert.deepEqual(calls,scenario==='pending'?['quote','pay','status','resume']:['quote','pay'])
+    assert.deepEqual([executions,signatures,data.broadcasts,legacy],[1,1,1,1])
+    t.diagnostic('x402/core 2.34.0 · header bytes '+JSON.stringify(sizes)+' · 1 signature, 1 broadcast, 1 execution')
+  })
+}
