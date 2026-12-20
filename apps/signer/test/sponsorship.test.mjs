@@ -515,7 +515,7 @@ import * as expressAdapter from '../../../packages/express/dist/index.js'
 import * as honoAdapter from '../../../packages/hono/dist/index.js'
 import { routeX402 } from '../../../packages/sdk/dist/x402.js'
 
-async function merchant(t,framework,route,handler) {
+async function merchant(t,framework,route,handler,probe) {
   const isExpress=framework==='Express'
   const app=isExpress?express():new Hono()
   const adapter=isExpress?expressAdapter:honoAdapter
@@ -523,7 +523,13 @@ async function merchant(t,framework,route,handler) {
   else app.use(async(c,next)=>{c.header('Cache-Control','public');c.header('Vary','Accept-Encoding');await next()})
   app.get('/daily',adapter.protect(route,handler))
   app.get('/v1/payments/:payId',adapter.paymentStatus(route))
-  return 'http://'+await listen(t,isExpress?createServer(app):createAdaptorServer({fetch:app.fetch}))
+  if (probe) {
+    if (isExpress) app.get(probe.path,(_,res)=>res.set('Cache-Control','public, max-age=120').type('css').send('/* control */'))
+    else app.get(probe.path,c=>c.body('/* control */',200,{'Cache-Control':'public, max-age=120','Content-Type':'text/css'}))
+  }
+  const server=isExpress?createServer(app):createAdaptorServer({fetch:app.fetch})
+  if (probe) return probe.listen(t,server)
+  return 'http://'+await listen(t,server)
 }
 
 for (const strict of [false,true]) for (const framework of ['Express','Hono']) for (const scenario of ['fast','fast-byos','pending','race']) {
@@ -929,4 +935,65 @@ test('M09.1 · interrupted local reservation closes only after expiry and does n
     assert.equal((await remote.sign(data.order)).state,'denied')
     assert.equal(data.broadcasts,0)
   } finally { db.close() }
+})
+
+import { registerProxyTests } from './m10-proxy.mjs'
+if (process.env.M10_TARGET) registerProxyTests({setup,merchant,chainFixture,origin,payee})
+
+import { database } from '../../../packages/storage/dist/config.js'
+import { readdirSync } from 'node:fs'
+
+test('M10 recovery · isolated rollback, unavailable storage and replay after reconciliation',async t=>{
+  const {state,tick,deliver,payId,operator,base,executions,data}=await watching(t)
+  state.tip=101
+  assert.equal((await tick()).canResume,true)
+  const name='m10_'+id().slice(0,16)
+  const restore=input=>execFileSync('docker',['compose','exec','-T','postgres','psql','-XAtq',
+    '-U','postgres','-d',name,'-v','ON_ERROR_STOP=1'],{input,encoding:'utf8'}).trim()
+  const dump=(table,filter)=>'COPY '+table+' FROM STDIN;\n'+
+    admin('COPY (SELECT * FROM '+table+' WHERE '+filter+') TO STDOUT;')+'\n\\.\n'
+  const payment="pay_id='"+payId+"'"
+  const tenant="operator_id='"+operator+"'"
+  // Quiescent synthetic operator. Never export another tenant or the pilot database.
+  const snapshot=admin(`BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+    ${['access_grants','resource_policies','offers','sponsor_routes','sponsor_attempts','payment_history','payment_views','deliveries']
+      .map((table,i)=>`SELECT 'COPY ${table} FROM STDIN;';
+        COPY (SELECT * FROM ${table} WHERE ${i<4?tenant:payment}) TO STDOUT;
+        SELECT '\\.';`).join('\n')}
+    COMMIT;`)
+  const cut=Date.now()
+  assert.equal((await deliver()).status,200)
+  const lostWindowMs=Date.now()-cut
+  const start=Date.now()
+  admin('CREATE DATABASE '+name+' WITH ALLOW_CONNECTIONS false;')
+  let pool
+  try {
+    admin(`REVOKE CONNECT ON DATABASE ${name} FROM PUBLIC; ALTER DATABASE ${name} ALLOW_CONNECTIONS true;`)
+    const dir='packages/storage/migrations'
+    restore(readdirSync(dir).filter(f=>f.endsWith('.sql')).sort().map(f=>readFileSync(join(dir,f),'utf8')).join('\n')+
+      '\nBEGIN; ALTER TABLE sponsor_attempts DISABLE TRIGGER reserve_attempt;\n'+snapshot+
+      '\nALTER TABLE sponsor_attempts ENABLE TRIGGER reserve_attempt; COMMIT;')
+    assert.equal(restore('SELECT count(*) FROM deliveries'),'0')
+    assert.equal(restore("SELECT has_database_privilege('tollguard_app',current_database(),'CONNECT')"),'f')
+    pool=database('app',read('pg-app'),1,{TOLLGUARD_PG_DATABASE:name})
+    const replica='http://'+await listen(t,facilitator(repository(pool)))+new URL(base).pathname
+    const blocked=await deliver(replica)
+    assert.equal(blocked.status,503)
+    assert.equal(executions(),1)
+    const delta=dump('deliveries',payment)
+    restore('BEGIN;\n'+delta+'COMMIT;')
+    assert.equal(restore(`SELECT count(*) FROM deliveries d JOIN sponsor_attempts a USING(pay_id,tx_id)
+      JOIN payment_views v USING(pay_id,tx_id) WHERE d.outcome='served' AND d.tx_id='${data.txId}'`),'1')
+    restore('GRANT CONNECT ON DATABASE '+name+' TO tollguard_app')
+    const replay=await deliver(replica)
+    assert.equal(replay.status,409)
+    assert.equal((await replay.json()).error,'PAYMENT_REPLAY')
+    assert.equal(executions(),1)
+    t.diagnostic(JSON.stringify({lostWindowMs,recoveryMs:Date.now()-start,blocked:blocked.status,
+      replay:replay.status,executions:executions(),broadcasts:data.broadcasts}))
+  } finally {
+    await pool?.end()
+    admin('DROP DATABASE '+name)
+    t.diagnostic('isolated database removed')
+  }
 })

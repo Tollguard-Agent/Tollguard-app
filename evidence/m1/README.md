@@ -76,3 +76,7 @@ Las dos versiones comparten G1. Se ejercitan replays en ambos órdenes, fallos d
 [Pruebas generales](m08-tests.log), [integración con PostgreSQL](m08-postgres.log) y [regresión de Clarity](m08-simnet.log). Ejecutar `pnpm test`, `pnpm test:db` y `pnpm contracts`. La [guía](../../docs/strict-http.md) detalla la configuración y las limitaciones de la simulación.
 
 La matriz cubre Express y Hono, Managed y BYOS, reanudación tras rotación, rollback, pérdida de canonicidad y carrera de 32 solicitudes. Los casos BYOS comprueban en Simnet el saldo, la lectura de G1 y el rechazo del segundo consumo. Se prueban la denegación de un escritor desconocido y la revocación antes de firmar o transmitir. Las firmas son locales, la transmisión y la cadena pública están simuladas.
+
+## M10 · Entregable 9
+
+[Replay, caché en origen, nginx y Cloudflare, fallos y restauración](m10/README.md).

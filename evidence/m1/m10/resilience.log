@@ -1,0 +1,36 @@
+{"target":"resilience","utc":"2026-12-20T20:26:10.657Z","node":"v24.22.1","base":"2ee65ac665c8fb96c745e04d7532bb46e8c30d0d","sha256":{"apps/signer/test/sponsorship.test.mjs":"f70665355d04e003824aaeb94135fdc634428851e2f23a7ae6db7713095e60e2","apps/signer/test/m10-proxy.mjs":"70fe4a8359b23a951bd46b6119e7b280f20184094867ff54936ae9ea63714ae7","infra/nginx/nginx.conf":"f0afd35fd27f38aa42911ff02c70fd1b2add4082fbfe98e7c41b11dc3a2bdc73","infra/nginx/compose.yaml":"cbc9736d1bade225702346e392a719e9ddace59cefa3c3d432474ed5b2e6ea04","infra/cloudflare/m10.yml":"ccba9f387b127e95bab028121bcdc066c72b4c9963562bebb32456f88c7bd02c"}}
+✔ managed · response lost twice, durable attempt recovery, no duplicate signing or transmission (477.137ms)
+✔ byos · response lost twice, durable attempt recovery, no duplicate signing or transmission (380.216875ms)
+✔ M05 · Standard, depth 2, forks before/after delivery, 100 fresh requests on two replicas (609.942709ms)
+✔ M05 · BYOS depth 1, invalid evidence, outage, stale view, uncertain execution (537.053208ms)
+✔ M05 · SDK resumes a signed Standard purchase with no second broadcast (2476.827625ms)
+✔ M05 · lost reservation response, two new replicas and no automatic re-execution (445.153084ms)
+✔ M06 · Express managed race · x402 v2 HTTP (465.86225ms)
+ℹ 32 requests across Express and Hono · 1 success, 31 conflicts
+ℹ x402/core 2.34.0 · header bytes {"required":1924,"signature":2732,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M06 · Hono managed race · x402 v2 HTTP (506.602ms)
+ℹ 32 requests across Express and Hono · 1 success, 31 conflicts
+ℹ x402/core 2.34.0 · header bytes {"required":1924,"signature":2732,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M08 · Express managed race · x402 v2 HTTP (612.406375ms)
+ℹ 32 requests across Express and Hono · 1 success, 31 conflicts
+ℹ x402/core 2.34.0 · header bytes {"required":2452,"signature":4860,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M08 · Hono managed race · x402 v2 HTTP (667.498833ms)
+ℹ 32 requests across Express and Hono · 1 success, 31 conflicts
+ℹ x402/core 2.34.0 · header bytes {"required":2448,"signature":4860,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M09.1 · preflight releases a single-connection pool and checks revoked routes again (332.167583ms)
+✔ M09.1 · Strict RPC holds no connection, refuses changed policy and consumes quote proof (415.590292ms)
+✔ M09.1 · reconciliation quarantines recovered signatures and requires confirmation plus consumed nonce (393.629458ms)
+✔ M09.1 · missing signature stays pending until expiry and terminal refusal is durable (344.0205ms)
+✔ M09.1 · lost broadcast can be reconciled without resending (320.919208ms)
+✔ M09.1 · interrupted local reservation closes only after expiry and does not reuse an emitted signature (321.810333ms)
+✔ M10 recovery · isolated rollback, unavailable storage and replay after reconciliation (1229.398167ms)
+ℹ {"lostWindowMs":10,"recoveryMs":758,"blocked":503,"replay":409,"executions":1,"broadcasts":1}
+ℹ isolated database removed
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10723.538167

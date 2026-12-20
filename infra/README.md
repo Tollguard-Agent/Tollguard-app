@@ -1,6 +1,6 @@
 # Infraestructura propuesta para M1
 
-Sin recursos aprovisionados. Separar el sitio público del tráfico de pruebas de la API.
+El [ensayo M10](../evidence/m1/m10/README.md) usó un túnel temporal de Cloudflare ya retirado. Separar el sitio público del tráfico de pruebas de la API.
 
 | Componente | Alcance | Comprobación |
 |---|---|---|
