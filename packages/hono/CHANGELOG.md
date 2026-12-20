@@ -1,5 +1,13 @@
 # @tollguard-stacks/hono
 
+## 0.1.1
+
+### Patch Changes
+
+- Export `Backend` and `PaymentRoute` directly from the Hono adapter. Document the settlement wait and server-side transport.
+- Updated dependencies
+  - @tollguard-stacks/sdk@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes

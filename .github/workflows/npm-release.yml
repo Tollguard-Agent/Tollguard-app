@@ -95,7 +95,7 @@ jobs:
   release:
     needs: [prepare, publish]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:
@@ -113,13 +113,18 @@ jobs:
           path: .cache/release/${{ inputs.version }}
       - name: Verify registry integrity and clean installation
         run: |
-          for attempt in {1..10}; do
+          for attempt in {1..60}; do
             if node scripts/npm-release.mjs verify "$VERSION"; then break; fi
-            if [[ "$attempt" == 10 ]]; then exit 1; fi
+            if [[ "$attempt" == 60 ]]; then exit 1; fi
             sleep 10
           done
           cd "$(mktemp -d)"
-          npm install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/ "@tollguard-stacks/"{protocol,sdk,express,hono}"@$VERSION"
+          echo '{"private":true,"name":"release-verification","version":"1.0.0"}' > package.json
+          for attempt in {1..12}; do
+            if npm install --prefer-online --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/ "@tollguard-stacks/"{protocol,sdk,express,hono}"@$VERSION"; then break; fi
+            if [[ "$attempt" == 12 ]]; then exit 1; fi
+            sleep 10
+          done
           node --input-type=module -e "for(const pkg of ['protocol','sdk','express','hono']) await import('@tollguard-stacks/'+pkg)"
       - name: Create a single GitHub release at the validated commit
         env:

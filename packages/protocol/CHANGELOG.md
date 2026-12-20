@@ -1,5 +1,11 @@
 # @tollguard-stacks/protocol
 
+## 0.1.1
+
+### Patch Changes
+
+- Show how to derive request and resource hashes from the public report URL and route version. Check the example against the SDK during packaging.
+
 ## 0.1.0
 
 ### Minor Changes

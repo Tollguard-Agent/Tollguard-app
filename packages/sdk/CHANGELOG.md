@@ -1,5 +1,13 @@
 # @tollguard-stacks/sdk
 
+## 0.1.1
+
+### Patch Changes
+
+- Expose the protocol quote as `PaymentTerms` from `/buyer` and show how to enforce a wallet budget using integer satoshis.
+- Updated dependencies
+  - @tollguard-stacks/protocol@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes

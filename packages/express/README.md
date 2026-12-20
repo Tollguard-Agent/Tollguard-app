@@ -41,6 +41,23 @@ export function reports(backend, dailyReport) {
 
 The callback receives the Express request. Return a web `Response` with status 200 and let the adapter write to the socket. If you mount a router under a prefix, include that prefix in the configured public path because verification uses `req.originalUrl`.
 
+### Configure the route in TypeScript
+
+Import the types directly from the adapter. The factory below accepts the three server settings and keeps the mode and price typed when you pass the result to `protect`.
+
+```ts
+import type { Backend, PaymentRoute } from '@tollguard-stacks/express'
+
+export function dailyRoute(backend: Backend): PaymentRoute {
+  return {
+    ...backend, path: '/daily', resource: 'daily', version: 1,
+    mode: 'standard', amountSats: 125n, waitMs: 1500,
+  }
+}
+```
+
+`waitMs` is the initial wait for settlement in milliseconds (0–8000). A shorter wait can return `202` sooner. It does not reduce the confirmation threshold. The optional `backend.transport` receives the private merchant credential. Use it only for a trusted server-side connection to the configured facilitator.
+
 ## Test the price without a wallet
 
 Save this as `check.mjs` next to `reports.mjs` and run `node check.mjs`. The synthetic backend values exercise local price discovery. This request never contacts a facilitator or transfers funds.

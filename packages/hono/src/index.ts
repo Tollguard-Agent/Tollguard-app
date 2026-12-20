@@ -1,6 +1,8 @@
 import type { Context,MiddlewareHandler } from 'hono'
 import { paymentHeaders,paymentEndpoint,type Backend,type PaymentRoute } from '@tollguard-stacks/sdk'
 
+export type { Backend, PaymentRoute } from '@tollguard-stacks/sdk'
+
 // Apply after the handler to preserve other Vary dimensions.
 export const paymentCache: MiddlewareHandler = async (c, next) => {
   await next()

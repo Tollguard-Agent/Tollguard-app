@@ -9,6 +9,8 @@ import {
 import { ConcurrentUpdate, journal, type PurchaseStore, type Purchase, type Snapshot } from './purchases.js'
 export { openPurchaseStore, type PurchaseStore } from './purchases.js'
 
+export type { Quote as PaymentTerms } from '@tollguard-stacks/protocol'
+
 export type BuyerWallet = {
   capability: 'sponsored-origin-only'
   publicKey: string

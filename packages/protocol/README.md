@@ -52,6 +52,21 @@ console.log(digest)
 
 Changing the price by one satoshi changes the commitment. A matching digest proves that the encoded terms agree. You still need to establish who authorized them and whether the payment settled.
 
+## Match the buyer and merchant commitments
+
+For a bodyless GET, the request digest covers the method, one LF byte and the exact public URL. The resource digest covers the configured name and decimal version. A reverse proxy's internal URL would produce a different commitment.
+
+```js
+import { hash } from 'node:crypto'
+
+const url = 'https://reports.example/daily'
+const requestHash = hash('sha256', 'GET\n' + url)
+const resourceHash = hash('sha256', 'daily:1')
+console.log({ requestHash, resourceHash })
+```
+
+Replace the corresponding synthetic fields in the vector to compute a report-specific digest. The buyer SDK's `requestHash(url)` uses this same encoding. Keep `amount: '125'` in protocol terms even though merchant routes use `amountSats: 125n`. A change in price, resource version or URL requires a fresh quote.
+
 ## Choose the right primitive
 
 | Task | Exports | Integration responsibility |

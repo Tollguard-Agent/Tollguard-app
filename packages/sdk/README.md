@@ -106,6 +106,20 @@ Pass a durable job ID as `operationId`. Generate it once per intended purchase a
 
 Implement `BuyerWallet.signOrigin(unsigned, terms)` to approve the terms and return signed transaction bytes without broadcasting. For a Stacks.js integration, `stacksWallet({ publicKey, nextNonce, authorize })` supplies a transaction signer and the quoted terms to your `authorize` callback. Call `signer.signOrigin` inside the wallet after approval. Keep the spending key there. The SDK checks the signed transaction before submission.
 
+### Match the merchant's route
+
+For the Express and Hono report examples, configure `/daily`, resource `daily`, version `1` and Standard mode on both sides. The merchant sets `amountSats: 125n`. The buyer's `maxSats: 125n` is a ceiling. Keep it independent of the price returned by the server.
+
+For wallet policy checks, `PaymentTerms` from `@tollguard-stacks/sdk/buyer` is the full protocol quote. Its `amount` is a decimal string. Compare it as an integer before signing. The following guard supplements the SDK's checks and your wallet's approval policy.
+
+```ts
+import type { PaymentTerms } from '@tollguard-stacks/sdk/buyer'
+
+export function checkReportBudget(terms: Readonly<PaymentTerms>) {
+  if (BigInt(terms.amount) > 125n) throw new Error('REPORT_BUDGET_EXCEEDED')
+}
+```
+
 ## Recover a purchase
 
 After a restart, call `reportClient` with the same wallet, file, key and agent ID and `create: false`. Choose the operation based on what you need. Close the store after all calls finish.

@@ -88,8 +88,30 @@ try{
   }
 }finally{server.close()}
 `
+  // Run the actual published snippets in a clean consumer with no workspace imports.
+  const typed = ['consumer.ts']
+  for (const name of names) {
+    const guide = read(join(temp, 'node_modules', '@tollguard-stacks', name, 'README.md'))
+    const blocks = [...guide.matchAll(/```(js|ts)\n([\s\S]*?)```/g)]
+    assert.ok(blocks.length >= 2, 'Missing integration examples in ' + name)
+    const dir = join(temp, name)
+    mkdirSync(dir)
+    for (const [i, [, language, code]] of blocks.entries()) {
+      const adapter = name === 'express' || name === 'hono'
+      const file = join(dir, adapter && i === 0 ? 'reports.mjs' : 'example-' + i + '.' + (language === 'ts' ? 'ts' : 'mjs'))
+      const compare = name === 'protocol' && i === 1 ? `
+import { requestHash as buyerHash } from '@tollguard-stacks/sdk/buyer'
+import assert from 'node:assert/strict'
+assert.equal(requestHash, buyerHash(url))
+assert.equal(resourceHash, hash('sha256', 'daily:1'))
+` : ''
+      writeFileSync(file, code + compare)
+      if (language === 'ts') typed.push(file)
+      else run('node', [file], temp)
+    }
+  }
   writeFileSync(join(temp,'consumer.ts'),sample)
-  run('node',['node_modules/typescript/bin/tsc','--noEmit','--strict','--target','ES2023','--module','NodeNext','consumer.ts'],temp)
+  run('node',['node_modules/typescript/bin/tsc','--noEmit','--strict','--target','ES2023','--module','NodeNext',...typed],temp)
   run('node',['consumer.ts'],temp)
   manifest.smoke={consumer:'clean npm install --ignore-scripts',typescript:'strict NodeNext',express:402,hono:402}
 }finally{rmSync(temp,{recursive:true,force:true})}
