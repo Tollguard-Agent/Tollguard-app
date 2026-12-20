@@ -1,6 +1,6 @@
 import { hash, randomBytes } from 'node:crypto'
 import type postgres from 'postgres'
-import { commitment, verifyGet, type Headers, type Quote } from '@tollguard/protocol'
+import { commitment, verifyGet, type Headers, type Quote } from '@tollguard-stacks/protocol'
 import { StoreError } from './index.js'
 
 export async function projection(tx:postgres.TransactionSql,id:string) {

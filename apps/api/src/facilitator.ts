@@ -1,9 +1,9 @@
 import { hash } from 'node:crypto'
-import { deliveryHash } from '@tollguard/protocol'
+import { deliveryHash } from '@tollguard-stacks/protocol'
 import { SponsorError } from '@tollguard/sponsorship'
 import { createServer, type IncomingMessage } from 'node:http'
 import { repository, StoreError, type Purchase } from '@tollguard/storage'
-import { paymentHeaders } from '@tollguard/sdk'
+import { paymentHeaders } from '@tollguard-stacks/sdk'
 
 async function json(req: IncomingMessage) {
   if (req.headers['content-type'] !== 'application/json') throw new StoreError('INVALID_REQUEST')

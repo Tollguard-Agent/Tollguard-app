@@ -1,6 +1,6 @@
 # Publicación coordinada de Tollguard
 
-Los cuatro paquetes comparten una versión estable, una etiqueta `vX.Y.Z` y una GitHub Release. El orden es `@tollguard/protocol`, `@tollguard/sdk`, `@tollguard/express` y `@tollguard/hono`. Las aplicaciones y bibliotecas privadas quedan fuera. La candidata inicial ya tiene versión y changelogs `0.1.0`.
+Los cuatro paquetes comparten una versión estable, una etiqueta `vX.Y.Z` y una GitHub Release. El orden es `@tollguard-stacks/protocol`, `@tollguard-stacks/sdk`, `@tollguard-stacks/express` y `@tollguard-stacks/hono`. Las aplicaciones y bibliotecas privadas quedan fuera. La candidata inicial ya tiene versión y changelogs `0.1.0`.
 
 ## Ensayo sin publicar
 
@@ -16,9 +16,23 @@ El ensayo ejecuta `release:check`, comprueba el inventario, instala los tarballs
 
 En GitHub, una vez integrado en `main` y con M1 verde para el mismo commit, ejecutar **Coordinated npm release** con la versión sin prefijo y `confirmation` en `preview`. Revisar el artefacto en Actions. El ensayo carece de permiso OIDC y no crea una etiqueta. El flujo [M1 candidate](../.github/workflows/m1-candidate.yml) sigue disponible para reunir también la demo, el dashboard y las evidencias de M1.
 
+## Primera publicación autenticada
+
+El alcance público aprobado por el equipo es `@tollguard-stacks`. El [entregable 8](M1.md) conserva la referencia contractual original. Los módulos privados del workspace mantienen sus nombres internos.
+
+Después de descargar el artefacto de ensayo del mismo SHA en `.cache/release/0.1.0/`, ejecutar localmente con la cuenta de la organización y Node 24.
+
+```sh
+pnpm release:first-check
+```
+
+El control exige una sesión de propietario con segundo factor para escrituras, comprueba los cuatro nombres en el registro y verifica el manifiesto, las huellas y los metadatos. Ejecuta exclusivamente ensayos de publicación. Un 404 no reserva el nombre ni garantiza que npm vaya a aceptar la escritura. No cargar credenciales en GitHub ni guardar códigos de un solo uso.
+
+Para la primera publicación, esperar aprobación explícita. Usar cada tarball revisado en el orden indicado al inicio, con acceso público, etiqueta `latest`, scripts deshabilitados y el segundo factor interactivo. Comprobar la integridad en el registro después de cada envío. Si falla un paso, detenerse y conciliar las versiones existentes antes de continuar. Tras las cuatro confirmaciones, ejecutar `node scripts/npm-release.mjs verify 0.1.0`. Mantener desactivada la publicación automática hasta configurar los cuatro vínculos de confianza. Para crear la release coordinada con paquetes ya publicados, el flujo exige la misma integridad y omite los envíos idénticos.
+
 ## Configuración de los responsables
 
-1. Confirmar el control de `@tollguard` y el nombre canónico del repositorio. Si cambia, actualizar los cuatro `repository.url`, los enlaces, la comprobación de repositorio en el script y los cuatro publicadores de npm. Usar un repositorio público para la procedencia pública.
+1. Confirmar el control de `@tollguard-stacks` y el nombre canónico del repositorio. Si cambia, actualizar los cuatro `repository.url`, los enlaces, la comprobación de repositorio en el script y los cuatro publicadores de npm. Usar un repositorio público para la procedencia pública.
 2. Mantener [Package versions](../.github/workflows/versions.yml) en modo de solo lectura. Un mantenedor abre el PR de versiones y otro revisa el cambio. Confirmar M1 en el commit final de `main`.
 3. Crear el entorno `npm-production` con revisores obligatorios, sin autoaprobación y limitado a `main`. Mantener la variable de **repositorio** `NPM_RELEASE_ENABLED` ausente o en `false` durante la preparación. El entorno por sí solo no activa el envío.
 4. En cada paquete, configurar **Trusted Publisher → GitHub Actions** con los valores siguientes. Autorizar publicación directa. El workflow no usa `npm dist-tag` ni tokens npm persistentes. Ver [guía oficial de npm](https://docs.npmjs.com/trusted-publishers/).

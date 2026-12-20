@@ -1,4 +1,4 @@
-# @tollguard/protocol
+# @tollguard-stacks/protocol
 
 ## 0.1.0
 

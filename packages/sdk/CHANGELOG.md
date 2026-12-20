@@ -1,4 +1,4 @@
-# @tollguard/sdk
+# @tollguard-stacks/sdk
 
 ## 0.1.0
 
@@ -9,4 +9,4 @@
 ### Patch Changes
 
 - Updated dependencies
-  - @tollguard/protocol@0.1.0
+  - @tollguard-stacks/protocol@0.1.0

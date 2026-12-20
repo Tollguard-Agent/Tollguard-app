@@ -263,7 +263,7 @@ Para compras en curso conservar, cuando sea posible, el origen HTTPS del comerci
 
 El SDK es responsable de la clave temporal por compra, el seguimiento de la entrega y la selección del transporte. Los conectores x402 son opcionales. Ver [diseño de integración](05-integration.md).
 
-- Publicar `@tollguard/sdk`, `@tollguard/express` y `@tollguard/hono` con versiones compatibles documentadas. Los adaptadores dependen del motor común. No exigir una cuenta administrada para instalar o usar los paquetes.
+- Publicar `@tollguard-stacks/sdk`, `@tollguard-stacks/express` y `@tollguard-stacks/hono` con versiones compatibles documentadas. Los adaptadores dependen del motor común. No exigir una cuenta administrada para instalar o usar los paquetes.
 - Construir tarballs desde el SHA candidato que se etiquetará y probarlos fuera del monorepo. Verificar imports, tipos, dependencias de ejecución, frameworks compatibles y ausencia de secretos o referencias locales. Repetir la instalación desde npm.
 - Mantener manifiestos de contratos y decodificadores históricos aunque cambien las versiones npm. Una versión nueva del SDK debe poder consultar un pago anterior.
 - Antes de liberar, acordar licencia y política de contribuciones, revisar avisos de terceros e incorporar guía de despliegue independiente, respaldo, restauración y reporte privado de incidentes. El [inventario actual](../OSS.md) describe el prototipo y se regenerará con la versión final.

@@ -13,6 +13,6 @@
   "dependencies": {
     "@tollguard/sponsorship": "workspace:*",
     "@tollguard/storage": "workspace:*",
-    "@tollguard/protocol": "workspace:*"
+    "@tollguard-stacks/protocol": "workspace:*"
   }
 }

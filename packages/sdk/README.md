@@ -1,4 +1,4 @@
-# @tollguard/sdk
+# @tollguard-stacks/sdk
 
 **Let a Node.js agent pay for an HTTP resource with sBTC on Stacks testnet.** Your wallet signs the payment, a sponsor pays the STX network fee, and the SDK retrieves the resource once the merchant confirms settlement. Buyers need no Tollguard account or API key.
 
@@ -9,7 +9,7 @@
 ## Install
 
 ```sh
-npm install @tollguard/sdk
+npm install @tollguard-stacks/sdk
 ```
 
 The `/buyer` and `/x402` imports come with the SDK. The buyer uses Node's built-in SQLite and requires persistent local storage.
@@ -19,7 +19,7 @@ The `/buyer` and `/x402` imports come with the SDK. The buyer uses Node's built-
 Run this example as `check.mjs` with `node check.mjs`. It checks sample balances locally without a wallet, network request or transaction.
 
 ```js
-import { preflight } from '@tollguard/sdk'
+import { preflight } from '@tollguard-stacks/sdk'
 
 preflight({
   amount: 125n,             // sBTC in satoshis
@@ -47,7 +47,7 @@ import {
   createTollguardClient,
   openPurchaseStore,
   type BuyerWallet,
-} from '@tollguard/sdk/buyer'
+} from '@tollguard-stacks/sdk/buyer'
 
 type ReportConfig = {
   origin: string
@@ -135,7 +135,7 @@ Each purchase gets a temporary Ed25519 key. The store encrypts records with AES-
 
 ## Integrate with existing APIs
 
-**Already using x402?** Import `routeX402` from `@tollguard/sdk/x402` and call `routeX402(buyerConfig, { urls, fetch })`. List the exact HTTPS URLs your existing client handles in `urls` and pass its request function as `fetch`. Keep those URLs separate from Tollguard routes. Route requests before automatic payment interceptors and never forward purchase proofs between clients.
+**Already using x402?** Import `routeX402` from `@tollguard-stacks/sdk/x402` and call `routeX402(buyerConfig, { urls, fetch })`. List the exact HTTPS URLs your existing client handles in `urls` and pass its request function as `fetch`. Keep those URLs separate from Tollguard routes. Route requests before automatic payment interceptors and never forward purchase proofs between clients.
 
 **Selling access?** Protect merchant routes with [Express](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/express) or [Hono](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/hono). The SDK's `LocalLedger` is for simulations only.
 

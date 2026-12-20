@@ -1,7 +1,7 @@
 {
   "changelog": "@changesets/cli/changelog",
   "commit": false,
-  "fixed": [["@tollguard/protocol", "@tollguard/sdk", "@tollguard/express", "@tollguard/hono"]],
+  "fixed": [["@tollguard-stacks/protocol", "@tollguard-stacks/sdk", "@tollguard-stacks/express", "@tollguard-stacks/hono"]],
   "linked": [],
   "access": "public",
   "baseBranch": "main",

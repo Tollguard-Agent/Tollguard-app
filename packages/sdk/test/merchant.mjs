@@ -5,8 +5,8 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { privateKeyToPublic, randomPrivateKey } from '@stacks/transactions'
-import { deliveryHash, paymentOption, signGet, verifyGet, verifyPaymentBytes } from '@tollguard/protocol'
-import { createTollguardClient, openPurchaseStore, requestHash, stacksWallet } from '@tollguard/sdk/buyer'
+import { deliveryHash, paymentOption, signGet, verifyGet, verifyPaymentBytes } from '@tollguard-stacks/protocol'
+import { createTollguardClient, openPurchaseStore, requestHash, stacksWallet } from '@tollguard-stacks/sdk/buyer'
 
 export async function checkBuyerStatus({operatorId,merchantId,issue,read,replay}) {
   const origin = 'https://reports.example'

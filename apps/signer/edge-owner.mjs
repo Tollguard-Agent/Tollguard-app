@@ -6,7 +6,7 @@ import {signerServer,openAuthority} from './dist/index.js'
 import {config,home,get,base} from './standard.mjs'
 import {read} from './m09.mjs'
 import {validate,policy} from '../worker/cloudflare/pilot.mjs'
-import {commitment} from '@tollguard/protocol'
+import {commitment} from '@tollguard-stacks/protocol'
 import {ceiling} from '../worker/edge-jobs.mjs'
 
 process.umask(0o077)

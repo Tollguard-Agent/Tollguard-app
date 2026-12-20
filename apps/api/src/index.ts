@@ -1,7 +1,7 @@
 import { strictIssuer,testnetNode,type Deployment } from '@tollguard/sponsorship'
 import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
-import { LocalLedger, paymentHeaders } from '@tollguard/sdk'
+import { LocalLedger, paymentHeaders } from '@tollguard-stacks/sdk'
 
 import { readFileSync } from 'node:fs'
 import { serviceDatabase, sponsorshipKey, portNumber, repository } from '@tollguard/storage'

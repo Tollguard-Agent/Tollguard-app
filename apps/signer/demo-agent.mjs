@@ -3,7 +3,7 @@ import {randomBytes,createPrivateKey,hash,generateKeyPairSync} from 'node:crypto
 import {resolve} from 'node:path'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {privateKeyToPublic} from '@stacks/transactions'
-import {signGet} from '@tollguard/protocol'
+import {signGet} from '@tollguard-stacks/protocol'
 import {testnetNode} from '@tollguard/sponsorship'
 import {createTollguardClient,openPurchaseStore,stacksWallet} from '../../packages/sdk/dist/buyer.js'
 import {journal} from '../../packages/sdk/dist/purchases.js'

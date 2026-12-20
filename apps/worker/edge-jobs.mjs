@@ -1,5 +1,5 @@
 import {worker} from './dist/index.js'
-import {commitment} from '@tollguard/protocol'
+import {commitment} from '@tollguard-stacks/protocol'
 import {validate} from './cloudflare/pilot.mjs'
 
 // Both one-off launch authorizations were consumed. Default M09 daily cap.

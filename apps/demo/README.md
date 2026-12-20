@@ -1,6 +1,6 @@
 # Agent Pass
 
-El Worker de demo.tollguard.dev publica el precio en GET /agent-pass. El recurso de 125 sats es un pase de prueba con identificador único. El cliente usa @tollguard/sdk/buyer por HTTPS y solo el servidor tiene la credencial comercial. El binding API lleva las solicitudes al Worker de api.tollguard.dev. La URL pública y el recurso están ligados al compromiso de pago.
+El Worker de demo.tollguard.dev publica el precio en GET /agent-pass. El recurso de 125 sats es un pase de prueba con identificador único. El cliente usa @tollguard-stacks/sdk/buyer por HTTPS y solo el servidor tiene la credencial comercial. El binding API lleva las solicitudes al Worker de api.tollguard.dev. La URL pública y el recurso están ligados al compromiso de pago.
 
 La página y el desafío HTTP 402 permanecen accesibles. La emisión de ofertas y los pagos requieren una ventana autorizada del piloto M09. La política del patrocinador está limitada a la wallet de prueba. El agente y el operador usan procesos separados en el mismo equipo.
 

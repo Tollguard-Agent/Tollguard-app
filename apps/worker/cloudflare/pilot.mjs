@@ -1,5 +1,5 @@
 import {hash,randomBytes} from 'node:crypto'
-import {unsignedPayment} from '@tollguard/protocol'
+import {unsignedPayment} from '@tollguard-stacks/protocol'
 export const resource='m09-standard',origin='https://merchant.example',url=origin+'/'+resource
 export const demo={origin:'https://demo.tollguard.dev',resource:'agent-pass',url:'https://demo.tollguard.dev/agent-pass'}
 export const local={origin,resource,url}

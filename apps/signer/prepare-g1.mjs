@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {stripVTControlCharacters} from 'node:util'
 import {validateStacksAddress,getAddressFromPrivateKey,makeUnsignedContractDeploy,privateKeyToPublic} from '@stacks/transactions'
-import {testnet} from '@tollguard/protocol'
+import {testnet} from '@tollguard-stacks/protocol'
 import {testnetNode} from '@tollguard/sponsorship'
 import {check,inspect,read,root} from './m09.mjs'
 

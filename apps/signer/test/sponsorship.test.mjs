@@ -7,7 +7,7 @@ import { mkdtempSync,readFileSync,writeFileSync,rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Cl,deserializeTransaction,getAddressFromPrivateKey,privateKeyToPublic,randomPrivateKey } from '@stacks/transactions'
-import { commitment,paymentOption,deliveryHash } from '@tollguard/protocol'
+import { commitment,paymentOption,deliveryHash } from '@tollguard-stacks/protocol'
 import { consumption } from '../strict-pilot.mjs'
 import { executeStrict,guard } from './strict-simnet.mjs'
 import { strictIssuer,strictHeight,testnetNode,remoteAuthority } from '@tollguard/sponsorship'
@@ -323,7 +323,7 @@ test('BYOS · the holder budget is stricter than the facilitator allowance',asyn
 })
 
 import { createPrivateKey } from 'node:crypto'
-import { testnet,signGet } from '@tollguard/protocol'
+import { testnet,signGet } from '@tollguard-stacks/protocol'
 import { deliverStandard } from '../../../packages/sdk/dist/index.js'
 import { journal } from '../../../packages/sdk/dist/purchases.js'
 import { observations } from '../../../packages/storage/dist/index.js'

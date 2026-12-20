@@ -1,5 +1,5 @@
 {
-  "name": "@tollguard/protocol",
+  "name": "@tollguard-stacks/protocol",
   "version": "0.1.0",
   "description": "TypeScript primitives for sBTC payments on Stacks testnet. Encode Clarity quotes, verify sponsored transactions and sign HTTP requests.",
   "keywords": [

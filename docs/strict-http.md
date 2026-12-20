@@ -23,7 +23,7 @@ const writer = {
 
 ## Integración
 
-Usar protect y paymentStatus desde `@tollguard/express` o `@tollguard/hono` con el backend de [M06](standard-http.md).
+Usar protect y paymentStatus desde `@tollguard-stacks/express` o `@tollguard-stacks/hono` con el backend de [M06](standard-http.md).
 
 ```ts
 app.get('/daily', protect({

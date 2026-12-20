@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { hash, randomBytes } from 'node:crypto'
 import type postgres from 'postgres'
 import { database } from './config.js'
-import { commitment, paymentOption, verifyGet, type Headers, type Quote } from '@tollguard/protocol'
+import { commitment, paymentOption, verifyGet, type Headers, type Quote } from '@tollguard-stacks/protocol'
 
 export type Scope = { credential: string, operatorId: string, merchantId: string }
 export type Purchase = {

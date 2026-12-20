@@ -1,5 +1,5 @@
 import {isDeepStrictEqual} from 'node:util'
-import {commitment,deliveryHash,verifyGet,paymentOption} from '@tollguard/protocol'
+import {commitment,deliveryHash,verifyGet,paymentOption} from '@tollguard-stacks/protocol'
 import {inspectOrigin,vault} from '@tollguard/sponsorship'
 import {terms as makeTerms,local,demo,policy} from '../worker/cloudflare/pilot.mjs'
 

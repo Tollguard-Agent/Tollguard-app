@@ -119,8 +119,8 @@ jobs:
             sleep 10
           done
           cd "$(mktemp -d)"
-          npm install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/ "@tollguard/"{protocol,sdk,express,hono}"@$VERSION"
-          node --input-type=module -e "for(const pkg of ['protocol','sdk','express','hono']) await import('@tollguard/'+pkg)"
+          npm install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/ "@tollguard-stacks/"{protocol,sdk,express,hono}"@$VERSION"
+          node --input-type=module -e "for(const pkg of ['protocol','sdk','express','hono']) await import('@tollguard-stacks/'+pkg)"
       - name: Create a single GitHub release at the validated commit
         env:
           GH_TOKEN: ${{ github.token }}

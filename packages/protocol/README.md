@@ -1,4 +1,4 @@
-# @tollguard/protocol
+# @tollguard-stacks/protocol
 
 **Build and verify sBTC payment requests on Stacks testnet.** Use these primitives when implementing a wallet, facilitator or independent verifier. The same payment terms produce the same commitment in Node.js and Clarity.
 
@@ -9,7 +9,7 @@
 ## Install
 
 ```sh
-npm install @tollguard/protocol
+npm install @tollguard-stacks/protocol
 ```
 
 For an agent that buys resources and recovers pending purchases, start with the [buyer SDK](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/sdk). For merchant routes, see [Express](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/express) or [Hono](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/hono).
@@ -20,7 +20,7 @@ Save this [test vector](https://github.com/Tollguard-Agent/Tollguard-app/blob/ma
 
 ```js
 import assert from 'node:assert/strict'
-import { commitment, testnet } from '@tollguard/protocol'
+import { commitment, testnet } from '@tollguard-stacks/protocol'
 
 const address = 'ST000000000000000000002AMW42H'
 const quote = {

@@ -1,4 +1,4 @@
-# @tollguard/express
+# @tollguard-stacks/express
 
 ## 0.1.0
 
@@ -9,4 +9,4 @@
 ### Patch Changes
 
 - Updated dependencies
-  - @tollguard/sdk@0.1.0
+  - @tollguard-stacks/sdk@0.1.0

@@ -1,4 +1,4 @@
-# @tollguard/express
+# @tollguard-stacks/express
 
 **Charge sBTC for a Express 5 route on Stacks testnet.** Return HTTP 402 with the price, let the buyer authorize payment and run your resource handler only after the facilitator grants delivery.
 
@@ -9,7 +9,7 @@
 ## Install
 
 ```sh
-npm install express@^5.1.0 @tollguard/express
+npm install express@^5.1.0 @tollguard-stacks/express
 ```
 
 ## Sell a daily report for 125 sats
@@ -18,7 +18,7 @@ Save this application factory as `reports.mjs`. The merchant sets the price in s
 
 ```js
 import express from 'express'
-import { protect, paymentStatus } from '@tollguard/express'
+import { protect, paymentStatus } from '@tollguard-stacks/express'
 
 export function reports(backend, dailyReport) {
   const app = express()

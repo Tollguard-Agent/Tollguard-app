@@ -1,4 +1,4 @@
-import { commitment } from '@tollguard/protocol'
+import { commitment } from '@tollguard-stacks/protocol'
 import { queue } from '@tollguard/storage'
 import { strictHeight,inspectSigned,inspectOrigin,vault,type Authority,type Chain,type Order } from '@tollguard/sponsorship'
 

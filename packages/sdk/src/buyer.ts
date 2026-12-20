@@ -5,7 +5,7 @@ import { deserializeTransaction, getAddressFromPublicKey, TransactionSigner } fr
 import {
   checkOffer, deliveryHash, paymentOption, signGet, unsignedPayment, verifyPaymentBytes,
   type Operation, type Quote,
-} from '@tollguard/protocol'
+} from '@tollguard-stacks/protocol'
 import { ConcurrentUpdate, journal, type PurchaseStore, type Purchase, type Snapshot } from './purchases.js'
 export { openPurchaseStore, type PurchaseStore } from './purchases.js'
 

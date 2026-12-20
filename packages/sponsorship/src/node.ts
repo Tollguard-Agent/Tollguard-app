@@ -1,5 +1,5 @@
 import { Cl, deserializeTransaction, serializePayloadBytes } from '@stacks/transactions'
-import { testnet } from '@tollguard/protocol'
+import { testnet } from '@tollguard-stacks/protocol'
 import { consumptionKey } from './strict.js'
 import type { Chain } from './index.js'
 
