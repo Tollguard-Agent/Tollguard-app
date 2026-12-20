@@ -53,7 +53,7 @@ export async function consumption(q,height,call=readGuard) {
 }
 
 // Diagnostic only. The admission trigger remains authoritative under concurrent requests.
-export function remainingBudget(plan) {
+export function remainingBudget(plan,merchantLimit=Number(cap)) {
   const {operatorId:o,merchantId:m,addresses:{[mode]:s},delegations:{[mode]:d}}=plan
   if (![o,m,d].every(x=>/^[a-f0-9]{64}$/.test(x)) || !/^ST[A-Z0-9]+$/.test(s))
     throw Error('INVALID_BUDGET_SCOPE')
@@ -63,13 +63,14 @@ export function remainingBudget(plan) {
     coalesce(sum(fee) FILTER (WHERE operator_id='${o}' AND delegation_id='${d}'),0)
     FROM sponsor_attempts WHERE state<>'denied'
     AND (state<>'spent' OR reserved_day=(now() AT TIME ZONE 'UTC')::date)`)
-  return budgetSnapshot(row.split('|'),Number(cap))
+  return budgetSnapshot(row.split('|'),Number(cap),merchantLimit)
 }
 
-export function budgetSnapshot(used,limit) {
+export function budgetSnapshot(used,limit,merchantLimit=limit) {
   if (used.length!==3 || !used.every(x=>/^\d+$/.test(x) && Number.isSafeInteger(Number(x))) ||
-    !Number.isSafeInteger(limit) || limit<=0) throw Error('INVALID_BUDGET')
+    !Number.isSafeInteger(limit) || limit<=0 || !Number.isSafeInteger(merchantLimit) || merchantLimit<=0) throw Error('INVALID_BUDGET')
   const [wallet,merchant,delegation]=used.map(Number)
   return {dailyMicroSTX:limit,usedMicroSTX:{wallet,merchant,delegation},
-    remainingMicroSTX:Math.max(0,limit-Math.max(wallet,merchant,delegation))}
+    merchantLimitMicroSTX:merchantLimit,
+    remainingMicroSTX:Math.max(0,Math.min(limit-wallet,merchantLimit-merchant,limit-delegation))}
 }

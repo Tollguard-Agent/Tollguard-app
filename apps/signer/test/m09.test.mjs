@@ -237,3 +237,11 @@ test('Strict rehearsal · refuses a broadcasting environment before reading keys
   assert.equal(child.status,1)
   assert.match(child.stderr,/INVALID_REHEARSAL/)
 })
+
+test('Strict · a temporary merchant ceiling preserves the other daily limits',()=>{
+  assert.equal(budgetSnapshot(['6562','9705','6562'],10000,50000).remainingMicroSTX,3438)
+  assert.equal(budgetSnapshot(['0','0','0'],10000,50000).remainingMicroSTX,10000)
+  assert.equal(budgetSnapshot(['0','49999','0'],10000,50000).remainingMicroSTX,1)
+  assert.equal(budgetSnapshot(['0','0','9999'],10000,50000).remainingMicroSTX,1)
+  assert.throws(()=>budgetSnapshot(['0','0','0'],10000,NaN))
+})
