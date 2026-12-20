@@ -4,7 +4,7 @@
 
 **Stacks testnet** · **Node.js 24+** · **ES modules** · **TypeScript declarations included**
 
-[Website](https://tollguard.dev) · [Source](https://github.com/zzzbedream/Tollguard-app/tree/main/packages/sdk) · [Changelog](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/sdk/CHANGELOG.md) · [Security](https://github.com/zzzbedream/Tollguard-app/blob/main/SECURITY.md)
+[Website](https://tollguard.dev) · [Source](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/sdk) · [Changelog](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/packages/sdk/CHANGELOG.md) · [Security](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/SECURITY.md)
 
 ## Install
 
@@ -130,13 +130,13 @@ Each purchase gets a temporary Ed25519 key. The store encrypts records with AES-
 ## Choose a payment policy
 
 - **Sponsorship.** Use `sponsors: { byos: address }` to allow only the merchant's own sponsor. Include both `managed` and `byos` to accept either configured address.
-- **Standard.** The merchant coordinates replay protection and one-time delivery. See the [Standard HTTP flow](https://github.com/zzzbedream/Tollguard-app/blob/main/docs/standard-http.md).
-- **Strict.** Add on-chain replay protection with `mode: 'strict'`. Pin `settlement` fields `contract`, `version`, `guard`, `generation` and `issuerKeyId`. Supply `currentHeight()` from a trusted chain reader. The SDK requires at least four blocks of validity before and after signing. See the [Strict HTTP flow](https://github.com/zzzbedream/Tollguard-app/blob/main/docs/strict-http.md).
+- **Standard.** The merchant coordinates replay protection and one-time delivery. See the [Standard HTTP flow](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/docs/standard-http.md).
+- **Strict.** Add on-chain replay protection with `mode: 'strict'`. Pin `settlement` fields `contract`, `version`, `guard`, `generation` and `issuerKeyId`. Supply `currentHeight()` from a trusted chain reader. The SDK requires at least four blocks of validity before and after signing. See the [Strict HTTP flow](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/docs/strict-http.md).
 
 ## Integrate with existing APIs
 
 **Already using x402?** Import `routeX402` from `@tollguard/sdk/x402` and call `routeX402(buyerConfig, { urls, fetch })`. List the exact HTTPS URLs your existing client handles in `urls` and pass its request function as `fetch`. Keep those URLs separate from Tollguard routes. Route requests before automatic payment interceptors and never forward purchase proofs between clients.
 
-**Selling access?** Protect merchant routes with [Express](https://github.com/zzzbedream/Tollguard-app/tree/main/packages/express) or [Hono](https://github.com/zzzbedream/Tollguard-app/tree/main/packages/hono). The SDK's `LocalLedger` is for simulations only.
+**Selling access?** Protect merchant routes with [Express](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/express) or [Hono](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/hono). The SDK's `LocalLedger` is for simulations only.
 
-[Buyer integration tests](https://github.com/zzzbedream/Tollguard-app/blob/main/packages/sdk/test/buyer.test.mjs) · [Report a bug](https://github.com/zzzbedream/Tollguard-app/issues) · [Apache-2.0 license](https://github.com/zzzbedream/Tollguard-app/blob/main/LICENSE)
+[Buyer integration tests](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/packages/sdk/test/buyer.test.mjs) · [Report a bug](https://github.com/Tollguard-Agent/Tollguard-app/issues) · [Apache-2.0 license](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/LICENSE)

@@ -19,18 +19,18 @@ En GitHub, una vez integrado en `main` y con M1 verde para el mismo commit, ejec
 ## Configuración de los responsables
 
 1. Confirmar el control de `@tollguard` y el nombre canónico del repositorio. Si cambia, actualizar los cuatro `repository.url`, los enlaces, la comprobación de repositorio en el script y los cuatro publicadores de npm. Usar un repositorio público para la procedencia pública.
-2. En GitHub habilitar la creación de PR por Actions para [Package versions](../.github/workflows/versions.yml). Proteger `main` y revisar los cambios en workflows y scripts. Si el PR del bot no dispara CI, aplicar `pnpm release:version` en una rama de un mantenedor y abrir un PR con sus cambios. Confirmar siempre M1 en el commit final de `main`.
+2. Mantener [Package versions](../.github/workflows/versions.yml) en modo de solo lectura. Un mantenedor abre el PR de versiones y otro revisa el cambio. Confirmar M1 en el commit final de `main`.
 3. Crear el entorno `npm-production` con revisores obligatorios, sin autoaprobación y limitado a `main`. Mantener la variable de **repositorio** `NPM_RELEASE_ENABLED` ausente o en `false` durante la preparación. El entorno por sí solo no activa el envío.
 4. En cada paquete, configurar **Trusted Publisher → GitHub Actions** con los valores siguientes. Autorizar publicación directa. El workflow no usa `npm dist-tag` ni tokens npm persistentes. Ver [guía oficial de npm](https://docs.npmjs.com/trusted-publishers/).
 
 | Campo | Valor |
 | --- | --- |
-| Organization or user | `zzzbedream` |
+| Organization or user | `Tollguard-Agent` |
 | Repository | `Tollguard-app` |
 | Workflow filename | `npm-release.yml` |
 | Environment | `npm-production` |
 
-Si un nombre aún no tiene página de configuración en npm, detener la activación de ese paquete. Coordinar con los propietarios una primera publicación autenticada y aprobada por separado si npm la requiere. Usar los mismos tarballs revisados en el orden indicado y conservar las huellas. Una versión publicada no puede reemplazarse para añadir procedencia retroactivamente. Configurar después OIDC y comprobar los permisos de los cuatro paquetes. No introducir credenciales personales en Actions.
+El [comando npm trust](https://docs.npmjs.com/cli/v11/commands/npm-trust/) requiere que el paquete ya exista en el registro. Según la [guía de npm](https://docs.npmjs.com/trusted-publishers/), cada nueva configuración expira si no se valida mediante una publicación en dos días. Activarla cuando esté lista la siguiente publicación autorizada. Coordinar con los propietarios una primera publicación autenticada y aprobada por separado si npm la requiere. Usar los mismos tarballs revisados en el orden indicado y conservar las huellas. Una versión publicada no puede reemplazarse para añadir procedencia retroactivamente. Configurar después OIDC y comprobar los permisos de los cuatro paquetes. No introducir credenciales personales en Actions.
 
 ## Publicación futura con autorización explícita
 
@@ -48,4 +48,4 @@ npm procesa las publicaciones por separado. Si falla una, algunas versiones pued
 
 Ejecutar `pnpm changeset` en la rama del cambio, seleccionar los paquetes afectados y describir en inglés el impacto y la migración. Usar `patch` para correcciones, `minor` para funciones compatibles y `major` para incompatibilidades. Incluir el archivo generado en el PR. El grupo fijo adopta el mayor incremento solicitado.
 
-Al integrar el changeset en `main`, [Changesets Action](https://github.com/changesets/action) prepara un PR de versiones y changelogs. Revisar las cuatro versiones, las referencias internas, el lockfile y las notas. Para simular ese PR, ejecutar `pnpm release:version` en una copia desechable porque consume los changesets. Tras integrar el PR, repetir el ensayo y la aprobación manual.
+Al integrar el changeset en `main`, GitHub Actions ejecuta Changesets y adjunta `versions.patch` si hay cambios. Desde el mismo SHA, crear una rama limpia y revisar el parche. Aplicar con `git apply --check versions.patch` y luego `git apply --index versions.patch`. También se puede regenerar el cambio con `pnpm release:version` en esa rama. Revisar las cuatro versiones, las referencias internas, el lockfile y las notas antes de abrir el PR. Tras integrarlo, repetir el ensayo y la aprobación manual.

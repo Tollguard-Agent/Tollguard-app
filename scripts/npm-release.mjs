@@ -33,7 +33,7 @@ export function candidate(version) {
     assert.equal(packed.name, name)
     assert.equal(packed.version, version)
     assert.equal(packed.publishConfig.access, 'public')
-    assert.equal(packed.repository.url, 'git+https://github.com/zzzbedream/Tollguard-app.git')
+    assert.equal(packed.repository.url, 'git+https://github.com/Tollguard-Agent/Tollguard-app.git')
     assert.equal(packed.repository.directory, folder)
     const [, heading, ...content] = read(folder + '/CHANGELOG.md').split(/^## (.+)$/m)
     assert.equal(heading, version)
