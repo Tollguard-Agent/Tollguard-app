@@ -1,0 +1,40 @@
+// Local testnet owner. Only this process opens the BYOS wallet and journal.
+import { DatabaseSync } from 'node:sqlite'
+import { join } from 'node:path'
+import { getAddressFromPrivateKey } from '@stacks/transactions'
+import { testnetNode } from '@tollguard/sponsorship'
+import { openAuthority,signerServer } from './dist/index.js'
+import { root,read,check } from './m09.mjs'
+
+process.umask(0o077)
+const home=join(root,'byos-owner','m09')
+check(join(root,'byos-owner'),true)
+check(home,true)
+const {policy,node,host,port,clientFingerprint}=JSON.parse(read(home,'signer.json'))
+const [action,sponsor,attempt,payId,payer]=process.argv.slice(2)
+const privateKey=read(home,'byos.key')
+if (getAddressFromPrivateKey(privateKey,'testnet')!==sponsor || policy.mode!=='byos' ||
+    node!=='https://api.testnet.hiro.so' || host!=='127.0.0.1' || port!==19444 ||
+    policy.maxFee!=='10000' || policy.daily!=='10000' ||
+    !['init','check','pay','observe'].includes(action)) throw Error('INVALID_BYOS_CONFIG')
+const file=join(home,'journal.sqlite')
+const auth=openAuthority({file,create:action==='init',privateKey,chain:testnetNode(node,false),
+  key:Buffer.from(read(home,'byos-journal.key'),'hex'),policy:{...policy,maxFee:10000n,daily:10000n}})
+if (action==='init') auth.close()
+else {
+  if (action!=='observe') {
+    const db=new DatabaseSync(file,{readOnly:true})
+    if (db.prepare('SELECT 1 FROM orders WHERE NOT (state=\'denied\' AND result=\'FEE_CHANGED\' AND nonce IS NULL AND txid IS NULL) LIMIT 1').get()) throw Error('JOURNAL_ALREADY_USED')
+    db.close()
+  }
+  const api={lookup:auth.lookup,reconcile:auth.reconcile,async sign(order) {
+    const q=order.terms
+    if (action!=='pay' || order.id!==attempt || q.payId!==payId || q.payer!==payer ||
+        q.amount!=='125' || q.mode!=='standard' || q.depth!==2) throw Error('ORDER_CONFLICT')
+    return auth.sign(order)
+  }}
+  const server=signerServer(api,{key:read(home,'server.key'),cert:read(home,'server.pem'),
+    ca:read(home,'client.pem')},clientFingerprint)
+  server.listen(port,host,()=>process.send('ready'))
+  process.once('disconnect',()=>server.close(()=>auth.close()))
+}

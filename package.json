@@ -6,6 +6,8 @@
     "node": ">=24"
   },
   "scripts": {
+    "m09:standard": "node --use-system-ca apps/signer/standard.mjs",
+    "m09": "node --use-system-ca apps/signer/m09.mjs",
     "check:brand": "node scripts/check-brand.mjs",
     "build": "pnpm -r run build",
     "db:up": "node scripts/db.mjs",

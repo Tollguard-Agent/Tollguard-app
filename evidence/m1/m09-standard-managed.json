@@ -1,0 +1,58 @@
+{
+  "utc": "2026-12-20T16:07:27.531Z",
+  "network": "testnet",
+  "mode": "standard",
+  "sponsorship": "managed",
+  "payId": "3181f9ac8b913079f8348983cbc3582e706b1ba19a2205f36ffaf768f5d4a39f",
+  "txId": "5fb61aaab328022ccf141bb4a0f40fda983ab9bf2d497dfd997e5b05574e11f8",
+  "explorer": "https://explorer.hiro.so/txid/0x5fb61aaab328022ccf141bb4a0f40fda983ab9bf2d497dfd997e5b05574e11f8?chain=testnet",
+  "block": 1374539,
+  "blockHash": "0xff212cd23724ca5058f78eb0341403dc4b972c511294c9365282fde5dbfcfa24",
+  "txStatus": "success",
+  "asset": "SN3VMHXEN64ZZF71JQ5VESXDWTR301XTTXGF4J8F1.sbtc-token::sbtc-token",
+  "payer": "ST1NB7PTCJDB6C7MZV4FXNE717XQKF5926K7KJS4B",
+  "payee": "ST39FXZ36WQTVSKH6XD03BY1JWE2PEBX34RFNX1VM",
+  "sponsor": "STXR9QX4XFKEV7GPY41C4DQPY91WAX379BM1XFAF",
+  "payerNonce": 0,
+  "sponsorNonce": 0,
+  "sats": 125,
+  "feeMicroSTX": 6562,
+  "maxFeeMicroSTX": 10000,
+  "observations": [
+    [
+      "submitted",
+      0
+    ],
+    [
+      "included",
+      1
+    ],
+    [
+      "confirmed",
+      2
+    ]
+  ],
+  "localHttp": {
+    "resource": "https://merchant.example/m09-standard",
+    "quote": 402,
+    "pay": 202,
+    "status": 200,
+    "expressResume": 200,
+    "cacheControl": "private, no-store",
+    "vary": "Payment-Signature",
+    "honoResume": 409,
+    "error": "PAYMENT_REPLAY",
+    "handlerExecutions": 1
+  },
+  "postgres": {
+    "delivery": "served",
+    "deliveryRows": 1,
+    "accounting": "spent",
+    "routeEnabled": false
+  },
+  "balancesAfter": {
+    "payerSats": 9875,
+    "payeeSats": 125,
+    "sponsorMicroSTX": 499993438
+  }
+}

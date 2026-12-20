@@ -1,0 +1,12 @@
+✔ local testnet keys are distinct, private and never replaced (17.392417ms)
+✔ external custody stays separate and rejects reused or fixture addresses (7.1985ms)
+✔ four runs share a merchant cap, preview never enables spending (2.279792ms)
+✔ Standard rehearsal checks each balance, both nonce queues and the fee ceiling (0.127333ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 85.986709

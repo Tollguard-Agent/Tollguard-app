@@ -1,0 +1,67 @@
+{
+  "utc": "2026-12-20T16:12:48.971Z",
+  "network": "testnet",
+  "mode": "standard",
+  "sponsorship": "byos",
+  "payId": "3b63a563f6a30dfa45ab0d17340533411e09e838f96404820bf4b7165c3dcbe7",
+  "txId": "301b6f2c68ee7d392f49725a5db2e70f789765aa7c567315e56839b3b9897fc5",
+  "explorer": "https://explorer.hiro.so/txid/0x301b6f2c68ee7d392f49725a5db2e70f789765aa7c567315e56839b3b9897fc5?chain=testnet",
+  "block": 1374587,
+  "blockHash": "0xe110379a4460ab16c6c1a88e79515aa64745f80fa32e628c1ec243c2a8ce1e03",
+  "txStatus": "success",
+  "asset": "SN3VMHXEN64ZZF71JQ5VESXDWTR301XTTXGF4J8F1.sbtc-token::sbtc-token",
+  "payer": "ST1NB7PTCJDB6C7MZV4FXNE717XQKF5926K7KJS4B",
+  "payee": "ST39FXZ36WQTVSKH6XD03BY1JWE2PEBX34RFNX1VM",
+  "sponsor": "ST1CHAJQ7E4RVTMPHTFAJ7WWM3XQMMP21Y34M8F97",
+  "payerNonce": 1,
+  "sponsorNonce": 0,
+  "sats": 125,
+  "feeMicroSTX": 3143,
+  "maxFeeMicroSTX": 10000,
+  "observations": [
+    [
+      "submitted",
+      0
+    ],
+    [
+      "included",
+      1
+    ],
+    [
+      "confirmed",
+      2
+    ]
+  ],
+  "localHttp": {
+    "resource": "https://merchant.example/m09-standard-byos",
+    "quote": 402,
+    "pay": 202,
+    "status": 200,
+    "expressResume": 200,
+    "cacheControl": "private, no-store",
+    "vary": "Payment-Signature",
+    "honoResume": 409,
+    "error": "PAYMENT_REPLAY",
+    "handlerExecutions": 1
+  },
+  "postgres": {
+    "delivery": "served",
+    "deliveryRows": 1,
+    "accounting": "spent",
+    "routeEnabled": false
+  },
+  "balancesAfter": {
+    "payerSats": 9750,
+    "payeeSats": 250,
+    "sponsorMicroSTX": 499996857
+  },
+  "faucetTxId": "0xda1e30f8950922df2b9d2c6cba519aaada69b3fac62b6ba8e664968cabec12d3",
+  "custody": "separate local process, same OS user",
+  "priorAttempt": {
+    "payId": "f0e660d0f2e3ac4caeedd979b1140dd88183376e71fdeb531443525192eef74a",
+    "state": "denied",
+    "error": "FEE_CHANGED",
+    "txId": null,
+    "chargedMicroSTX": 0
+  }
+}
