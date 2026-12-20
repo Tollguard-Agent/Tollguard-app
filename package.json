@@ -6,6 +6,9 @@
     "node": ">=24"
   },
   "scripts": {
+    "m09:deploy": "node --use-system-ca apps/signer/deploy-testnet.mjs",
+    "m09:payment": "node --use-system-ca apps/signer/standard-payment.mjs",
+    "m09:g1": "node --use-system-ca apps/signer/prepare-g1.mjs",
     "m09:standard": "node --use-system-ca apps/signer/standard.mjs",
     "m09": "node --use-system-ca apps/signer/m09.mjs",
     "check:brand": "node scripts/check-brand.mjs",

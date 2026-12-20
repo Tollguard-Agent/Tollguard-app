@@ -54,9 +54,9 @@ function admin(input) {
 }
 
 // All interpolated values are validated IDs, testnet addresses, hashes or constants.
-function database(plan,setup) {
+function database(plan,setup,credential=get('merchant.key')) {
   const {operatorId:o,merchantId:m,addresses:{[mode]:s,payee:p},delegations:{[mode]:d}}=plan
-  const actor=hash('sha256',get('merchant.key'))
+  const actor=hash('sha256',credential)
   requireOk(/^[0-9a-f]{64}$/.test(d) && typeof d==='string','INVALID_DELEGATION')
   if (setup) admin(`BEGIN;
     INSERT INTO access_grants VALUES ('${actor}','${o}','${m}','platform',true,true,now()+interval '1 day',null);

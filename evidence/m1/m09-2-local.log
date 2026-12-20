@@ -1,0 +1,39 @@
+pnpm test
+ℹ tests 48
+ℹ suites 0
+ℹ pass 48
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2514.178
+pnpm test:db
+✔ M09.2 · reproduce both candidates from public files, reject identity drift (229.887625ms)
+✔ M09.2 · deployment sequence, voting windows, spend and nonce gates (0.886625ms)
+✔ M09.2 · public guard reads use the exact contract and serialize Clarity arguments (8.523625ms)
+✔ M09.2 · publication and Strict purchase commands fail closed before loading wallets (230.285958ms)
+✔ M09.2 · a lost publish response leaves a durable txId and forbids a second transmission (21.472458ms)
+✔ M08 · Express managed fast · x402 v2 HTTP (604.682542ms)
+✔ M08 · Express byos fast-byos · x402 v2 HTTP (800.889ms)
+✔ M08 · Express byos pending · x402 v2 HTTP (2990.200584ms)
+ℹ Clarity V1 · signed arguments, G1 consumption, 125 sats, replay rejected
+✔ M08 · Express managed race · x402 v2 HTTP (609.423458ms)
+✔ M08 · Hono managed fast · x402 v2 HTTP (570.046458ms)
+✔ M08 · Hono byos fast-byos · x402 v2 HTTP (814.262041ms)
+✔ M08 · Hono byos pending · x402 v2 HTTP (3052.911167ms)
+ℹ Clarity V1 · signed arguments, G1 consumption, 125 sats, replay rejected
+✔ M08 · Hono managed race · x402 v2 HTTP (610.340875ms)
+ℹ tests 50
+ℹ suites 0
+ℹ pass 50
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28807.592
+pnpm contracts
+125 checks passed · transferred 1250 simulated sats
+standard Clarity = TypeScript 762 bytes, Q fbef2aa8118c935be5ec74de15475176d67608ef18936eebe45f1f2ef9363175
+strict Clarity = TypeScript 928 bytes, Q 86cc3520de1346a0fcb707ccc2760bde8a10654d740891c32d6c0956483cf9f8
+pnpm m09:g1
+{"manifestHash":"be8b1546cabcc6a16dfb8895146765e36c13c3a36f8b075829af03d267750626","network":"testnet","deployment":false,"custody":"local pilot","clarity":3,"deployer":"ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B","operatorId":"032bcf3aa363c16a1a70d71f73ea8715fdec965b306e7379cb473f0689f15e86","issuerKeyId":"93a7eacbc1f050e2851b958acfd7cd43277c8ca72d09e302481313b8422e7c28","threshold":2,"council":["ST2JBRNQRAW6YGT5KNJCZD9KCPBWX9WP159HNGEYR","STQJ836ZT1MFX0ZA1FFRTS4H67CCW4DVQJNQ264Q","STSE3S9SHBM592RZZ0H0TNZRD2M40ZX9NR4CTJJV"],"guardian":"ST3FWF5Z9S6REST7WKHBMSFRM9XJ6AY1JHDVEEB33","contracts":[{"id":"ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.replay-guard","sha256":"cf83056548d7ac30667644a948d8715f8ad1c25b287d049165ae3faa1355a911"},{"id":"ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.settlement-v1","sha256":"911cea6b43c14bc4018430d1e097b68aa2135529b110aec6d37b2a9818d78630"}],"simnetChecks":14}

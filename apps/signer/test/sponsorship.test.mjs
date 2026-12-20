@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Cl,deserializeTransaction,getAddressFromPrivateKey,privateKeyToPublic,randomPrivateKey } from '@stacks/transactions'
 import { commitment,paymentOption,deliveryHash } from '@tollguard/protocol'
+import { consumption } from '../strict-pilot.mjs'
 import { executeStrict,guard } from './strict-simnet.mjs'
 import { strictIssuer,strictHeight,testnetNode,remoteAuthority } from '@tollguard/sponsorship'
 import { openAuthority,signerServer } from '../dist/index.js'
@@ -575,6 +576,16 @@ for (const strict of [false,true]) for (const framework of ['Express','Hono']) f
           log.value.hex=executeStrict(data.q,data.bytes)
           t.diagnostic('Clarity V'+deployment.version+' · signed arguments, G1 consumption, 125 sats, replay rejected')
         }
+        const event=Cl.deserialize(log.value.hex).value
+        const read=async (writer,sender,fn,[key])=>{
+          assert.equal(fn,'get-consumption')
+          assert.equal(sender,data.q.payer)
+          assert.equal(Cl.serialize(key),Cl.serialize(event.key))
+          return Cl.some(event.consumption)
+        }
+        assert.equal((await consumption(data.q,100,read)).Q,commitment(data.q))
+        await assert.rejects(consumption(data.q,101,read),/CONSUMPTION_MISMATCH/)
+        await assert.rejects(consumption(data.q,100,async()=>Cl.none()),/CONSUMPTION_MISMATCH/)
         for (const [obj,name,bad] of [[log,'contract_id',deployment.contract],[log.value,'hex','0x03'],
           [tx.contract_call,'function_name','transfer'],[tx.events[1].asset,'amount','1']]) {
           const saved=obj[name];obj[name]=bad

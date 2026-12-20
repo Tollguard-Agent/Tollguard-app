@@ -26,6 +26,7 @@ jobs:
       - run: pnpm test 2>&1 | tee "$RUNNER_TEMP/tests.log"
       - run: pnpm test:db 2>&1 | tee "$RUNNER_TEMP/postgres.log"
       - run: pnpm contracts 2>&1 | tee "$RUNNER_TEMP/simnet.log"
+      - run: pnpm m09:g1 2>&1 | tee "$RUNNER_TEMP/candidates.log"
       - run: pnpm inventory && git diff --exit-code -- docs/OSS.md
       - uses: actions/upload-artifact@v4
         if: always()
@@ -35,4 +36,5 @@ jobs:
             ${{ runner.temp }}/tests.log
             ${{ runner.temp }}/simnet.log
             ${{ runner.temp }}/postgres.log
+            ${{ runner.temp }}/candidates.log
             docs/OSS.md

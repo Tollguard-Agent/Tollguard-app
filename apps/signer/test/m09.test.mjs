@@ -76,3 +76,111 @@ test('Standard rehearsal checks each balance, both nonce queues and the fee ceil
   assert.throws(()=>validateFunds({...payer,busy:true},sponsor,417n),/NONCE_CONFLICT/)
   assert.throws(()=>validateFunds(payer,{...sponsor,busy:true},417n),/NONCE_CONFLICT/)
 })
+
+import { budget,render } from '../prepare-g1.mjs'
+
+test('G1 pilot binds its own operator, independent addresses and the original V1 code',t=>{
+  const {plan}=setup(t)
+  assert.throws(()=>render(plan))
+  for (const role of ['council1','council2','council3','guardian'])
+    plan.addresses[role]=setup(t,role).plan.addresses[role]
+  const [guard,v1]=render(plan)
+  assert.ok(guard.includes(plan.operatorId))
+  for (const role of ['deployer','council1','council2','council3','guardian'])
+    assert.ok(guard.includes(plan.addresses[role]))
+  assert.equal(v1,readFileSync('contracts/contracts/settlement-v1.clar','utf8'))
+  plan.addresses.guardian=plan.addresses.council3
+  assert.throws(()=>render(plan))
+})
+
+test('publication caps apply even if the total fits and never enable broadcast',()=>{
+  const ok=budget([300000n,300000n],600000n)
+  assert.equal(ok.withinLimits,true)
+  assert.equal(ok.broadcast,false)
+  assert.equal(budget([300001n,100000n],600000n).withinLimits,false)
+  assert.equal(budget([201201n,200240n],0n).fundedForEstimate,false)
+  assert.throws(()=>budget([0n,200240n],0n))
+})
+
+import {spawnSync} from 'node:child_process'
+import {Cl} from '@stacks/transactions'
+import {candidates,simulate} from '../prepare-g1.mjs'
+import {checkStep,scheduleArgs,validateCost,readGuard} from '../deploy-testnet.mjs'
+
+test('M09.2 · reproduce both candidates from public files, reject identity drift',()=>{
+  const {plan,manifest,bodies,writer}=candidates()
+  assert.equal(simulate(plan,bodies),14)
+  assert.equal(manifest.contracts[1].id,writer.contract)
+  assert.ok(bodies[1].includes('tx-sponsor?'))
+  assert.ok(bodies[0].includes('chain-id u2147483648'))
+  assert.throws(()=>candidates({...plan,issuerKeyId:'01'.repeat(32)}))
+  assert.throws(()=>candidates({...plan,addresses:{...plan.addresses,guardian:plan.addresses.council1}}))
+})
+
+test('M09.2 · deployment sequence, voting windows, spend and nonce gates',()=>{
+  checkStep('g1',[0,0])
+  checkStep('v1',[2,0])
+  checkStep('strict',[4,2])
+  assert.throws(()=>checkStep('g1',[1,0]))
+  assert.throws(()=>checkStep('v1',[1,0]))
+  assert.throws(()=>checkStep('v1',[2,1]))
+  assert.throws(()=>checkStep('strict',[3,1]))
+  const {writer}=candidates()
+  assert.throws(()=>scheduleArgs(writer,111,200,100))
+  assert.throws(()=>scheduleArgs(writer,112,136,100))
+  assert.equal(scheduleArgs(writer,112,200,100).length,6)
+  const wallet={busy:false,available:300000n}
+  validateCost(300000n,300000n,wallet)
+  assert.throws(()=>validateCost(300001n,300000n,wallet),/FEE_LIMIT/)
+  assert.throws(()=>validateCost(1n,0n,wallet),/FEE_LIMIT/)
+  assert.throws(()=>validateCost(10n,20n,{...wallet,busy:true}),/WALLET_NOT_READY/)
+  assert.throws(()=>validateCost(10n,20n,{...wallet,available:9n}),/WALLET_NOT_READY/)
+})
+
+test('M09.2 · public guard reads use the exact contract and serialize Clarity arguments',async()=>{
+  const {writer,manifest}=candidates()
+  const result=await readGuard(writer,manifest.deployer,'get-writer',[Cl.principal(writer.contract),Cl.uint(1)],
+    async (url,opts)=>{
+      assert.equal(url,'https://api.testnet.hiro.so/v2/contracts/call-read/'+manifest.deployer+'/replay-guard/get-writer')
+      assert.equal(opts.redirect,'error')
+      assert.equal(JSON.parse(opts.body).arguments[1],'0x'+Cl.serialize(Cl.uint(1)))
+      return Response.json({okay:true,result:'0x09'})
+    })
+  assert.equal(result.type,'none')
+})
+
+test('M09.2 · publication and Strict purchase commands fail closed before loading wallets',()=>{
+  for (const [script,cmd,reason] of [
+    ['deploy-testnet','g1','DEPLOY_DISABLED'],['deploy-testnet','vote2','DEPLOY_DISABLED'],
+    ['standard-payment','strict-send-125','BROADCAST_DISABLED']]) {
+    const child=spawnSync(process.execPath,['apps/signer/'+script+'.mjs',cmd],{env:{},encoding:'utf8'})
+    assert.equal(child.status,1)
+    assert.ok(child.stderr.includes(reason),child.stderr)
+  }
+})
+
+import {submitOnce} from '../deploy-testnet.mjs'
+import {makeUnsignedContractDeploy,privateKeyToPublic,randomPrivateKey,deserializeTransaction} from '@stacks/transactions'
+
+test('M09.2 · a lost publish response leaves a durable txId and forbids a second transmission',async t=>{
+  const {dir}=setup(t)
+  const key=randomPrivateKey()
+  const {bodies,manifestHash}=candidates()
+  const unsigned=()=>makeUnsignedContractDeploy({publicKey:privateKeyToPublic(key),network:'testnet',
+    contractName:'replay-guard',codeBody:bodies[0],clarityVersion:3,fee:0n,nonce:4n})
+  let transmissions=0
+  const attempt=async()=>submitOnce({step:'g1',pin:manifestHash,args:[],tx:await unsigned(),key,
+    wallet:{nonce:4n},fee:12345n,journal:dir,report:()=>{},chain:{async broadcast(bytes){
+      transmissions++
+      const tx=deserializeTransaction(bytes)
+      tx.verifyOrigin()
+      assert.equal(tx.auth.spendingCondition.fee,12345n)
+      const recorded=JSON.parse(readFileSync(join(dir,'g1.json'),'utf8'))
+      assert.equal(recorded.txId,tx.txid())
+      assert.equal(recorded.pin,manifestHash)
+      throw Error('LOST_RESPONSE')
+    }}})
+  await assert.rejects(attempt(),/LOST_RESPONSE/)
+  await assert.rejects(attempt(),{code:'EEXIST'})
+  assert.equal(transmissions,1)
+})
