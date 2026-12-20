@@ -1,4 +1,4 @@
-import { testnetNode } from '@tollguard/sponsorship'
+import { strictIssuer,testnetNode,type Deployment } from '@tollguard/sponsorship'
 import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
 import { LocalLedger, paymentHeaders } from '@tollguard/sdk'
@@ -25,8 +25,13 @@ export function api(ledger: LocalLedger) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const db = localDatabase(readFileSync('.secrets/pg-app','utf8'))
   await db`SELECT pay_id FROM offers LIMIT 0`
+  const issuerConfig=process.env.TOLLGUARD_ISSUER_CONFIG
+  const issuer=issuerConfig?strictIssuer(JSON.parse(readFileSync(issuerConfig,'utf8')).map(
+    (k:{operatorId:string,keyFile:string,writers:Deployment[]})=>({
+      operatorId:k.operatorId,writers:k.writers,privateKey:readFileSync(k.keyFile,'utf8').trim(),
+    }))):undefined
   const admission = process.env.TOLLGUARD_TESTNET_NODE ? {
-    chain:testnetNode(process.env.TOLLGUARD_TESTNET_NODE),
+    issuer,chain:testnetNode(process.env.TOLLGUARD_TESTNET_NODE),
     key:Buffer.from(readFileSync('.secrets/sponsorship-key','utf8'),'hex'),
   } : undefined
   const server = facilitator(repository(db,admission))

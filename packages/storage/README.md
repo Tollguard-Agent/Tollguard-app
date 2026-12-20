@@ -14,7 +14,7 @@ Mantener la carpeta .secrets junto al volumen. No subirla, copiarla al dashboard
 
 ## Frontera del facilitador
 
-La API interna recibe una credencial Bearer de servidor de 32 bytes en hexadecimal. Las pruebas generan las credenciales en memoria y guardan únicamente su resumen SHA-256 en PostgreSQL. El SDK comprador sigue sin necesitar una API key. Solo se aceptan ofertas Standard de recursos públicos configurados previamente. Las rutas usan el prefijo `/internal/v1/{operatorId}/{merchantId}`.
+La API interna recibe una credencial Bearer de servidor de 32 bytes en hexadecimal. Las pruebas generan las credenciales en memoria y guardan únicamente su resumen SHA-256 en PostgreSQL. El SDK comprador sigue sin necesitar una API key. Las políticas Standard y [Strict](../../docs/strict-http.md) se configuran previamente. Para Strict usar la ruta firmada /buyer/offers. Las rutas usan el prefijo `/internal/v1/{operatorId}/{merchantId}`.
 
 - `POST /buyer/offers` es la ruta usada por [Express y Hono](../../docs/standard-http.md). Recibe url y resource con la prueba quote en los headers. La emisión verifica firma, identidad y nonce por compra dentro de la transacción. La API reconstruye requestHash y deliveryHash.
 - `POST /buyer/payments/{payId}` recibe url, resourceHash y waitMs junto con la prueba pay. Tras admitir y liberar la transacción, espera la confirmación hasta el límite indicado. Devuelve 202 o una reserva privada de entrega. El comercio consume la reserva en el servidor y devuelve solo el recibo y el recurso. Reanudar mediante la [ruta de entrega de M05](../../apps/worker/README.md).

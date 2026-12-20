@@ -1,5 +1,6 @@
 import { Cl, deserializeTransaction, serializePayloadBytes } from '@stacks/transactions'
 import { testnet } from '@tollguard/protocol'
+import { consumptionKey } from './strict.js'
 import type { Chain } from './index.js'
 
 function integer(input:unknown) {
@@ -21,7 +22,7 @@ export function testnetNode(base:string, enableBroadcast=false, transport=fetch)
     if (info.network_id!==testnet.chainId || !/^[0-9a-f]{64}$/.test(info.stacks_tip)) throw Error('INVALID_NETWORK')
     const block=await request('/extended/v2/blocks/'+info.stacks_tip_height)
     if (!block.canonical || block.hash!=='0x'+info.stacks_tip || !/^0x[a-f0-9]{64}$/.test(block.index_block_hash)) throw Error('STALE_TIP')
-    return {...info,stacks_tip:block.index_block_hash.slice(2)}
+    return {...info,stacks_tip_hash:info.stacks_tip,stacks_tip:block.index_block_hash.slice(2)}
   }
   async function account(address:string,block:string) {
     const principal=encodeURIComponent(address)
@@ -37,6 +38,42 @@ export function testnetNode(base:string, enableBroadcast=false, transport=fetch)
     return {...acct,busy}
   }
   return {
+    async strict(intent,writer,expiry) {
+      const first=await tip()
+      const h=Number(integer(first.stacks_tip_height))
+      const block=await request('/extended/v2/blocks/'+h)
+      const age=Date.now()/1000-Number(integer(block.block_time))
+      if (h<2 || block.height!==h || block.canonical!==true || block.hash!=='0x'+first.stacks_tip_hash ||
+          age>120 || age< -30 || block.index_block_hash!=='0x'+first.stacks_tip ||
+          !/^0x[a-f0-9]{64}$/.test(block.parent_index_block_hash)) throw Error('STALE_GUARD')
+      const E=expiry??h+24
+      const args=[Cl.principal(writer.contract),Cl.uint(writer.generation),
+        Cl.bufferFromHex(writer.issuerKeyId),Cl.uint(E)]
+      const guard=Cl.principal(writer.guard)
+      if (guard.type!=='contract' || !/^S[TN][0-9A-Z]+\.[a-zA-Z][a-zA-Z0-9_-]{0,39}$/.test(writer.guard))
+        throw Error('INVALID_GUARD')
+      const path='/v2/contracts/call-read/'+writer.guard.replace('.','/')+'/'
+      async function call(index:string,fn:string,values:Parameters<typeof Cl.serialize>[0][]) {
+        const data=await request(path+fn+'?tip='+index,{sender:intent.payer,
+          arguments:values.map(v=>'0x'+Cl.serialize(v))})
+        if (data.okay!==true) throw Error('GUARD_UNAVAILABLE')
+        return data.result
+      }
+      // Require two canonical observations of writer authorization. A pause,
+      // revoke or fork at the current tip always overrides older permissions.
+      const [current,prior,status,used]=await Promise.all([
+        call(first.stacks_tip,'check-writer',args),
+        call(block.parent_index_block_hash.slice(2),'check-writer',args),
+        call(first.stacks_tip,'get-status',[]),
+        call(first.stacks_tip,'get-consumption',[consumptionKey(intent)]),
+      ])
+      const cv=Cl.deserialize(status)
+      if (cv.type!=='tuple' || cv.value.operator?.type!=='buffer' ||
+          cv.value.paused?.type!=='false' || cv.value.successor?.type!=='none' ||
+          cv.value.operator.value!==intent.operatorId || current!=='0x0703' || prior!=='0x0703' ||
+          used!=='0x09' || (await tip()).stacks_tip!==first.stacks_tip) throw Error('STRICT_UNAVAILABLE')
+      return h
+    },
     async payer(address) {
       const {stacks_tip: block}=await tip()
       const [acct,call]=await Promise.all([

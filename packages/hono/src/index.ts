@@ -1,5 +1,5 @@
 import type { Context,MiddlewareHandler } from 'hono'
-import { paymentHeaders,standardEndpoint,type Backend,type StandardRoute } from '@tollguard/sdk'
+import { paymentHeaders,paymentEndpoint,type Backend,type PaymentRoute } from '@tollguard/sdk'
 
 // Apply after the handler to preserve other Vary dimensions.
 export const paymentCache: MiddlewareHandler = async (c, next) => {
@@ -10,8 +10,8 @@ export const paymentCache: MiddlewareHandler = async (c, next) => {
 
 
 type Resource=(c:Context)=>Response|Promise<Response>
-function endpoint(config:Backend,route?:StandardRoute,handler?:Resource):MiddlewareHandler {
-  const run=standardEndpoint(config,route)
+function endpoint(config:Backend,route?:PaymentRoute,handler?:Resource):MiddlewareHandler {
+  const run=paymentEndpoint(config,route)
   return async c=>{
     const req=c.req.raw
     const path=req.url.slice(new URL(req.url).origin.length)
@@ -27,5 +27,5 @@ function endpoint(config:Backend,route?:StandardRoute,handler?:Resource):Middlew
     return new Response(response.body,{status:response.status,headers})
   }
 }
-export const protect=(route:StandardRoute,handler:Resource):MiddlewareHandler=>endpoint(route,route,handler)
+export const protect=(route:PaymentRoute,handler:Resource):MiddlewareHandler=>endpoint(route,route,handler)
 export const paymentStatus=(backend:Backend):MiddlewareHandler=>endpoint(backend)

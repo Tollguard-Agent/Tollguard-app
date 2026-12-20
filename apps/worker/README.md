@@ -1,4 +1,6 @@
-# M05 · Observación y entrega Standard
+# Observación y entrega Standard y Strict
+
+[M08](../../docs/strict-http.md) añade la validación de la llamada settle y del evento de consumo de G1. La secuencia que sigue describe Standard.
 
 El observador y el [trabajador de patrocinio](../../packages/sponsorship/README.md) se ejecutan por separado. El primero solo hace lecturas HTTP en testnet. Arranque local desde la raíz con Node 24 y Docker en marcha.
 

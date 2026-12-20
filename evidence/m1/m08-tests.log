@@ -1,0 +1,88 @@
+> tollguard@ test <workspace>
+> pnpm build && node --test tests/*.test.mjs packages/protocol/test/*.test.mjs packages/sdk/test/*.test.mjs
+
+
+> tollguard@ build <workspace>
+> pnpm -r run build
+
+Scope: 9 of 10 workspace projects
+packages/protocol build$ tsc -p .
+packages/protocol build: Done
+packages/sponsorship build$ tsc -p .
+packages/sdk build$ tsc -p .
+packages/sponsorship build: Done
+packages/sdk build: Done
+apps/signer build$ tsc -p .
+packages/storage build$ tsc -p .
+packages/hono build$ tsc -p .
+packages/express build$ tsc -p .
+packages/express build: Done
+packages/hono build: Done
+apps/signer build: Done
+packages/storage build: Done
+apps/api build$ tsc -p .
+apps/worker build$ tsc -p .
+apps/worker build: Done
+apps/api build: Done
+✔ P02 vectors and binding of every quote field (15.324584ms)
+✔ P03 X11 reject mixed modes, unsupported sponsorship and malformed terms (0.390416ms)
+✔ offline payer → signed GET → sponsor standard managed (61.749542ms)
+ℹ HTTP fields 3493 bytes
+ℹ proxied HTTP fields 3645 bytes
+✔ offline payer → signed GET → sponsor standard byos (29.7955ms)
+ℹ HTTP fields 3489 bytes
+ℹ proxied HTTP fields 3641 bytes
+✔ offline payer → signed GET → sponsor strict managed (38.250459ms)
+ℹ HTTP fields 5593 bytes
+ℹ proxied HTTP fields 5745 bytes
+✔ offline payer → signed GET → sponsor strict byos (34.352875ms)
+ℹ HTTP fields 5581 bytes
+ℹ proxied HTTP fields 5733 bytes
+✔ RFC 9421 binding, fresh proof, atomic nonce claim, size limit (1.592292ms)
+✔ X02 X03 X11 discovery and changed requirements cannot reach the wallet (2.467708ms)
+✔ HTTP proofs have a bounded lifetime including clock tolerance (0.783417ms)
+✔ P13 signed GET and wallet, no buyer API key · standard managed (49.349791ms)
+✔ P13 signed GET and wallet, no buyer API key · standard byos (12.067542ms)
+✔ P13 signed GET and wallet, no buyer API key · strict managed (21.222791ms)
+✔ P13 signed GET and wallet, no buyer API key · strict byos (25.450791ms)
+✔ X04 X14 202 survives restart and policy changes, respects Retry-After and original target (22.863292ms)
+✔ P15 distinct operation keys even with the same payer (15.931084ms)
+✔ P18 X08 lost key, wrong agent, closed journal, corrupted record fail closed (9.256042ms)
+✔ X05 ambiguous paid response recovers via status, never resends payment (9.51325ms)
+✔ X05 served without receipt and untrusted Location never release or repay (7.335042ms)
+✔ X15 invalid wallet output and interrupted signing cannot lead to another signature (6.079583ms)
+✔ X03 X11 binding, price, wallet and deployment checks run before signing (33.578292ms)
+✔ X08 two Node processes racing a recovered 402 invoke the wallet once (89.12425ms)
+✔ X16 a new process keeps a closed operation after the retention period (9.23325ms)
+✔ bad receipt or stale status never delivers the body (7.328291ms)
+✔ T11 payment errors and 402 loops never generate a second origin (26.805584ms)
+✔ T13 no implicit provisioning, no signature on missing store or unknown purchase (1.498583ms)
+✔ P07 concurrent continuations claim the same delivery only once (8.590625ms)
+✔ X16 unknown schema cannot be replaced or interpreted as an empty journal (6.989083ms)
+✔ wait observes an abort without cancelling or repaying a pending operation (2011.530875ms)
+✔ M04 pending sponsorship refusal preserves the distinct STX failure (20.821666ms)
+✔ M06 · x402 routing never falls back to a second payer or forwards a proof (6.621334ms)
+✔ M08 · Strict recovery rejects a status from a different guard without paying twice (20.346875ms)
+✔ Express 200 preserves Vary and blocks caching (15.811916ms)
+✔ Hono 200 preserves Vary and blocks caching (1.894084ms)
+✔ Express 402 preserves Vary and blocks caching (7.075709ms)
+✔ Hono 402 preserves Vary and blocks caching (0.364583ms)
+✔ payer has insufficient sBTC (0.20725ms)
+✔ sponsor has insufficient STX (0.050375ms)
+✔ exact balances pass (0.039ms)
+✔ two concurrent requests obtain one grant, tx cannot back another ID (0.192209ms)
+✔ reject mismatch in resource (0.061ms)
+✔ reject mismatch in payee (0.053458ms)
+✔ reject mismatch in amount (0.031792ms)
+✔ reject mismatch in asset (0.029667ms)
+✔ reject mismatch in expiresAt (0.0245ms)
+✔ expiry denies authorization (0.799417ms)
+✔ status by pay-id tracks confirmation threshold (5.173208ms)
+ℹ tests 46
+ℹ suites 0
+ℹ pass 46
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2494.732542

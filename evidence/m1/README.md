@@ -70,3 +70,9 @@ Se ejercitan el pago inmediato con Managed y BYOS, el 202 con consulta firmada y
 [Simnet](m07-simnet.log) · `pnpm contracts`. Incluye 125 comprobaciones de la matriz, mediciones por llamada, firmas locales de Stacks.js y la comparación de Q entre TypeScript y Clarity. [Protocolo](m07-protocol.log) · `node --test packages/protocol/test/*.test.mjs` tras compilar el monorepo.
 
 Las dos versiones comparten G1. Se ejercitan replays en ambos órdenes, fallos del token, pausa, retiro exclusivo, rotación, revocación, rollback, sellado y una sucesión G2 aislada con fallo de lectura. Los resultados positivos usan sponsor simulado y token de prueba. Los identificadores de transacción son de firmas sin difusión. La reversión nativa por postcondiciones de U05 y la liquidación pública siguen pendientes. Ver [alcance y costes](../../contracts/README.md) y [manifiesto local](../../contracts/simnet.json).
+
+## M08 · Strict de extremo a extremo
+
+[Pruebas generales](m08-tests.log), [integración con PostgreSQL](m08-postgres.log) y [regresión de Clarity](m08-simnet.log). Ejecutar `pnpm test`, `pnpm test:db` y `pnpm contracts`. La [guía](../../docs/strict-http.md) detalla la configuración y las limitaciones de la simulación.
+
+La matriz cubre Express y Hono, Managed y BYOS, reanudación tras rotación, rollback, pérdida de canonicidad y carrera de 32 solicitudes. Los casos BYOS comprueban en Simnet el saldo, la lectura de G1 y el rechazo del segundo consumo. Se prueban la denegación de un escritor desconocido y la revocación antes de firmar o transmitir. Las firmas son locales, la transmisión y la cadena pública están simuladas.

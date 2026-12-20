@@ -1,5 +1,5 @@
 import { testnet } from '@tollguard/protocol'
-import { verifyStandard } from '@tollguard/sponsorship'
+import { verifySettlement } from '@tollguard/sponsorship'
 import { type Block,type Evidence,type Watch,type observations } from '@tollguard/storage'
 
 const validHash=(h:unknown)=>typeof h==='string' && /^0x[a-f0-9]{64}$/.test(h)
@@ -56,8 +56,8 @@ async function inspect(read:Read,w:Watch,tip:Block):Promise<Evidence> {
     return hold(w.cursor,'BLOCK_MISMATCH')
   const raw=await read(path+'/raw')
   let success:boolean
-  try { success=await verifyStandard(w,raw.raw_tx,r) }
-  catch { return hold(w.cursor,'INVALID_SBTC_EVIDENCE') }
+  try { success=await verifySettlement(w,raw.raw_tx,r) }
+  catch { return hold(w.cursor,w.terms.settlement?'INVALID_STRICT_EVIDENCE':'INVALID_SBTC_EVIDENCE') }
 
   // Keep the inclusion and a bounded suffix of its verified descendants.
   const cursor=previous ? [...w.cursor] : [first]

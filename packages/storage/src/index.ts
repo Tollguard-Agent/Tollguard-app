@@ -1,9 +1,10 @@
 import { setTimeout as sleep } from 'node:timers/promises'
+import { strictHeight,type StrictTerms } from '@tollguard/sponsorship'
 import { projection,reserve,finish,acquire } from './delivery.js'
 import { admit,type Admission } from './admission.js'
 import { hash, randomBytes } from 'node:crypto'
 import postgres from 'postgres'
-import { commitment, verifyGet, type Headers, type Quote } from '@tollguard/protocol'
+import { commitment, paymentOption, verifyGet, type Headers, type Quote } from '@tollguard/protocol'
 
 export type Scope = { credential: string, operatorId: string, merchantId: string }
 export type Purchase = {
@@ -13,7 +14,7 @@ export type Purchase = {
   payer: string
   deliveryHash: string
 }
-type Row = { terms: Quote, commitment: string, resource: string }
+type Row = { issuer_signature:string|null, terms: Quote, commitment: string, resource: string }
 const id = /^[0-9a-f]{64}$/
 export class StoreError extends Error {}
 
@@ -37,16 +38,16 @@ export function repository(db: postgres.Sql, admission?: Admission) {
   }
 
   return {
-    reserve(scope:Scope,id:string,url:string,proof:Headers,resourceHash?:string) {
-      return scoped(scope,true,tx=>reserve(tx,id,url,proof,resourceHash))
+    reserve(scope:Scope,id:string,url:string,proof:Headers,resourceHash?:string,mode='standard') {
+      return scoped(scope,true,tx=>reserve(tx,id,url,proof,resourceHash,mode))
     },
     finish(scope:Scope,id:string,token:string,outcome:string) {
       return scoped(scope,true,tx=>finish(tx,id,token,outcome))
     },
-    async admit(scope:Scope,payId:string,url:string,proof:Headers,resourceHash?:string,waitMs=0) {
+    async admit(scope:Scope,payId:string,url:string,proof:Headers,resourceHash?:string,waitMs=0,mode='standard') {
       if (!admission) throw new StoreError('SPONSOR_UNAVAILABLE')
       if (!Number.isInteger(waitMs) || waitMs<0 || waitMs>8000) throw new StoreError('INVALID_REQUEST')
-      const pending=await scoped(scope,true,tx=>admit(tx,admission,payId,url,proof,resourceHash))
+      const pending=await scoped(scope,true,tx=>admit(tx,admission,payId,url,proof,resourceHash,mode))
       // Commit admission before polling so the signing and observation workers can run.
       const until=Date.now()+waitMs
       while (Date.now()<until) {
@@ -65,7 +66,7 @@ export function repository(db: postgres.Sql, admission?: Admission) {
       }
       return pending
     },
-    issue(scope: Scope, input: Purchase, buyer?:{url:string,proof:Headers}) {
+    issue(scope: Scope, input: Purchase, buyer?:{url:string,proof:Headers,mode?:string}) {
       if (![input.purchaseId,input.deliveryHash,input.requestHash].every(v => typeof v === 'string' && id.test(v))
           || typeof input.resource !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(input.resource)
           || typeof input.payer !== 'string' || !/^S[TN][A-Z0-9]{20,40}$/.test(input.payer))
@@ -73,47 +74,75 @@ export function repository(db: postgres.Sql, admission?: Admission) {
       return scoped(scope, true, async tx => {
         const {operatorId, merchantId} = scope
         const {purchaseId, payer, requestHash, deliveryHash, resource} = input
-        async function authorize(q:Quote) {
+        let claim: {nonce:string,expiry:Date}|undefined
+        async function saveProof(q:Quote) {
+          if (!claim) return
+          const saved=await tx`INSERT INTO status_nonces VALUES (${q.payId},${claim.nonce},${claim.expiry})
+            ON CONFLICT DO NOTHING`
+          if (saved.count!==1) throw new StoreError('INVALID_PROOF')
+        }
+        async function authorize(mode:Quote['mode']) {
+          if ((buyer?.mode??'standard')!==mode) throw new StoreError('POLICY_MISMATCH')
           if (!buyer) return
           const {url,proof}=buyer
           try {
             if (proof['tollguard-merchant']!==merchantId || proof['tollguard-purchase-id']!==purchaseId ||
                 proof['tollguard-payer']!==payer || hash('sha256','GET\n'+url)!==requestHash) throw Error()
             await verifyGet(url,'quote',proof,deliveryHash,async (_,nonce,expiry)=>{
-              const claim=await tx`INSERT INTO status_nonces VALUES (${q.payId},${nonce},${expiry})
-                ON CONFLICT DO NOTHING`
-              return claim.count===1
+              claim={nonce,expiry}
+              return true
             })
           } catch { throw new StoreError('INVALID_PROOF') }
         }
         // Select the original offer before resolving any newer policy.
         await tx`SELECT pg_advisory_xact_lock(hashtextextended(${operatorId + merchantId + purchaseId},0))`
-        const [existing] = await tx<Row[]>`SELECT terms, commitment, resource FROM offers WHERE purchase_id=${purchaseId}`
+        const [existing] = await tx<Row[]>`SELECT terms, commitment, resource, issuer_signature FROM offers WHERE purchase_id=${purchaseId}`
         if (existing) {
           const q = existing.terms
           if (existing.resource !== resource || q.payer !== payer || q.deliveryHash !== deliveryHash ||
               q.requestHash !== requestHash) throw new StoreError('PURCHASE_CONFLICT')
           if (commitment(q) !== existing.commitment) throw Error('INCONSISTENT_OFFER')
-          await authorize(q)
-          return {terms:q, commitment:existing.commitment}
+          await authorize(q.mode)
+          await saveProof(q)
+          return {terms:q, commitment:existing.commitment,signature:existing.issuer_signature??undefined}
         }
         const [policy] = await tx`SELECT *, floor(extract(epoch FROM statement_timestamp()))::int AS issued
           FROM resource_policies WHERE resource=${resource} AND active AND request_hash=${requestHash}`
         if (!policy) throw new StoreError('NOT_FOUND')
+        await authorize(policy.strict_deployment===null?'standard':'strict')
+        if (buyer && new URL(buyer.url).origin!==policy.public_origin) throw new StoreError('INVALID_PROOF')
+        const identity = {operatorId,merchantId,payer,payId:randomBytes(32).toString('hex')}
+        let profile:Pick<StrictTerms,'mode'|'settlement'>|{mode:'standard',settlement:null}=
+          {mode:'standard',settlement:null}
+        if (policy.strict_deployment!==null) {
+          if (!admission?.issuer || buyer?.mode!=='strict') throw new StoreError('STRICT_UNAVAILABLE')
+          try {
+            const height=await strictHeight(admission.chain,identity,policy.strict_deployment)
+            profile={mode:'strict',settlement:{...policy.strict_deployment,expiryHeight:height+24}}
+          } catch { throw new StoreError('STRICT_UNAVAILABLE') }
+        }
         const terms: Quote = {
-          operatorId, merchantId, purchaseId, payId:randomBytes(32).toString('hex'),
-          requestHash, deliveryHash, payer, resourceHash:hash('sha256',resource + ':' + policy.version),
+          ...identity, purchaseId,
+          requestHash, deliveryHash, resourceHash:hash('sha256',resource + ':' + policy.version),
           subjectHash:null, payee:policy.payee, amount:String(policy.amount), depth:policy.depth,
           sponsorship:policy.sponsorship, sponsor:policy.sponsor, issued:policy.issued,
-          expires:policy.issued + 120, mode:'standard', settlement:null,
+          expires:policy.issued + 120, ...profile,
         }
         let digest: string
         try { digest = commitment(terms) } catch { throw new StoreError('INVALID_REQUEST') }
-        await tx`INSERT INTO offers(operator_id,merchant_id,purchase_id,pay_id,resource,version,terms,commitment)
+        let signature:string|undefined
+        if (terms.mode==='strict') {
+          try {
+            if (!admission?.issuer) throw Error('NO_ISSUER')
+            signature=await admission.issuer.sign(terms)
+            paymentOption(terms,signature)
+          } catch { throw new StoreError('STRICT_UNAVAILABLE') }
+        }
+        const [persisted]=await tx`INSERT INTO offers(operator_id,merchant_id,purchase_id,pay_id,resource,version,terms,commitment,issuer_signature)
           VALUES (${operatorId},${merchantId},${purchaseId},${terms.payId},${resource},${policy.version},
-            ${tx.json(terms)},${digest})`
-        await authorize(terms)
-        return {terms, commitment:digest}
+            ${tx.json(terms)},${digest},${signature??null}) RETURNING terms`
+        await saveProof(terms)
+        return {terms:persisted.terms, commitment:digest,signature}
       })
     },
     claimEvent(scope: Scope) {
@@ -162,16 +191,19 @@ export function repository(db: postgres.Sql, admission?: Admission) {
           } catch { throw new StoreError('NOT_FOUND') }
         }
         const [attempt]=await tx`SELECT state,tx_id,error FROM sponsor_attempts WHERE pay_id=${payId}`
+        const s=row.terms.settlement
+        const strict=s?{settlementContract:s.contract,writerGeneration:String(s.generation),
+          guard:s.guard,expiryHeight:s.expiryHeight,issuerKeyId:s.issuerKeyId,version:s.version}:{}
         const settlement = !attempt ? 'not_started' : attempt.state==='denied' ? 'failed' :
           ['submitted','spent'].includes(attempt.state) ? 'submitted' :
           ['review','broadcasting'].includes(attempt.state) ? 'reconciling' : 'pending'
         const view=attempt?.tx_id && await projection(tx,payId)
         if (view) {
           const {observed,...details}=view
-          return {payId,mode:row.terms.mode,payee:row.terms.payee,network:'stacks:2147483648',
+          return {...strict,payId,mode:row.terms.mode,payee:row.terms.payee,network:'stacks:2147483648',
             quote:'admitted',txId:attempt.tx_id,confirmations:{observed,required:row.terms.depth},...details}
         }
-        return {payId, mode:row.terms.mode, network:'stacks:2147483648',
+        return {...strict,payId, mode:row.terms.mode, network:'stacks:2147483648',
           quote:attempt ? 'admitted' : row.expired ? 'expired' : 'issued', settlement, delivery:'ungranted',
           txId:attempt?.tx_id ?? undefined, error:attempt?.error ?? undefined,
           confirmations:{observed:0,required:row.terms.depth}, canResume:false}

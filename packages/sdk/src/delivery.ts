@@ -1,7 +1,8 @@
 import { paymentHeaders } from './index.js'
 
 // Server-side only. The backend supplies the canonical URL and trusted facilitator origin.
-export async function deliverStandard(input:{
+export async function deliverPayment(input:{
+  mode?:'standard'|'strict'
   base:string,credential:string,payId:string,url:string,proof:Record<string,string>,resourceHash?:string,waitMs?:number
 },handler:()=>Promise<Response>) {
   const {base,credential,payId,url,proof}=input
@@ -17,7 +18,7 @@ export async function deliverStandard(input:{
   const pay=proof['tollguard-operation']==='pay'
   const waitMs=pay?input.waitMs:undefined
   const grant=await fetch(base+'/buyer'+path+(pay?'':'/delivery'),{method:'POST',redirect:'error',
-    headers:{...forwarded,...headers},body:JSON.stringify({url,resourceHash:input.resourceHash,waitMs}),
+    headers:{...forwarded,...headers},body:JSON.stringify({url,resourceHash:input.resourceHash,waitMs,mode:input.mode??'standard'}),
     signal:AbortSignal.timeout(5000+(waitMs??0))})
   if (grant.status===202 && pay) {
     const pending=await grant.json()

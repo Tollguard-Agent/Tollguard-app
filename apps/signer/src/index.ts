@@ -3,13 +3,14 @@ import { DatabaseSync } from 'node:sqlite'
 import { closeSync, lstatSync, openSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
 import { getAddressFromPrivateKey, deserializeTransaction, sponsorTransaction } from '@stacks/transactions'
-import { amount, fingerprint, inspectOrigin, inspectSigned, preflight, vault, SponsorError,
+import { allowedWriter,type Deployment,amount, fingerprint, inspectOrigin, inspectSigned, preflight, vault, SponsorError,
   type Authority,type Chain,type Decision,type Order,type TLS } from '@tollguard/sponsorship'
 
 export type WalletPolicy = {
   mode:'managed'|'byos'
   operatorId:string
   merchants:Record<string,string[]> // independently approved payees per merchant
+  writers?:Deployment[]
   maxFee:bigint
   daily:bigint
 }
@@ -64,6 +65,7 @@ export function openAuthority({file,create,key,privateKey,chain,policy}:Options)
       const fee=amount(order.fee)
       if (!/^[a-f0-9]{64}$/.test(order.id) || q.sponsor!==address || q.operatorId!==policy.operatorId ||
           q.sponsorship!==policy.mode || !policy.merchants[q.merchantId]?.includes(q.payee) ||
+          (q.mode==='strict' && !allowedWriter(q,policy.writers??[])) ||
           fee<=0n || fee>policy.maxFee) return deny(order,'SPONSOR_POLICY')
       const origin=await inspectOrigin(q,order.origin)
       let account

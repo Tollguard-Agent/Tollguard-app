@@ -1,12 +1,12 @@
 import { commitment } from '@tollguard/protocol'
 import { queue } from '@tollguard/storage'
-import { inspectSigned,inspectOrigin,vault,type Authority,type Chain,type Order } from '@tollguard/sponsorship'
+import { strictHeight,inspectSigned,inspectOrigin,vault,type Authority,type Chain,type Order } from '@tollguard/sponsorship'
 
 export type Route = {mode:'managed'|'byos',operatorId:string,sponsor:string,authority:Authority}
 type Config = {jobs:ReturnType<typeof queue>,routes:Route[],chain:Chain,key:Buffer}
 const denials=new Set(['SPONSOR_INSUFFICIENT_STX','SPONSOR_POLICY','PAYER_INSUFFICIENT_SBTC',
   'FEE_CHANGED','SPONSOR_BUSY','SPONSOR_NONCE_CONFLICT','PAYER_NONCE_MISMATCH',
-  'SPONSOR_BUDGET_EXCEEDED','QUOTE_EXPIRED','DEPENDENCY_UNAVAILABLE'])
+  'SPONSOR_BUDGET_EXCEEDED','QUOTE_EXPIRED','STRICT_UNAVAILABLE','DEPENDENCY_UNAVAILABLE'])
 
 export function worker({jobs,routes,chain,key}:Config) {
   const cipher=vault(key)
@@ -59,6 +59,14 @@ export function worker({jobs,routes,chain,key}:Config) {
           bytes=cipher.open(id+':signed',job.signed_box)
           if (await inspectSigned(order,{state:'signed',nonce:job.sponsor_nonce,bytes})!==txId)
             throw Error('TXID_MISMATCH')
+        }
+        if (q.settlement) {
+          try { await strictHeight(chain,q,q.settlement,q.settlement.expiryHeight) }
+          catch { await update({state:'review',error:'STRICT_UNAVAILABLE'});return true }
+        }
+        if (q.expires*1000<=Date.now()) {
+          await update({state:'review',error:'SIGNED_NOT_SENT'})
+          return true
         }
         // Another worker can only observe the exact txId after this transition.
         await update({state:'broadcasting'},false)

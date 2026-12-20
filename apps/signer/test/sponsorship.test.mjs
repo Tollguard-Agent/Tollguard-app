@@ -2,13 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { once } from 'node:events'
-import { X509Certificate,hash,randomBytes } from 'node:crypto'
+import { generateKeyPairSync,X509Certificate,hash,randomBytes } from 'node:crypto'
 import { mkdtempSync,readFileSync,rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { deserializeTransaction,getAddressFromPrivateKey,privateKeyToPublic,randomPrivateKey } from '@stacks/transactions'
-import { paymentOption,deliveryHash } from '@tollguard/protocol'
-import { remoteAuthority } from '@tollguard/sponsorship'
+import { Cl,deserializeTransaction,getAddressFromPrivateKey,privateKeyToPublic,randomPrivateKey } from '@stacks/transactions'
+import { commitment,paymentOption,deliveryHash } from '@tollguard/protocol'
+import { executeStrict,guard } from './strict-simnet.mjs'
+import { strictIssuer,strictHeight,testnetNode,remoteAuthority } from '@tollguard/sponsorship'
 import { openAuthority,signerServer } from '../dist/index.js'
 import { worker } from '../../worker/dist/index.js'
 import { facilitator } from '../../api/dist/facilitator.js'
@@ -34,7 +35,7 @@ function certificate(dir,name) {
   return {key:readFileSync(key),cert:readFileSync(cert)}
 }
 
-async function setup(t,mode,daily=900n,depth=2) {
+async function setup(t,mode,daily=900n,depth=2,strict=false) {
   const dir=mkdtempSync(join(tmpdir(),'tg-sponsor-'))
   const operator=id(),merchant=id(),delegation=id(),credential=id()
   const privateKey=randomPrivateKey(), sponsor=getAddressFromPrivateKey(privateKey,'testnet')
@@ -43,7 +44,17 @@ async function setup(t,mode,daily=900n,depth=2) {
   const key=randomBytes(32),jobs=queue(work)
   const app=workerConfig=>worker({key,jobs,chain,routes:[{operatorId:operator,sponsor,mode,authority:workerConfig}]})
   const data={nonce:7n,stx:300n,sats:125n,fee:300n,seen:'unknown',broadcasts:0,signs:0,lookups:0}
+  const issuerKey=randomPrivateKey()
+  const writers=[1,2].map(version=>({contract:guard.split('.')[0]+'.settlement-v'+version,version,guard,
+    generation:version,issuerKeyId:hash('sha256',Buffer.from(privateKeyToPublic(issuerKey),'hex'))}))
+  const issuer=strictIssuer([{operatorId:operator,privateKey:issuerKey,writers}])
   const chain={
+    async strict(intent,writer) {
+      data.guardReads=(data.guardReads??0)+1
+      if (data.guardReads===data.revokeAt) data.blocked=true
+      if (data.blocked || intent.operatorId!==operator || !writers.some(w=>w.contract===writer.contract)) throw Error()
+      return data.height??98
+    },
     async payer(){if (data.outage) throw Error('offline'); return {available:data.sats,nonce:data.payerNonce??0n}},
     async sponsor(){return {available:data.stx,nonce:data.nonce,busy:data.busy}},
     async estimate(){return data.fee},
@@ -60,7 +71,7 @@ async function setup(t,mode,daily=900n,depth=2) {
     },
   }
   const options={file:join(dir,'authority.sqlite'),key:randomBytes(32),chain,privateKey,
-    policy:{operatorId:operator,mode,merchants:{[merchant]:[payee]},daily,maxFee:300n}}
+    policy:{operatorId:operator,mode,writers:strict?writers:[],merchants:{[merchant]:[payee]},daily,maxFee:300n}}
   let journal=openAuthority({...options,create:true})
   const proxy={
     async sign(order){data.signs++;data.order=order;return journal.sign(order)},
@@ -75,7 +86,7 @@ async function setup(t,mode,daily=900n,depth=2) {
     if (data.dropSign) throw Error('lost response')
     return result
   }}
-  const api=await listen(t,facilitator(repository(db,{chain,key})))
+  const api=await listen(t,facilitator(repository(db,{chain,key,issuer:strict?issuer:undefined})))
   const base='http://'+api+'/internal/v1/'+operator+'/'+merchant
   const auth={authorization:'Bearer '+credential,'content-type':'application/json'}
   admin(`BEGIN;
@@ -86,6 +97,9 @@ async function setup(t,mode,daily=900n,depth=2) {
     INSERT INTO sponsor_limits VALUES ('wallet','${sponsor}',1200),('merchant','${operator}:${merchant}',900),
       ('delegation','${operator}:${delegation}',600);
     COMMIT;`)
+  const rotate=writer=>admin(`UPDATE resource_policies SET strict_deployment='${JSON.stringify(writer)}'
+    WHERE operator_id='${operator}'`)
+  if (strict) rotate(writers[0])
   const store=openPurchaseStore({path:join(dir,'buyer.sqlite'),agentId:'test',key:randomBytes(32),create:true})
   t.after(async()=>{
     store.close();journal.close()
@@ -144,7 +158,7 @@ async function setup(t,mode,daily=900n,depth=2) {
     assert.equal(await app(authority)(r.attempt_id),true)
     return row(payId)
   }
-  return {store,credential,buy,row,advance,data,remote,actor,operator,sponsor,delegation,merchant,work,base,auth,
+  return {writers,rotate,chain,policy:options.policy,store,credential,buy,row,advance,data,remote,actor,operator,sponsor,delegation,merchant,work,base,auth,
     restart(){journal.close();journal=openAuthority(options)}}
 }
 
@@ -288,6 +302,19 @@ function chainFixture(ctx,payId) {
     contract_call:{contract_id:testnet.token,function_name:'transfer'},tx_result:{hex:'0x0703'},
     event_count:1,events:[{event_type:'fungible_token_asset',asset:{asset_event_type:'transfer',
       asset_id:testnet.token+'::'+testnet.asset,sender:data.q.payer,recipient:payee,amount:'125'}}]}
+  if (data.q.mode==='strict') {
+    const q=data.q,s=q.settlement
+    tx.contract_call={contract_id:s.contract,function_name:'settle'}
+    const event=Cl.tuple({
+      key:Cl.tuple({operator:Cl.bufferFromHex(q.operatorId),merchant:Cl.bufferFromHex(q.merchantId),
+        pay:Cl.bufferFromHex(payId)}),
+      consumption:Cl.tuple({digest:Cl.bufferFromHex(commitment(q)),writer:Cl.principal(s.contract),
+        generation:Cl.uint(s.generation),height:Cl.uint(100)}),
+    })
+    tx.events.unshift({event_type:'smart_contract_log',contract_log:{
+      contract_id:s.guard,topic:'print',value:{hex:'0x'+Cl.serialize(event)}}})
+    tx.event_count=2
+  }
   async function read(path) {
     if (state.offline) throw Error()
     if (path==='/v2/info') return {network_id:testnet.chainId,stacks_tip_height:state.tip,stacks_tip:b(state.tip).slice(2)}
@@ -464,12 +491,14 @@ async function merchant(t,framework,route,handler) {
   return 'http://'+await listen(t,isExpress?createServer(app):createAdaptorServer({fetch:app.fetch}))
 }
 
-for (const framework of ['Express','Hono']) for (const scenario of ['fast','fast-byos','pending','race']) {
+for (const strict of [false,true]) for (const framework of ['Express','Hono']) for (const scenario of ['fast','fast-byos','pending','race']) {
   const mode=['pending','fast-byos'].includes(scenario)?'byos':'managed'
-  test('M06 · '+framework+' '+mode+' '+scenario+' · x402 v2 HTTP Standard',async t=>{
-    const ctx=await setup(t,mode)
+  test((strict?'M08':'M06')+' · '+framework+' '+mode+' '+scenario+' · x402 v2 HTTP',async t=>{
+    const ctx=await setup(t,mode,900n,2,strict)
+    const deployment=ctx.writers[scenario==='fast-byos'?1:0]
+    if (strict) ctx.rotate(deployment)
     const {base,credential,data,operator,merchant:merchantId,store,sponsor,advance,row}=ctx
-    const route={base,credential,origin,path:'/daily',version:1,resource:'daily',amountSats:125n,
+    const route={base,credential,origin,mode:strict?'strict':'standard',path:'/daily',version:1,resource:'daily',amountSats:125n,
       waitMs:scenario==='pending'?0:8000}
     let executions=0,signatures=0,legacy=0
     const handler=async()=>{
@@ -497,13 +526,41 @@ for (const framework of ['Express','Hono']) for (const scenario of ['fast','fast
     async function confirm() {
       const {payId}=data.q
       for (let i=0;i<120 && !(await row(payId));i++) await delay(25)
+      if (strict && scenario==='pending') {
+        assert.equal(data.q.sponsorship,'byos')
+        assert.equal(data.q.sponsor,sponsor)
+      }
       assert.equal((await advance(payId)).state,'submitted')
       const fixture=chainFixture(ctx,payId)
       fixture.state.tip=101
-      assert.equal((await fixture.tick()).settlement,'confirmed')
+      if (strict) {
+        const {tx}=fixture
+        assert.equal(tx.contract_call.contract_id,deployment.contract)
+        const log=tx.events[0].contract_log
+        if (scenario==='pending' || scenario==='fast-byos') {
+          log.value.hex=executeStrict(data.q,data.bytes)
+          t.diagnostic('Clarity V'+deployment.version+' · signed arguments, G1 consumption, 125 sats, replay rejected')
+        }
+        for (const [obj,name,bad] of [[log,'contract_id',deployment.contract],[log.value,'hex','0x03'],
+          [tx.contract_call,'function_name','transfer'],[tx.events[1].asset,'amount','1']]) {
+          const saved=obj[name];obj[name]=bad
+          assert.equal((await fixture.tick()).error,'INVALID_STRICT_EVIDENCE')
+          obj[name]=saved
+        }
+        assert.equal((await fixture.tick()).canResume,true)
+        fixture.state.fork=100
+        assert.equal((await fixture.tick()).error,'REORG')
+        assert.equal((await fixture.status()).canResume,false)
+        fixture.state.fork=Infinity
+        if (scenario==='pending') data.blocked=true // retirement after inclusion
+      }
+      const status=await fixture.tick()
+      assert.equal(status.settlement,'confirmed')
+      if (strict) assert.equal(status.settlementContract,deployment.contract)
     }
     const client=routeX402({origin,wallet,store,network:'testnet',operatorId:operator,merchantId,
-      resources:{'/daily':{resource:'daily',version:1,mode:'standard',payee,depth:2,sponsors:{[mode]:sponsor}}},
+      resources:{'/daily':{resource:'daily',version:1,...(strict?
+        {mode:'strict',settlement:deployment,currentHeight:async()=>98}:{mode:'standard'}),payee,depth:2,sponsors:{[mode]:sponsor}}},
       async transport(target,init) {
         try {
           const h=init.headers,op=h['tollguard-operation']
@@ -518,7 +575,7 @@ for (const framework of ['Express','Hono']) for (const scenario of ['fast','fast
             const secret=journal(store).read(operationId).purchase.secret
             key=createPrivateKey({key:Buffer.from(secret,'base64'),type:'pkcs8',format:'der'})
             const bytes=Buffer.from(msg.payload.transaction,'base64')
-            const offset=bytes.indexOf(Buffer.from(msg.accepted.extra.tollguard.Q,'hex'))
+            const offset=bytes.indexOf(Buffer.from(strict?msg.accepted.extra.tollguard.signature:msg.accepted.extra.tollguard.Q,'hex'))
             assert.ok(offset>=0)
             bytes[offset]^=1
             msg.payload.transaction=bytes.toString('base64')
@@ -543,6 +600,29 @@ for (const framework of ['Express','Hono']) for (const scenario of ['fast','fast
             sizes.required=raw.length
             PaymentRequiredV2Schema.parse(decodePaymentRequiredHeader(raw))
             data.q=decodePaymentRequiredHeader(raw).accepts[0].extra.tollguard.terms
+            if (strict) {
+              assert.equal(data.q.settlement.expiryHeight,122)
+              const fresh=async()=>signGet(url,'quote',{'tollguard-merchant':merchantId,
+                'tollguard-purchase-id':data.q.purchaseId,'tollguard-payer':data.q.payer},
+                createPrivateKey({key:Buffer.from(journal(store).read(operationId).purchase.secret,'base64'),
+                  type:'pkcs8',format:'der'}))
+              if (scenario==='pending') {
+                const managed=getAddressFromPrivateKey(randomPrivateKey(),'testnet')
+                admin(`UPDATE resource_policies SET strict_deployment='${JSON.stringify(ctx.writers[1])}',
+                  sponsorship='managed',sponsor='${managed}' WHERE operator_id='${operator}'`)
+                const again=await fetch(other+'/daily',{headers:await fresh()})
+                assert.equal(again.headers.get('payment-required'),raw)
+                const next=await newQuote(host,merchantId)
+                assert.equal(next.sponsor,managed)
+                assert.equal(next.sponsorship,'managed')
+                assert.equal(next.settlement.contract,ctx.writers[1].contract)
+                assert.notEqual(next.payId,data.q.payId)
+                ctx.rotate(ctx.writers[0])
+                assert.equal((await newQuote(host,merchantId)).settlement.contract,ctx.writers[0].contract)
+                ctx.rotate(ctx.writers[1])
+                t.diagnostic('X14 · new V2 Managed, rollback V1, pending V1 BYOS unchanged')
+              }
+            }
             assert.equal((await fetch(other+'/daily',{headers:quote})).status,400)
             assert.equal((await fetch(other+'/v1/payments/'+data.q.payId)).status,404)
           }
@@ -588,5 +668,79 @@ for (const framework of ['Express','Hono']) for (const scenario of ['fast','fast
     assert.deepEqual(calls,scenario==='pending'?['quote','pay','status','resume']:['quote','pay'])
     assert.deepEqual([executions,signatures,data.broadcasts,legacy],[1,1,1,1])
     t.diagnostic('x402/core 2.34.0 · header bytes '+JSON.stringify(sizes)+' · 1 signature, 1 broadcast, 1 execution')
+  })
+}
+
+async function newQuote(host,merchantId) {
+  const proof=await signGet(origin+'/daily','quote',{'tollguard-merchant':merchantId,
+    'tollguard-purchase-id':id(),'tollguard-payer':getAddressFromPrivateKey(randomPrivateKey(),'testnet')},
+    generateKeyPairSync('ed25519').privateKey)
+  const response=await fetch(host+'/daily',{headers:proof})
+  assert.equal(response.status,402)
+  return decodePaymentRequiredHeader(response.headers.get('payment-required')).accepts[0].extra.tollguard.terms
+}
+
+test('M08 · U13 pinned guard RPC, fork, sealed or paused guard, consumed K and expiry margin',async()=>{
+  const intent={operatorId:id(),merchantId:id(),payId:id(),payer:payee}
+  const writer={contract:payee+'.settlement-v1',guard:payee+'.replay-guard',generation:7,
+    issuerKeyId:id(),version:1}
+  const head=id(),parent=id(),hash=id()
+  let fault='',calls=0
+  const chain=testnetNode('https://node.example',false,async(url,init)=>{
+    const {pathname,searchParams}=new URL(url)
+    if (pathname==='/v2/info') {
+      calls++
+      return Response.json({network_id:testnet.chainId,stacks_tip:hash,stacks_tip_height:100})
+    }
+    if (pathname==='/extended/v2/blocks/100') return Response.json({
+      hash:'0x'+hash,canonical:true,height:100,index_block_hash:'0x'+(fault==='fork'&&calls>1?id():head),
+      parent_index_block_hash:'0x'+parent,block_time:Math.floor(Date.now()/1000)-(fault==='stale'?180:0)})
+    assert.equal(init.method,'POST')
+    const fn=pathname.split('/').at(-1)
+    const index=searchParams.get('tip')
+    assert.ok(index===head||index===parent)
+    const args=JSON.parse(init.body).arguments
+    if (fn==='get-status') return Response.json({okay:true,result:'0x'+Cl.serialize(Cl.tuple({
+      operator:Cl.bufferFromHex(fault==='domain'?id():intent.operatorId),paused:Cl.bool(fault==='pause'),
+      successor:fault==='seal'?Cl.some(Cl.principal(writer.guard)):Cl.none()}))})
+    if (fn==='get-consumption') return Response.json({okay:true,result:fault==='used'?'0x0a03':'0x09'})
+    assert.equal(fn,'check-writer')
+    assert.equal(args[0],'0x'+Cl.serialize(Cl.principal(writer.contract)))
+    return Response.json({okay:true,result:(fault==='prior'&&index===parent)||fault==='revoked'?'0x04':'0x0703'})
+  })
+  assert.equal(await strictHeight(chain,intent,writer,104),100)
+  await assert.rejects(strictHeight(chain,intent,writer,103),/STRICT_MARGIN/)
+  for (fault of ['fork','domain','pause','seal','used','prior','revoked','stale']) {
+    calls=0
+    await assert.rejects(strictHeight(chain,intent,writer,124),/STRICT_UNAVAILABLE|STALE_GUARD/,fault)
+  }
+})
+
+for (const fault of ['untrusted','revoked-before-sign','revoked-before-send']) {
+  test('M08 · fail closed at '+fault,async t=>{
+    const ctx=await setup(t,'managed',900n,2,true)
+    const {base,credential,merchant:merchantId,store,operator,sponsor,data,writers,work}=ctx
+    const host=await merchant(t,'Express',{base,credential,origin,mode:'strict',path:'/daily',
+      version:1,resource:'daily',amountSats:125n,waitMs:0},async()=>assert.fail('unexpected delivery'))
+    const payer=randomPrivateKey()
+    const wallet=stacksWallet({publicKey:privateKeyToPublic(payer),nextNonce:async()=>0n,
+      authorize:async signer=>signer.signOrigin(payer)})
+    const buyer=createTollguardClient({origin,network:'testnet',wallet,operatorId:operator,merchantId,store,
+      resources:{'/daily':{resource:'daily',version:1,payee,depth:2,mode:'strict',settlement:writers[0],
+        currentHeight:async()=>98,sponsors:{managed:sponsor}}},
+      async transport(url,init){
+        const r=await fetch(host+new URL(url).pathname,init)
+        return new Response(r.body,{status:r.status,headers:r.headers})
+      }})
+    const purchase=await buyer.get('/daily',{operationId:id(),maxSats:125n})
+    assert.equal(purchase.status,'pending',purchase.code)
+    const [offer]=await work`SELECT pay_id FROM offers WHERE terms->>'operatorId'=${operator}`
+    if (fault==='untrusted') ctx.policy.writers=[]
+    else data.revokeAt=data.guardReads+(fault==='revoked-before-sign'?1:2)
+    const job=await ctx.advance(offer.pay_id)
+    assert.equal(job.state,fault==='revoked-before-send'?'review':'denied')
+    assert.equal(job.error,fault==='untrusted'?'SPONSOR_POLICY':'STRICT_UNAVAILABLE')
+    assert.equal(data.broadcasts,0)
+    assert.equal(Boolean(job.signed_box),fault==='revoked-before-send')
   })
 }

@@ -19,13 +19,13 @@ export async function projection(tx:postgres.TransactionSql,id:string) {
     canResume:settlement==='confirmed' && !r.incident && r.delivery==='ungranted'}
 }
 
-export async function reserve(tx:postgres.TransactionSql,id:string,url:string,proof:Headers,resourceHash?:string) {
+export async function reserve(tx:postgres.TransactionSql,id:string,url:string,proof:Headers,resourceHash?:string,mode:string="standard") {
   const [row]=await tx`SELECT terms,commitment,public_origin FROM offers
     JOIN resource_policies USING(operator_id,merchant_id,resource,version) WHERE pay_id=${id}`
   if (!row) throw new StoreError('NOT_FOUND')
   const q:Quote=row.terms
   try {
-    if ((resourceHash!==undefined && resourceHash!==q.resourceHash) || q.mode!=='standard' || commitment(q)!==row.commitment || typeof url!=='string' ||
+    if ((resourceHash!==undefined && resourceHash!==q.resourceHash) || q.mode!==mode || commitment(q)!==row.commitment || typeof url!=='string' ||
         hash('sha256','GET\n'+url)!==q.requestHash || new URL(url).origin!==row.public_origin ||
         proof['tollguard-resume']!==id || proof['tollguard-purchase-id']!==q.purchaseId ||
         proof['tollguard-payer']!==q.payer || proof['tollguard-merchant']!==q.merchantId) throw Error()

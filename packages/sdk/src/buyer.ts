@@ -183,11 +183,13 @@ export function createTollguardClient(config:BuyerConfig) {
         if (status.payId !== q.payId || status.mode !== q.mode || status.network !== network ||
             status.quote !== 'admitted' || status.confirmations?.required !== q.depth ||
             (q.settlement && (status.settlementContract !== q.settlement.contract ||
-              status.writerGeneration !== String(q.settlement.generation)))) return review('STATUS_MISMATCH')
+              status.writerGeneration !== String(q.settlement.generation) ||
+              status.guard !== q.settlement.guard || status.version !== q.settlement.version ||
+              status.issuerKeyId !== q.settlement.issuerKeyId || status.expiryHeight !== q.settlement.expiryHeight))) return review('STATUS_MISMATCH')
         if (status.settlement === 'failed' && status.delivery === 'ungranted' &&
             ['SPONSOR_INSUFFICIENT_STX','PAYER_INSUFFICIENT_SBTC','SPONSOR_BUSY','SPONSOR_POLICY',
               'SPONSOR_BUDGET_EXCEEDED','SPONSOR_NONCE_CONFLICT','PAYER_NONCE_MISMATCH','FEE_CHANGED',
-              'QUOTE_EXPIRED','DEPENDENCY_UNAVAILABLE'].includes(status.error)) return review(status.error)
+              'QUOTE_EXPIRED','STRICT_UNAVAILABLE','DEPENDENCY_UNAVAILABLE'].includes(status.error)) return review(status.error)
         if (status.delivery !== 'ungranted') return review('DELIVERY_UNCERTAIN')
         if (['pending','submitted','included'].includes(status.settlement) && status.canResume === false) {
           const nextCheck = retryAt(response)
@@ -238,7 +240,7 @@ export function createTollguardClient(config:BuyerConfig) {
           const {expiryHeight,...deployment} = q.settlement
           if (!isDeepStrictEqual(deployment,policy.settlement)) return rejectOffer('DEPLOYMENT_MISMATCH')
           const height = await policy.currentHeight()
-          if (!Number.isSafeInteger(height) || height<0 || expiryHeight-height<4) return rejectOffer('STRICT_MARGIN')
+          if (!Number.isSafeInteger(height) || height<0 || expiryHeight-height<4 || expiryHeight-height>24) return rejectOffer('STRICT_MARGIN')
         }
       } catch (error) {
         if (error instanceof ConcurrentUpdate) throw error
@@ -264,7 +266,7 @@ export function createTollguardClient(config:BuyerConfig) {
       if (now()>=q.expires) return review('QUOTE_EXPIRED')
       if (policy.mode === 'strict' && q.settlement) {
         const height = await policy.currentHeight()
-        if (!Number.isSafeInteger(height) || height<0 || q.settlement.expiryHeight-height<4)
+        if (!Number.isSafeInteger(height) || height<0 || q.settlement.expiryHeight-height<4 || q.settlement.expiryHeight-height>24)
           return review('STRICT_MARGIN')
       }
       const paid = await send(p,'pay',p.url,{'payment-signature':submitted.payment})

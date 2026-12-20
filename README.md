@@ -1,6 +1,6 @@
 # Tollguard
 
-Tollguard se desarrolla desde cero en este monorepo para cobrar acceso a recursos HTTP con sBTC en Stacks. M1 está en desarrollo. El facilitador local guarda ofertas en PostgreSQL. El simulador en memoria se usa en pruebas. El motor Standard admite órdenes de patrocinio Managed y BYOS con configuración explícita. La difusión de prueba pública está desactivada por defecto. El [observador Standard](apps/worker/README.md) verifica pagos y habilita la entrega inmediata o por reanudación.
+Tollguard se desarrolla desde cero en este monorepo para cobrar acceso a recursos HTTP con sBTC en Stacks. M1 está en desarrollo. El facilitador local guarda ofertas en PostgreSQL. El simulador en memoria se usa en pruebas. Standard y [Strict](docs/strict-http.md) admiten órdenes de patrocinio Managed y BYOS con configuración explícita. La difusión de prueba pública está desactivada por defecto. El [observador](apps/worker/README.md) verifica pagos y habilita la entrega inmediata o por reanudación.
 
 [Fase cero · Arquitectura abierta y servicio administrado](docs/architecture/README.md) · [06 · Implementación M1](docs/architecture/06-implementation.md) · [Plan y responsables](docs/M1.md) · [Nombre y redirección](MIGRATION.md) · [Dependencias](docs/OSS.md) · [Evidencias](evidence/m1/README.md)
 

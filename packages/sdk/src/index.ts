@@ -72,5 +72,5 @@ export class LocalLedger {
     return ready
   }
 }
-export { deliverStandard } from './delivery.js'
+export { deliverPayment, deliverPayment as deliverStandard } from './delivery.js'
 export * from './merchant.js'

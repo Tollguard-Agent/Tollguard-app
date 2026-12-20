@@ -64,17 +64,17 @@ export function facilitator(store: ReturnType<typeof repository>) {
             try { key=deliveryHash(proof['tollguard-delivery-key']) } catch { throw new StoreError('INVALID_PROOF') }
             const offer=await store.issue(scope,{resource:data.resource,requestHash:hash('sha256','GET\n'+data.url),
               purchaseId:proof['tollguard-purchase-id'],payer:proof['tollguard-payer'],deliveryHash:key},
-              {url:data.url,proof})
+              {url:data.url,proof,mode:data.mode})
             if (offer.terms.expires<=Date.now()/1000) return reply(410,{error:'QUOTE_EXPIRED'})
             return reply(200,offer)
           }
-          if (Object.keys(data).some(k=>!['url','resourceHash','waitMs'].includes(k)))
+          if (Object.keys(data).some(k=>!['url','resourceHash','waitMs','mode'].includes(k)))
             throw new StoreError('INVALID_REQUEST')
           if (path[5]==='delivery') {
-            const grant=await store.reserve(scope,path[4],data.url,proof,data.resourceHash)
+            const grant=await store.reserve(scope,path[4],data.url,proof,data.resourceHash,data.mode)
             return reply(grant.error?409:200,grant)
           }
-          const result=await store.admit(scope,path[4],data.url,proof,data.resourceHash,data.waitMs)
+          const result=await store.admit(scope,path[4],data.url,proof,data.resourceHash,data.waitMs,data.mode)
           if ('token' in result) return reply(200,result)
           res.setHeader('Location','/v1/payments/'+path[4])
           res.setHeader('Retry-After','2')
@@ -88,7 +88,7 @@ export function facilitator(store: ReturnType<typeof repository>) {
         if (error.message==='PAYER_INSUFFICIENT_SBTC') return reply(422,{error:error.message})
         if (error.message==='QUOTE_EXPIRED') return reply(410,{error:error.message})
         if (error.message==='SPONSOR_POLICY') return reply(403,{error:error.message})
-        if (error.message.startsWith('SPONSOR_') || error.message==='DEPENDENCY_UNAVAILABLE')
+        if (error.message.startsWith('SPONSOR_') || error.message==='STRICT_UNAVAILABLE' || error.message==='DEPENDENCY_UNAVAILABLE')
           return reply(503,{error:error.message})
         if (['PAYMENT_REPLAY','PAYER_NONCE_CONFLICT','PAYMENT_IN_PROGRESS','PAYER_NONCE_MISMATCH'].includes(error.message))
           return reply(409,{error:error.message})

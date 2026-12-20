@@ -2,16 +2,16 @@ import { randomBytes,hash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import type postgres from 'postgres'
 import { commitment,verifyGet,paymentOption,type Quote,type Headers } from '@tollguard/protocol'
-import { inspectOrigin,preflight,vault,SponsorError,type Chain } from '@tollguard/sponsorship'
+import { inspectOrigin,preflight,vault,SponsorError,type Chain,type Issuer } from '@tollguard/sponsorship'
 
-export type Admission = {chain:Chain,key:Buffer}
+export type Admission = {chain:Chain,key:Buffer,issuer?:Issuer}
 
-export async function admit(tx:postgres.TransactionSql,config:Admission,payId:string,url:string,proof:Headers,resourceHash?:string) {
-  const [offer]=await tx`SELECT terms,commitment,public_origin FROM offers
+export async function admit(tx:postgres.TransactionSql,config:Admission,payId:string,url:string,proof:Headers,resourceHash?:string,mode:string="standard") {
+  const [offer]=await tx`SELECT terms,commitment,public_origin,issuer_signature FROM offers
     JOIN resource_policies USING(operator_id,merchant_id,resource,version) WHERE pay_id=${payId}`
   if (!offer) throw new SponsorError('NOT_FOUND')
   const q:Quote=offer.terms
-  if ((resourceHash!==undefined && resourceHash!==q.resourceHash) || q.mode!=='standard' || commitment(q)!==offer.commitment ||
+  if ((resourceHash!==undefined && resourceHash!==q.resourceHash) || q.mode!==mode || commitment(q)!==offer.commitment ||
       proof['tollguard-payer']!==q.payer || proof['tollguard-merchant']!==q.merchantId ||
       proof['tollguard-purchase-id']!==q.purchaseId || typeof url!=='string' ||
       hash('sha256','GET\n'+url)!==q.requestHash || new URL(url).origin!==offer.public_origin)
@@ -28,7 +28,7 @@ export async function admit(tx:postgres.TransactionSql,config:Admission,payId:st
     const raw=Buffer.from(encoded,'base64')
     const msg=JSON.parse(raw.toString())
     if (raw.toString('base64')!==encoded || msg.x402Version!==2 || msg.payload.payId!==payId ||
-        !isDeepStrictEqual(msg.accepted,paymentOption(q))) throw Error('INVALID_PAYMENT')
+        !isDeepStrictEqual(msg.accepted,paymentOption(q,offer.issuer_signature??undefined))) throw Error('INVALID_PAYMENT')
     const bytes=Buffer.from(msg.payload.transaction,'base64')
     if (bytes.toString('base64')!==msg.payload.transaction) throw Error('INVALID_BYTES')
     origin=bytes.toString('hex')

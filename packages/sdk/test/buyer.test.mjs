@@ -58,7 +58,9 @@ function setup(t, mode='standard', sponsorship='managed') {
   const statusPath = '/v1/payments/'+q.payId
   const outcome = {payId:q.payId,mode,network,delivery:'ungranted',quote:'admitted',
     settlement:'confirmed',confirmations:{observed:2,required:2},canResume:true,txId,
-    settlementContract:q.settlement?.contract, writerGeneration:String(q.settlement?.generation)}
+    settlementContract:q.settlement?.contract, writerGeneration:String(q.settlement?.generation),
+    version:q.settlement?.version,guard:q.settlement?.guard,issuerKeyId:q.settlement?.issuerKeyId,
+    expiryHeight:q.settlement?.expiryHeight}
   async function transport(target,init) {
     const h = init.headers
     const op = h['tollguard-operation']
@@ -384,4 +386,17 @@ test('M06 · x402 routing never falls back to a second payer or forwards a proof
   assert.equal(calls.length,0)
   assert.equal(await (await router.get(legacy.urls[0])).text(),'legacy')
   assert.deepEqual(calls,[[legacy.urls[0]]])
+})
+
+test('M08 · Strict recovery rejects a status from a different guard without paying twice',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:1800000000000})
+  const {make,state,outcome}=setup(t,'strict')
+  const buyer=make()
+  state.delayed=true
+  assert.equal((await buyer.get('/daily',options)).status,'pending')
+  t.mock.timers.tick(2100)
+  outcome.guard=outcome.guard+'-other'
+  assert.equal((await buyer.resume(options.operationId)).code,'STATUS_MISMATCH')
+  assert.deepEqual(state.ops,['quote','pay','status'])
+  assert.equal(state.signs,1)
 })
