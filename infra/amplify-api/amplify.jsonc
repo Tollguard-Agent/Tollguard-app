@@ -1,0 +1,9 @@
+{
+  "name": "tollguard-api",
+  "backend": {},
+  "deploy": {
+    "install": "node --version",
+    "build": "node -e \"require('node:fs').accessSync('public/index.html')\"",
+    "output_directory": "public"
+  }
+}
