@@ -11,3 +11,5 @@ no debe utilizarse para atender solicitudes ni distribuirse a Cloudflare.
 Antes de habilitar pagos, probar en preview el aislamiento por comercio y
 por proceso, los reintentos concurrentes, el consumo único y la recuperación.
 Mantener los firmantes separados y la transmisión desactivada hasta entonces.
+
+Amplify busca las migraciones de Git en `/migrations` en la raíz del repositorio, independientemente de la raíz web. Comprobar AppliedMigrationNames y consultar el esquema después de cada despliegue.
