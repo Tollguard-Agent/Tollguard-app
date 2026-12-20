@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { observations, workerDatabase } from '@tollguard/storage'
+import { observations, serviceDatabase } from '@tollguard/storage'
 import { observer,hiro } from './observer.js'
 
 const node=hiro(process.env.TOLLGUARD_TESTNET_NODE??'')
-const db=workerDatabase(readFileSync('.secrets/pg-worker','utf8'))
+const db=serviceDatabase('worker')
 const store=observations(db)
 const poll=observer(store,node)
 let stop=false

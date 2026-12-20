@@ -15,6 +15,7 @@
     "db:psql": "docker compose exec postgres psql -U postgres -d tollguard_test",
     "test:db": "pnpm db:up && pnpm build && node --test packages/storage/test/*.test.mjs apps/signer/test/*.test.mjs",
     "start:signer": "node apps/signer/dist/main.js",
+    "reconcile": "node apps/worker/dist/main.js --reconcile",
     "start:worker": "node apps/worker/dist/main.js",
     "start:observer": "node apps/worker/dist/observe-main.js",
     "start": "node apps/api/dist/index.js",

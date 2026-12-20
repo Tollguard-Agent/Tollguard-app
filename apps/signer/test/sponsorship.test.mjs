@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { once } from 'node:events'
 import { generateKeyPairSync,X509Certificate,hash,randomBytes } from 'node:crypto'
-import { mkdtempSync,readFileSync,rmSync } from 'node:fs'
+import { mkdtempSync,readFileSync,writeFileSync,rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Cl,deserializeTransaction,getAddressFromPrivateKey,privateKeyToPublic,randomPrivateKey } from '@stacks/transactions'
@@ -35,12 +35,12 @@ function certificate(dir,name) {
   return {key:readFileSync(key),cert:readFileSync(cert)}
 }
 
-async function setup(t,mode,daily=900n,depth=2,strict=false) {
+async function setup(t,mode,daily=900n,depth=2,strict=false,poolSize=4) {
   const dir=mkdtempSync(join(tmpdir(),'tg-sponsor-'))
   const operator=id(),merchant=id(),delegation=id(),credential=id()
   const privateKey=randomPrivateKey(), sponsor=getAddressFromPrivateKey(privateKey,'testnet')
   const actor=hash('sha256',credential)
-  const db=localDatabase(read('pg-app')), work=workerDatabase(read('pg-worker'))
+  const db=localDatabase(read('pg-app'),poolSize), work=workerDatabase(read('pg-worker'))
   const key=randomBytes(32),jobs=queue(work)
   const app=workerConfig=>worker({key,jobs,chain,routes:[{operatorId:operator,sponsor,mode,authority:workerConfig}]})
   const data={nonce:7n,stx:300n,sats:125n,fee:300n,seen:'unknown',broadcasts:0,signs:0,lookups:0}
@@ -74,7 +74,12 @@ async function setup(t,mode,daily=900n,depth=2,strict=false) {
     policy:{operatorId:operator,mode,writers:strict?writers:[],merchants:{[merchant]:[payee]},daily,maxFee:300n}}
   let journal=openAuthority({...options,create:true})
   const proxy={
-    async sign(order){data.signs++;data.order=order;return journal.sign(order)},
+    async sign(order){
+      data.signs++
+      data.order=order
+      if (data.beforeSign) throw Error('lost before signing')
+      return journal.sign(order)
+    },
     async lookup(order){data.lookups++;return journal.lookup(order)},
     async reconcile(order){return journal.reconcile(order)},
   }
@@ -105,6 +110,7 @@ async function setup(t,mode,daily=900n,depth=2,strict=false) {
     store.close();journal.close()
     await Promise.all([db.end(),work.end()])
     admin(`BEGIN;
+      DELETE FROM quote_nonces WHERE operator_id='${operator}';
       DELETE FROM sponsor_attempts WHERE operator_id='${operator}';
       DELETE FROM sponsor_limits WHERE subject IN ('${sponsor}','${operator}:${merchant}','${operator}:${delegation}');
       DELETE FROM sponsor_routes WHERE operator_id='${operator}';
@@ -158,22 +164,49 @@ async function setup(t,mode,daily=900n,depth=2,strict=false) {
     assert.equal(await app(authority)(r.attempt_id),true)
     return row(payId)
   }
-  return {writers,rotate,chain,policy:options.policy,store,credential,buy,row,advance,data,remote,actor,operator,sponsor,delegation,merchant,work,base,auth,
+  function reconcileCli(attempt) {
+    const config=join(dir,'worker.json')
+    const keyFile=join(dir,'vault.key')
+    writeFileSync(keyFile,key.toString('hex'),{mode:0o600})
+    writeFileSync(config,JSON.stringify({node:'https://testnet.invalid',routes:[{
+      mode,operatorId:operator,sponsor,endpoint:'https://'+address,
+      ca:join(dir,'server.pem'),cert:join(dir,'client.pem'),key:join(dir,'client.key')
+    }]}))
+    const output=execFileSync(process.execPath,['apps/worker/dist/main.js','--reconcile',attempt],{
+      env:{TOLLGUARD_WORKER_CONFIG:config,TOLLGUARD_SPONSORSHIP_KEY_FILE:keyFile,
+        TOLLGUARD_PG_WORKER_PASSWORD_FILE:'.secrets/pg-worker'},encoding:'utf8'})
+    return JSON.parse(output)
+  }
+  return {dir,db,jobs,reconcileCli,reconcile:attempt=>app(authority)(attempt,true),writers,rotate,chain,policy:options.policy,store,credential,buy,row,advance,data,remote,actor,operator,sponsor,delegation,merchant,work,base,auth,
     restart(){journal.close();journal=openAuthority(options)}}
 }
 
 for (const mode of ['managed','byos']) {
   test(mode+' · liquid sBTC, STX, exact fee, failed provider and cap',async t=>{
-    const {buy,data,advance}=await setup(t,mode)
+    const {buy,data,advance,row}=await setup(t,mode)
     data.sats=124n
-    assert.equal((await buy()).error,'PAYER_INSUFFICIENT_SBTC')
+    const short=await buy()
+    assert.equal(short.code,422)
+    assert.equal(short.error,'PAYER_INSUFFICIENT_SBTC')
+    assert.equal(await row(data.q.payId),undefined)
     data.sats=125n;data.outage=true
-    assert.equal((await buy()).error,'DEPENDENCY_UNAVAILABLE')
-    data.outage=false;data.fee=301n
+    const offline=await buy()
+    assert.equal(offline.error,'DEPENDENCY_UNAVAILABLE')
+    data.outage=false
+    assert.equal((await offline.submit()).status,400)
+    data.fee=301n
     assert.equal((await buy()).error,'SPONSOR_POLICY')
     data.fee=300n;data.stx=299n
+    const rejected=await buy()
+    assert.equal(rejected.code,503)
+    assert.equal(rejected.error,'SPONSOR_INSUFFICIENT_STX')
+    assert.equal(await row(data.q.payId),undefined)
+    assert.equal(data.signs,0)
+    data.stx=300n
+    assert.equal((await rejected.submit()).status,400)
     const first=await buy()
     assert.equal(first.code,202)
+    data.stx=299n
     const denied=await advance(first.payId)
     assert.equal(denied.state,'denied',denied.error)
     assert.equal(denied.error,'SPONSOR_INSUFFICIENT_STX')
@@ -181,7 +214,8 @@ for (const mode of ['managed','byos']) {
     data.stx=300n
     data.busy=true
     const blocked=await buy()
-    assert.equal((await advance(blocked.payId)).error,'SPONSOR_NONCE_CONFLICT')
+    assert.equal(blocked.error,'SPONSOR_NONCE_CONFLICT')
+    assert.equal(await row(data.q.payId),undefined)
     data.busy=false
     const second=await buy()
     const accepted=await advance(second.payId)
@@ -591,7 +625,9 @@ for (const strict of [false,true]) for (const framework of ['Express','Hono']) f
           }
           const r=await pending
           assert.equal(r.headers.get('cache-control'),'private, no-store')
-          assert.match(r.headers.get('vary'),/payment-signature/i)
+          for (const field of ['Payment-Signature','Tollguard-Purchase-Id','Tollguard-Resume','Tollguard-Payer',
+            'Tollguard-Delivery-Key','Tollguard-Merchant','Tollguard-Operation','Authorization','Cookie'])
+            assert.ok(r.headers.get('vary').toLowerCase().split(/, */).includes(field.toLowerCase()),field)
           assert.match(r.headers.get('vary'),/accept-encoding/i)
           if (op==='quote') {
             quote=h
@@ -744,3 +780,142 @@ for (const fault of ['untrusted','revoked-before-sign','revoked-before-send']) {
     assert.equal(Boolean(job.signed_box),fault==='revoked-before-send')
   })
 }
+
+test('M09.1 · preflight releases a single-connection pool and checks revoked routes again',async t=>{
+  const {buy,chain,db,data,actor,row}=await setup(t,'managed',900n,2,false,1)
+  const sponsor=chain.sponsor
+  chain.sponsor=async()=>{
+    await db`SELECT 1`
+    data.borrowed=true
+    admin(`UPDATE sponsor_routes SET enabled=false WHERE credential_hash='${actor}'`)
+    return sponsor()
+  }
+  const outcome=await buy()
+  assert.equal(data.borrowed,true)
+  assert.equal(outcome.error,'SPONSOR_POLICY')
+  assert.equal(await row(data.q.payId),undefined)
+  assert.equal((await outcome.submit()).status,400)
+  assert.equal(data.signs,0)
+})
+
+test('M09.1 · Strict RPC holds no connection, refuses changed policy and consumes quote proof',async t=>{
+  const {base,auth,db,chain,merchant,rotate,writers,data}=await setup(t,'managed',900n,2,true,1)
+  const url=origin+'/daily'
+  const purchaseId=id()
+  const key=generateKeyPairSync('ed25519').privateKey
+  const headers={'tollguard-merchant':merchant,'tollguard-purchase-id':purchaseId,
+    'tollguard-payer':getAddressFromPrivateKey(randomPrivateKey(),'testnet')}
+  const proof=()=>signGet(url,'quote',headers,key)
+  const send=h=>fetch(base+'/buyer/offers',{method:'POST',headers:{...auth,...h},
+    body:JSON.stringify({url,resource:'daily',mode:'strict'})})
+  const original=chain.strict
+  chain.strict=async(...args)=>{
+    await db`SELECT 1`
+    rotate(writers[1])
+    return original(...args)
+  }
+  const h=await proof()
+  assert.equal((await (await send(h)).json()).error,'POLICY_MISMATCH')
+  assert.equal((await (await send(h)).json()).error,'INVALID_PROOF')
+  assert.equal(data.guardReads,1)
+  chain.strict=async()=>{throw Error('offline')}
+  const retry=await proof()
+  assert.equal((await (await send(retry)).json()).error,'STRICT_UNAVAILABLE')
+  assert.equal((await (await send(retry)).json()).error,'INVALID_PROOF')
+  chain.strict=original
+  const results=await Promise.all(Array.from({length:4},async()=> (await send(await proof())).json()))
+  assert.equal(new Set(results.map(r=>r.terms.payId)).size,1)
+  assert.equal(results[0].terms.settlement.version,2)
+})
+
+test('M09.1 · reconciliation quarantines recovered signatures and requires confirmation plus consumed nonce',async t=>{
+  const {data,buy,advance,reconcile,row,restart,jobs,remote}=await setup(t,'byos')
+  await assert.rejects(reconcile(),/ATTEMPT_REQUIRED/)
+  const {payId}=await buy()
+  data.dropSign=true
+  const pending=await advance(payId)
+  assert.equal(pending.state,'signing')
+  restart()
+  const {attempt_id:attempt}=pending
+  data.txId=deserializeTransaction((await remote.lookup(data.order)).bytes).txid()
+  await reconcile(attempt)
+  const held=await row(payId)
+  assert.equal(held.state,'review')
+  assert.ok(held.tx_id)
+  assert.equal(data.txId,held.tx_id)
+  assert.equal((await buy()).error,'SPONSOR_BUSY')
+  t.mock.timers.enable({apis:['Date'],now:(data.order.terms.expires+5)*1000})
+  await reconcile(attempt)
+  assert.equal((await jobs.status(attempt)).state,'review')
+  t.mock.timers.reset()
+  data.seen='included'
+  await reconcile(attempt)
+  assert.equal((await jobs.status(attempt)).state,'review')
+  data.nonce++
+  await reconcile(attempt)
+  assert.equal((await jobs.status(attempt)).state,'spent')
+  assert.equal(await reconcile(attempt),false)
+  assert.equal(data.signs,1)
+  assert.equal(data.broadcasts,0)
+  assert.equal((await buy()).code,202)
+})
+
+test('M09.1 · missing signature stays pending until expiry and terminal refusal is durable',async t=>{
+  const {buy,data,advance,reconcile,row,remote,restart,reconcileCli}=await setup(t,'managed')
+  data.beforeSign=true
+  const {payId}=await buy()
+  const {attempt_id:attempt}=await advance(payId)
+  await reconcile(attempt)
+  assert.equal((await row(payId)).state,'signing')
+  t.mock.timers.enable({apis:['Date'],now:(data.q.expires+2)*1000})
+  await reconcile(attempt)
+  assert.equal((await row(payId)).state,'denied')
+  restart()
+  assert.deepEqual(await remote.lookup(data.order),{state:'denied',code:'QUOTE_EXPIRED'})
+  const cli=reconcileCli(attempt)
+  assert.equal(cli.claimed,false)
+  assert.equal(cli.state,'denied')
+  assert.equal(cli.broadcast,false)
+  assert.equal(cli.origin_box,undefined)
+  assert.equal(data.broadcasts,0)
+})
+
+test('M09.1 · lost broadcast can be reconciled without resending',async t=>{
+  const {data,buy,advance,reconcile,row}=await setup(t,'managed')
+  data.dropBroadcast=true
+  const {payId}=await buy()
+  const pending=await advance(payId)
+  assert.equal(pending.state,'broadcasting')
+  await reconcile(pending.attempt_id)
+  assert.equal((await row(payId)).state,'broadcasting')
+  data.seen='included';data.nonce++
+  await reconcile(pending.attempt_id)
+  assert.equal((await row(payId)).state,'spent')
+  assert.equal(data.broadcasts,1)
+  assert.equal(data.signs,1)
+})
+
+
+import { DatabaseSync } from 'node:sqlite'
+import { fingerprint } from '@tollguard/sponsorship'
+
+test('M09.1 · interrupted local reservation closes only after expiry and does not reuse an emitted signature',async t=>{
+  const {buy,data,advance,reconcile,row,dir,remote}=await setup(t,'byos')
+  data.beforeSign=true
+  const {payId}=await buy()
+  const {attempt_id:attempt}=await advance(payId)
+  const db=new DatabaseSync(join(dir,'authority.sqlite'))
+  try {
+    db.prepare("INSERT INTO orders(id,digest,state,nonce,fee) VALUES (?,?,'signing','7','300')")
+      .run(attempt,fingerprint(data.order))
+    await reconcile(attempt)
+    assert.equal((await remote.lookup(data.order)).state,'signing')
+    t.mock.timers.enable({apis:['Date'],now:(data.q.expires+2)*1000})
+    await reconcile(attempt)
+    assert.equal((await row(payId)).error,'QUOTE_EXPIRED')
+    assert.equal(db.prepare('SELECT nonce FROM orders WHERE id=?').get(attempt).nonce,null)
+    data.beforeSign=false
+    assert.equal((await remote.sign(data.order)).state,'denied')
+    assert.equal(data.broadcasts,0)
+  } finally { db.close() }
+})

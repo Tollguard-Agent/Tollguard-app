@@ -64,13 +64,13 @@ Las rutas externas declaradas reciben solo la URL y devuelven su Response origin
 | Solicitud al comercio | Resultado |
 |---|---|
 | GET público | 402 informativo sin oferta ejecutable. |
-| GET con prueba quote | 402 con PAYMENT-REQUIRED v2, exact, upfront, una opción Standard y Q. El facilitador valida la firma y registra el nonce en la transacción de emisión. |
+| GET con prueba quote | 402 con PAYMENT-REQUIRED v2, exact, upfront, una opción Standard y Q. El facilitador valida la firma y confirma el nonce antes de emitir la oferta. Un reintento requiere una firma HTTP nueva para la misma compra. |
 | GET con PAYMENT-SIGNATURE y prueba pay | El facilitador valida la orden y confirma su admisión antes de esperar. Si el [observador](../apps/worker/README.md) confirma a tiempo, reserva y el comercio devuelve 200 con PAYMENT-RESPONSE. |
 | Si sigue pendiente | 202 con Location relativa y Retry-After. La espera se configura entre 0 y 8000 ms, por defecto 1500 ms. |
 | GET firmado al estado | Estado sin contenido protegido. Una prueba ausente o ajena recibe 404. |
 | GET original con prueba resume | Misma reserva que la rama inmediata. Los competidores con prueba fresca reciben 409 sin recurso. Una firma HTTP ya usada se rechaza. |
 
-Las respuestas aplican `Cache-Control: private, no-store` y conservan las dimensiones de `Vary` junto con `Payment-Signature`. No configurar capas posteriores que sustituyan estas políticas. El token de cierre y las credenciales quedan en el backend. Una reserva incierta bloquea nuevas ejecuciones. La garantía cubre como máximo una ejecución del recurso, incluso si se pierde la respuesta HTTP.
+Las respuestas aplican `Cache-Control: private, no-store` y conservan las dimensiones de `Vary` junto con los campos de pago y autorización del [protocolo](architecture/01-protocol.md), incluido `Cookie`. No configurar capas posteriores que sustituyan estas políticas. El token de cierre y las credenciales quedan en el backend. Una reserva incierta bloquea nuevas ejecuciones. La garantía cubre como máximo una ejecución del recurso, incluso si se pierde la respuesta HTTP.
 
 ## Interoperabilidad comprobable
 

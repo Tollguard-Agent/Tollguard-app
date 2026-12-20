@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { LocalLedger, paymentHeaders } from '@tollguard/sdk'
 
 import { readFileSync } from 'node:fs'
-import { localDatabase, repository } from '@tollguard/storage'
+import { serviceDatabase, sponsorshipKey, portNumber, repository } from '@tollguard/storage'
 import { facilitator } from './facilitator.js'
 
 export function api(ledger: LocalLedger) {
@@ -22,8 +22,15 @@ export function api(ledger: LocalLedger) {
   })
 }
 
+export function listenOptions(env:NodeJS.ProcessEnv=process.env) {
+  const host=env.TOLLGUARD_API_HOST??'127.0.0.1'
+  if (!host || /[\s/]/.test(host)) throw Error('INVALID_HOST')
+  return {host,port:portNumber(env.TOLLGUARD_API_PORT??'3000')}
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const db = localDatabase(readFileSync('.secrets/pg-app','utf8'))
+  const listener=listenOptions()
+  const db = serviceDatabase('app')
   await db`SELECT pay_id FROM offers LIMIT 0`
   const issuerConfig=process.env.TOLLGUARD_ISSUER_CONFIG
   const issuer=issuerConfig?strictIssuer(JSON.parse(readFileSync(issuerConfig,'utf8')).map(
@@ -32,9 +39,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }))):undefined
   const admission = process.env.TOLLGUARD_TESTNET_NODE ? {
     issuer,chain:testnetNode(process.env.TOLLGUARD_TESTNET_NODE),
-    key:Buffer.from(readFileSync('.secrets/sponsorship-key','utf8'),'hex'),
+    key:sponsorshipKey(),
   } : undefined
   const server = facilitator(repository(db,admission))
-  server.listen(3000, '127.0.0.1', () => console.log('http://127.0.0.1:3000/health'))
+  server.listen(listener, () => console.log('Facilitator ready',listener))
   for (const signal of ['SIGINT','SIGTERM']) process.once(signal, () => server.close(() => void db.end()))
 }

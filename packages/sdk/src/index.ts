@@ -1,11 +1,10 @@
 export const paymentHeader = 'Payment-Signature'
 
 export function paymentHeaders(existing = '') {
-  const vary = existing.split(',').map(v => v.trim()).filter(Boolean)
+  const vary = [...existing.split(','),paymentHeader,'Tollguard-Purchase-Id','Tollguard-Resume',
+    'Tollguard-Payer','Tollguard-Delivery-Key','Tollguard-Merchant','Tollguard-Operation',
+    'Authorization','Cookie'].map(v => v.trim()).filter(Boolean)
     .filter((v,i,all)=>all.findIndex(name=>name.toLowerCase()===v.toLowerCase())===i)
-  if (!vary.some(v => v === '*' || v.toLowerCase() === paymentHeader.toLowerCase())) {
-    vary.push(paymentHeader)
-  }
   return { 'Cache-Control': 'private, no-store', Vary: vary.includes('*')?'*':vary.join(', ') }
 }
 

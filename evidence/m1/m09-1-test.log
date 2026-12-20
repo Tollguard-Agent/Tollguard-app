@@ -1,0 +1,93 @@
+Local M09.1 | base HEAD 971a28e2d3b8f36c99be23111e71c42c4c63e303 + uncommitted changes
+Source set SHA-256 605333444f90aa7a6a5d5b112e8294059543f331d5064a576a14d9d78b86a32e
+
+> tollguard@ test <repo>
+> pnpm build && node --test tests/*.test.mjs packages/protocol/test/*.test.mjs packages/sdk/test/*.test.mjs
+
+
+> tollguard@ build <repo>
+> pnpm -r run build
+
+Scope: 9 of 10 workspace projects
+packages/protocol build$ tsc -p .
+packages/protocol build: Done
+packages/sdk build$ tsc -p .
+packages/sponsorship build$ tsc -p .
+packages/sponsorship build: Done
+packages/sdk build: Done
+apps/signer build$ tsc -p .
+packages/storage build$ tsc -p .
+packages/hono build$ tsc -p .
+packages/express build$ tsc -p .
+packages/express build: Done
+packages/hono build: Done
+apps/signer build: Done
+packages/storage build: Done
+apps/api build$ tsc -p .
+apps/worker build$ tsc -p .
+apps/worker build: Done
+apps/api build: Done
+✔ P02 vectors and binding of every quote field (15.169292ms)
+✔ P03 X11 reject mixed modes, unsupported sponsorship and malformed terms (0.328417ms)
+✔ offline payer → signed GET → sponsor standard managed (65.896542ms)
+ℹ HTTP fields 3497 bytes
+ℹ proxied HTTP fields 3649 bytes
+✔ offline payer → signed GET → sponsor standard byos (34.08475ms)
+ℹ HTTP fields 3485 bytes
+ℹ proxied HTTP fields 3637 bytes
+✔ offline payer → signed GET → sponsor strict managed (37.413084ms)
+ℹ HTTP fields 5593 bytes
+ℹ proxied HTTP fields 5745 bytes
+✔ offline payer → signed GET → sponsor strict byos (35.739458ms)
+ℹ HTTP fields 5581 bytes
+ℹ proxied HTTP fields 5733 bytes
+✔ RFC 9421 binding, fresh proof, atomic nonce claim, size limit (1.483334ms)
+✔ X02 X03 X11 discovery and changed requirements cannot reach the wallet (2.431167ms)
+✔ HTTP proofs have a bounded lifetime including clock tolerance (0.862417ms)
+✔ P13 signed GET and wallet, no buyer API key · standard managed (49.955875ms)
+✔ P13 signed GET and wallet, no buyer API key · standard byos (12.367916ms)
+✔ P13 signed GET and wallet, no buyer API key · strict managed (21.563334ms)
+✔ P13 signed GET and wallet, no buyer API key · strict byos (22.462417ms)
+✔ X04 X14 202 survives restart and policy changes, respects Retry-After and original target (23.12975ms)
+✔ P15 distinct operation keys even with the same payer (15.647167ms)
+✔ P18 X08 lost key, wrong agent, closed journal, corrupted record fail closed (9.691125ms)
+✔ X05 ambiguous paid response recovers via status, never resends payment (10.08575ms)
+✔ X05 served without receipt and untrusted Location never release or repay (8.748791ms)
+✔ X15 invalid wallet output and interrupted signing cannot lead to another signature (6.448709ms)
+✔ X03 X11 binding, price, wallet and deployment checks run before signing (35.223041ms)
+✔ X08 two Node processes racing a recovered 402 invoke the wallet once (90.094ms)
+✔ X16 a new process keeps a closed operation after the retention period (8.841542ms)
+✔ bad receipt or stale status never delivers the body (7.204542ms)
+✔ T11 payment errors and 402 loops never generate a second origin (27.357208ms)
+✔ T13 no implicit provisioning, no signature on missing store or unknown purchase (1.362917ms)
+✔ P07 concurrent continuations claim the same delivery only once (8.51575ms)
+✔ X16 unknown schema cannot be replaced or interpreted as an empty journal (7.31975ms)
+✔ wait observes an abort without cancelling or repaying a pending operation (2016.262666ms)
+✔ M04 pending sponsorship refusal preserves the distinct STX failure (23.91925ms)
+✔ M06 · x402 routing never falls back to a second payer or forwards a proof (5.118375ms)
+✔ M08 · Strict recovery rejects a status from a different guard without paying twice (22.684125ms)
+✔ Express 200 preserves Vary and blocks caching (16.780458ms)
+✔ Hono 200 preserves Vary and blocks caching (2.4875ms)
+✔ Express 402 preserves Vary and blocks caching (4.534834ms)
+✔ Hono 402 preserves Vary and blocks caching (0.678291ms)
+✔ payer has insufficient sBTC (0.243834ms)
+✔ sponsor has insufficient STX (0.062625ms)
+✔ exact balances pass (0.038625ms)
+✔ two concurrent requests obtain one grant, tx cannot back another ID (0.204458ms)
+✔ reject mismatch in resource (0.064542ms)
+✔ reject mismatch in payee (0.058709ms)
+✔ reject mismatch in amount (0.114875ms)
+✔ reject mismatch in asset (0.061791ms)
+✔ reject mismatch in expiresAt (0.029542ms)
+✔ expiry denies authorization (0.269792ms)
+✔ status by pay-id tracks confirmation threshold (5.691917ms)
+✔ Vary preserves wildcard and deduplicates names without regard to case (0.106666ms)
+✔ M09.1 · local defaults and external database TLS, API host and ports (0.32675ms)
+ℹ tests 48
+ℹ suites 0
+ℹ pass 48
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2547.4415

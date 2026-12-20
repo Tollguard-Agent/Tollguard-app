@@ -1,8 +1,8 @@
-import postgres from 'postgres'
+import type postgres from 'postgres'
+import { database } from './config.js'
 
 export function workerDatabase(password:string) {
-  return postgres({host:'127.0.0.1',port:55432,database:'tollguard_test',user:'tollguard_worker',
-    password,max:4,ssl:false,connect_timeout:5,idle_timeout:10})
+  return database('worker',password)
 }
 
 type Changes = {
@@ -15,11 +15,13 @@ type Changes = {
 
 export function queue(db:postgres.Sql) {
   return {
-    async claim(id?:string) {
+    async claim(id?:string,reconcile=false) {
+      if (reconcile && !id) throw Error('ATTEMPT_REQUIRED')
       const [job]=await db`
         WITH candidate AS (
-          SELECT attempt_id FROM sponsor_attempts WHERE state NOT IN ('spent','denied','review')
-          AND (lease_until IS NULL OR lease_until<=clock_timestamp()) AND next_check<=clock_timestamp()
+          SELECT attempt_id FROM sponsor_attempts WHERE CASE WHEN ${reconcile}::boolean THEN state IN ('signing','signed','broadcasting','submitted','review')
+            ELSE state NOT IN ('spent','denied','review') END
+          AND (lease_until IS NULL OR lease_until<=clock_timestamp()) AND (${reconcile}::boolean OR next_check<=clock_timestamp())
           AND (${id??null}::text IS NULL OR attempt_id=${id??null})
           ORDER BY next_check,attempt_id LIMIT 1 FOR UPDATE SKIP LOCKED
         )
@@ -27,6 +29,10 @@ export function queue(db:postgres.Sql) {
         FROM candidate c, offers o WHERE c.attempt_id=a.attempt_id AND o.pay_id=a.pay_id
         RETURNING a.*,o.terms,o.commitment`
       return job
+    },
+    async status(id:string) {
+      const [row]=await db`SELECT attempt_id,pay_id,state,error,tx_id,fee FROM sponsor_attempts WHERE attempt_id=${id}`
+      return row
     },
     async authorized(id:string) {
       const [grant]=await db`SELECT 1 FROM sponsor_attempts a

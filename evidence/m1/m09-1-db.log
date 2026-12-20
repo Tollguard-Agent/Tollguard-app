@@ -1,0 +1,167 @@
+Local M09.1 | base HEAD 971a28e2d3b8f36c99be23111e71c42c4c63e303 + uncommitted changes
+Source set SHA-256 605333444f90aa7a6a5d5b112e8294059543f331d5064a576a14d9d78b86a32e
+
+> tollguard@ test:db <repo>
+> pnpm db:up && pnpm build && node --test packages/storage/test/*.test.mjs apps/signer/test/*.test.mjs
+
+
+> tollguard@ db:up <repo>
+> node scripts/db.mjs
+
+ Container tollguard-local-postgres-1 Running
+ Container tollguard-local-postgres-1 Waiting
+ Container tollguard-local-postgres-1 Healthy
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+NOTICE:  relation "migrations" already exists, skipping
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+Verified 001_offers.sql
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+Verified 002_offer_events.sql
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+Verified 003_buyer_status.sql
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+Verified 004_sponsorship.sql
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+Verified 005_observer.sql
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+Verified 006_strict.sql
+ pg_advisory_xact_lock
+-----------------------
+
+(1 row)
+
+Verified 007_quote_nonces.sql
+
+> tollguard@ build <repo>
+> pnpm -r run build
+
+Scope: 9 of 10 workspace projects
+packages/protocol build$ tsc -p .
+packages/protocol build: Done
+packages/sdk build$ tsc -p .
+packages/sponsorship build$ tsc -p .
+packages/sponsorship build: Done
+packages/sdk build: Done
+packages/express build$ tsc -p .
+packages/hono build$ tsc -p .
+apps/signer build$ tsc -p .
+packages/storage build$ tsc -p .
+packages/express build: Done
+packages/hono build: Done
+apps/signer build: Done
+packages/storage build: Done
+apps/worker build$ tsc -p .
+apps/api build$ tsc -p .
+apps/worker build: Done
+apps/api build: Done
+✔ local testnet keys are distinct, private and never replaced (19.092875ms)
+✔ external custody stays separate and rejects reused or fixture addresses (8.131541ms)
+✔ four runs share a merchant cap, preview never enables spending (2.277375ms)
+✔ Standard rehearsal checks each balance, both nonce queues and the fee ceiling (0.153916ms)
+✔ G1 pilot binds its own operator, independent addresses and the original V1 code (6.529917ms)
+✔ publication caps apply even if the total fits and never enable broadcast (1.898541ms)
+✔ managed · liquid sBTC, STX, exact fee, failed provider and cap (516.683667ms)
+✔ managed · response lost twice, durable attempt recovery, no duplicate signing or transmission (329.117541ms)
+✔ byos · liquid sBTC, STX, exact fee, failed provider and cap (409.765125ms)
+✔ byos · response lost twice, durable attempt recovery, no duplicate signing or transmission (320.517084ms)
+✔ S05 · concurrent approvals cannot spend past the delegation budget (455.883041ms)
+✔ T05 X13 · merchant and wallet ceilings, revocation and stale payer nonce (680.797041ms)
+✔ T15 · sponsor rejects stale nonce (304.7675ms)
+✔ BYOS · the holder budget is stricter than the facilitator allowance (290.76275ms)
+✔ M05 · Standard, depth 2, forks before/after delivery, 100 fresh requests on two replicas (524.7455ms)
+✔ M05 · BYOS depth 1, invalid evidence, outage, stale view, uncertain execution (436.496625ms)
+✔ M05 · SDK resumes a signed Standard purchase with no second broadcast (2485.919666ms)
+✔ M05 · lost reservation response, two new replicas and no automatic re-execution (488.507958ms)
+✔ M06 · Express managed fast · x402 v2 HTTP (473.415791ms)
+ℹ x402/core 2.34.0 · header bytes {"required":1924,"signature":2732,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M06 · Express byos fast-byos · x402 v2 HTTP (474.812ms)
+ℹ x402/core 2.34.0 · header bytes {"required":1916,"signature":2724,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M06 · Express byos pending · x402 v2 HTTP (2433.670042ms)
+ℹ x402/core 2.34.0 · header bytes {"required":1916,"signature":2728,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M06 · Express managed race · x402 v2 HTTP (464.908458ms)
+ℹ 32 requests across Express and Hono · 1 success, 31 conflicts
+ℹ x402/core 2.34.0 · header bytes {"required":1924,"signature":2736,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M06 · Hono managed fast · x402 v2 HTTP (521.135791ms)
+ℹ x402/core 2.34.0 · header bytes {"required":1924,"signature":2732,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M06 · Hono byos fast-byos · x402 v2 HTTP (485.979792ms)
+ℹ x402/core 2.34.0 · header bytes {"required":1916,"signature":2728,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M06 · Hono byos pending · x402 v2 HTTP (2464.385292ms)
+ℹ x402/core 2.34.0 · header bytes {"required":1912,"signature":2724,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M06 · Hono managed race · x402 v2 HTTP (462.812084ms)
+ℹ 32 requests across Express and Hono · 1 success, 31 conflicts
+ℹ x402/core 2.34.0 · header bytes {"required":1924,"signature":2732,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M08 · Express managed fast · x402 v2 HTTP (631.357958ms)
+ℹ x402/core 2.34.0 · header bytes {"required":2452,"signature":4860,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M08 · Express byos fast-byos · x402 v2 HTTP (804.10225ms)
+ℹ Clarity V2 · signed arguments, G1 consumption, 125 sats, replay rejected
+ℹ x402/core 2.34.0 · header bytes {"required":2444,"signature":4848,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M08 · Express byos pending · x402 v2 HTTP (2996.6105ms)
+ℹ X14 · new V2 Managed, rollback V1, pending V1 BYOS unchanged
+ℹ Clarity V1 · signed arguments, G1 consumption, 125 sats, replay rejected
+ℹ x402/core 2.34.0 · header bytes {"required":2444,"signature":4848,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M08 · Express managed race · x402 v2 HTTP (578.153208ms)
+ℹ 32 requests across Express and Hono · 1 success, 31 conflicts
+ℹ x402/core 2.34.0 · header bytes {"required":2452,"signature":4860,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M08 · Hono managed fast · x402 v2 HTTP (608.551166ms)
+ℹ x402/core 2.34.0 · header bytes {"required":2452,"signature":4860,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M08 · Hono byos fast-byos · x402 v2 HTTP (841.186291ms)
+ℹ Clarity V2 · signed arguments, G1 consumption, 125 sats, replay rejected
+ℹ x402/core 2.34.0 · header bytes {"required":2444,"signature":4848,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M08 · Hono byos pending · x402 v2 HTTP (2982.969583ms)
+ℹ X14 · new V2 Managed, rollback V1, pending V1 BYOS unchanged
+ℹ Clarity V1 · signed arguments, G1 consumption, 125 sats, replay rejected
+ℹ x402/core 2.34.0 · header bytes {"required":2444,"signature":4848,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M08 · Hono managed race · x402 v2 HTTP (625.185291ms)
+ℹ 32 requests across Express and Hono · 1 success, 31 conflicts
+ℹ x402/core 2.34.0 · header bytes {"required":2448,"signature":4856,"receipt":260} · 1 signature, 1 broadcast, 1 execution
+✔ M08 · U13 pinned guard RPC, fork, sealed or paused guard, consumed K and expiry margin (3.211458ms)
+✔ M08 · fail closed at untrusted (334.137208ms)
+✔ M08 · fail closed at revoked-before-sign (336.246417ms)
+✔ M08 · fail closed at revoked-before-send (331.346583ms)
+✔ M09.1 · preflight releases a single-connection pool and checks revoked routes again (321.932166ms)
+✔ M09.1 · Strict RPC holds no connection, refuses changed policy and consumes quote proof (394.009667ms)
+✔ M09.1 · reconciliation quarantines recovered signatures and requires confirmation plus consumed nonce (387.825333ms)
+✔ M09.1 · missing signature stays pending until expiry and terminal refusal is durable (376.178708ms)
+✔ M09.1 · lost broadcast can be reconciled without resending (314.234958ms)
+✔ M09.1 · interrupted local reservation closes only after expiry and does not reuse an emitted signature (277.364208ms)
+✔ PostgreSQL · two facilitator replicas, durable offers, scoped access and revocation (661.350208ms)
+ℹ 32 concurrent calls, two pools, one persisted offer
+ℹ T16 · stale event lease and cross-merchant completion rejected
+ℹ P14 T02 · buyer status verified, cross-replica replay and wrong key rejected
+ℹ Restart retained original terms. New price only for new purchases. Delegation revoked.
+ℹ tests 45
+ℹ suites 0
+ℹ pass 45
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28359.80725

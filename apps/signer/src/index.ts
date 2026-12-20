@@ -104,12 +104,28 @@ export function openAuthority({file,create,key,privateKey,chain,policy}:Options)
         sponsorPrivateKey:privateKey,sponsorNonce:nonce,fee,network:'testnet'})
       const result={state:'signed' as const,bytes:tx.serialize(),nonce:String(nonce)}
       const txid=await inspectSigned(order,result)
-      db.prepare("UPDATE orders SET state='signed',result=?,txid=? WHERE id=? AND state='signing'")
+      const saved=db.prepare("UPDATE orders SET state='signed',result=?,txid=? WHERE id=? AND state='signing'")
         .run(cipher.seal(order.id,result.bytes),txid,order.id)
-      return result
+      // Never return bytes if reconciliation closed the reservation while signing.
+      return saved.changes===1 ? result : lookup(order)
     },
     async reconcile(order) {
-      const result=lookup(order)
+      let result=lookup(order)
+      if ((result.state==='signing' || result.state==='unknown') && order.terms.expires*1000<=Date.now()) {
+        if (order.terms.sponsor!==address || order.terms.operatorId!==policy.operatorId ||
+            order.terms.sponsorship!==policy.mode || !/^[a-f0-9]{64}$/.test(order.id)) throw Error('ORDER_CONFLICT')
+        await inspectOrigin(order.terms,order.origin)
+        result=atomic(()=>{
+          const current=lookup(order)
+          if (current.state==='unknown') return deny(order,'QUOTE_EXPIRED')
+          if (current.state==='signing') {
+            // Only uncommitted signatures can be cancelled. A signed row stays reserved.
+            db.prepare("UPDATE orders SET state='denied',nonce=NULL,fee=NULL,result='QUOTE_EXPIRED' WHERE id=? AND state='signing' AND txid IS NULL AND result IS NULL").run(order.id)
+            return lookup(order)
+          }
+          return current
+        })
+      }
       if (result.state!=='signed') return false
       const id=await inspectSigned(order,result)
       if (await chain.observe(id)!=='included' || (await chain.sponsor(address)).nonce<=amount(result.nonce)) return false

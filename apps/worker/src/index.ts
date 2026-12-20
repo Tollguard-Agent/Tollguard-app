@@ -10,8 +10,8 @@ const denials=new Set(['SPONSOR_INSUFFICIENT_STX','SPONSOR_POLICY','PAYER_INSUFF
 
 export function worker({jobs,routes,chain,key}:Config) {
   const cipher=vault(key)
-  return async function processNext(filter?:string) {
-    const job=await jobs.claim(filter)
+  return async function processNext(filter?:string,reconcile=false) {
+    const job=await jobs.claim(filter,reconcile)
     if (!job) return false
     const {attempt_id:id,generation,terms:q}=job
     const update=(change:Parameters<typeof jobs.update>[2],release=true)=>jobs.update(id,generation,change,release)
@@ -26,6 +26,40 @@ export function worker({jobs,routes,chain,key}:Config) {
       const payer=await inspectOrigin(q,order.origin)
       if (String(payer.nonce)!==job.payer_nonce) throw Error('NONCE_CONFLICT')
       let state=job.state, txId=job.tx_id
+      if (reconcile) {
+        // No sign or broadcast capability is used by this path, even on recovery.
+        let decision=await authority.lookup(order)
+        if (state==='signing' && (decision.state==='signing' || decision.state==='unknown') &&
+            q.expires*1000<=Date.now()) {
+          await authority.reconcile(order)
+          decision=await authority.lookup(order)
+        }
+        if (state==='signing' && decision.state==='denied' && denials.has(decision.code)) {
+          await update({state:'denied',error:decision.code})
+          return true
+        }
+        if (decision.state!=='signed') {
+          await update({state:state==='signing'?'signing':'review',error:'SIGNATURE_UNCERTAIN'})
+          return true
+        }
+        const exact=await inspectSigned(order,decision)
+        if (state!=='signing' && (txId!==exact || decision.nonce!==job.sponsor_nonce ||
+            decision.bytes!==cipher.open(id+':signed',job.signed_box))) throw Error('TXID_MISMATCH')
+        const recovered={txId:exact,nonce:decision.nonce,signedBox:cipher.seal(id+':signed',decision.bytes)}
+        if (state==='signing' || state==='signed') {
+          // A subsequent failure must never put recovered bytes back into the send queue.
+          await update({...recovered,state:'review',error:'SIGNED_NOT_SENT'},false)
+        }
+        const observed=await chain.observe(exact)
+        if (observed==='included' && await authority.reconcile(order)===true) {
+          await update({state:'spent'})
+        } else if (state==='submitted' || state==='broadcasting') {
+          await update(observed==='unknown'?{state:'broadcasting',error:'BROADCAST_UNCERTAIN'}:{state:'submitted'})
+        } else {
+          await update({state:'review',error:job.error && state==='review'?job.error:'SIGNED_NOT_SENT'})
+        }
+        return true
+      }
       let bytes:string|undefined
       if (state==='queued' || state==='signing') {
         if (state==='queued') {

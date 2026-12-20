@@ -1,10 +1,10 @@
 import type { Request,RequestHandler } from 'express'
-import { paymentHeader,paymentHeaders,paymentEndpoint,type Backend,type PaymentRoute } from '@tollguard/sdk'
+import { paymentHeaders,paymentEndpoint,type Backend,type PaymentRoute } from '@tollguard/sdk'
 
 // Cache policy only. Mount before payment verification on each protected route.
 export const paymentCache: RequestHandler = (_req, res, next) => {
   res.set('Cache-Control', paymentHeaders()['Cache-Control'])
-  res.vary(paymentHeader)
+  res.vary(paymentHeaders().Vary)
   next()
 }
 

@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import express from 'express'
 import { Hono } from 'hono'
 import { api } from '../apps/api/dist/index.js'
-import { LocalLedger, preflight } from '../packages/sdk/dist/index.js'
+import { LocalLedger, preflight, paymentHeaders } from '../packages/sdk/dist/index.js'
 import { paymentCache as expressCache } from '../packages/express/dist/index.js'
 import { paymentCache as honoCache } from '../packages/hono/dist/index.js'
 
@@ -31,7 +31,9 @@ for (const code of [200, 402]) {
       }
       assert.equal(response.status, code)
       assert.equal(response.headers.get('Cache-Control'), 'private, no-store')
-      assert.deepEqual(response.headers.get('Vary').split(/, */).sort(), ['Origin', 'Payment-Signature'])
+      assert.deepEqual(response.headers.get('Vary').split(/, */).sort(), ['Origin','Payment-Signature',
+        'Tollguard-Purchase-Id','Tollguard-Resume','Tollguard-Payer','Tollguard-Delivery-Key',
+        'Tollguard-Merchant','Tollguard-Operation','Authorization','Cookie'].sort())
     })
   }
 }
@@ -91,4 +93,36 @@ test('status by pay-id tracks confirmation threshold', async t => {
   assert.equal((await read()).state, 'confirming')
   assert.equal(ledger.claim(receipt), true)
   assert.deepEqual(await read(), { payId: 'p1', state: 'confirmed', confirmations: 2, required: 2, txId: 'tx1' })
+})
+
+test('Vary preserves wildcard and deduplicates names without regard to case',()=>{
+  assert.equal(paymentHeaders('Origin, *').Vary,'*')
+  const names=paymentHeaders('Origin, payment-signature, oRiGin, COOKIE').Vary.toLowerCase().split(', ')
+  assert.equal(new Set(names).size,names.length)
+  assert.ok(names.includes('origin'))
+})
+
+import {listenOptions} from '../apps/api/dist/index.js'
+import {connectionOptions} from '../packages/storage/dist/config.js'
+
+test('M09.1 · local defaults and external database TLS, API host and ports',()=>{
+  assert.deepEqual(listenOptions({}),{host:'127.0.0.1',port:3000})
+  assert.deepEqual(listenOptions({TOLLGUARD_API_HOST:'0.0.0.0',TOLLGUARD_API_PORT:'8080'}),{host:'0.0.0.0',port:8080})
+  const local=connectionOptions('app',{})
+  assert.equal(local.database,'tollguard_test')
+  assert.equal(local.port,55432)
+  assert.equal(local.ssl,false)
+  const options=connectionOptions('worker',{TOLLGUARD_PG_HOST:'pg.internal',TOLLGUARD_PG_DATABASE:'platform',
+    TOLLGUARD_PG_PORT:'5433'})
+  assert.equal(options.user,'tollguard_worker')
+  assert.equal(options.host,'pg.internal')
+  assert.equal(options.database,'platform')
+  assert.equal(options.port,5433)
+  assert.deepEqual(options.ssl,{rejectUnauthorized:true})
+  for (const port of ['0','65536','-1','5432x','']) {
+    assert.throws(()=>listenOptions({TOLLGUARD_API_PORT:port}),/INVALID_PORT/)
+    assert.throws(()=>connectionOptions('app',{TOLLGUARD_PG_PORT:port}),/INVALID_PORT/)
+  }
+  assert.throws(()=>connectionOptions('app',{TOLLGUARD_PG_TLS:'allow'}),/INVALID_DATABASE_CONFIG/)
+  assert.throws(()=>listenOptions({TOLLGUARD_API_HOST:''}),/INVALID_HOST/)
 })
