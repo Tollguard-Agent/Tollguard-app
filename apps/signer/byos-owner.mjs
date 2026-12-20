@@ -1,9 +1,10 @@
 // Local testnet owner. Only this process opens the BYOS wallet and journal.
 import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
-import { getAddressFromPrivateKey } from '@stacks/transactions'
+import { deserializeTransaction,getAddressFromPrivateKey } from '@stacks/transactions'
 import { testnetNode } from '@tollguard/sponsorship'
 import { openAuthority,signerServer } from './dist/index.js'
+import { quoteContractFee } from './deploy-testnet.mjs'
 import { candidates } from './prepare-g1.mjs'
 import { root,read,check } from './m09.mjs'
 
@@ -25,7 +26,14 @@ if (getAddressFromPrivateKey(privateKey,'testnet')!==sponsor || policy.mode!=='b
     policy.maxFee!=='10000' || policy.daily!=='10000' ||
     !['init','check','pay','observe'].includes(action)) throw Error('INVALID_BYOS_CONFIG')
 const file=join(home,'journal.sqlite')
-const auth=openAuthority({file,create:action==='init',privateKey,chain:testnetNode(node,false),
+const chain=testnetNode(node,false)
+if (strict) chain.estimate=async bytes=>{
+  const tx=deserializeTransaction(bytes)
+  if (tx.payload.functionName.content!=='settle') throw Error('INVALID_CALL')
+  const estimate=await quoteContractFee(tx,BigInt(policy.maxFee))
+  return BigInt(estimate.estimatedEachMicroSTX)
+}
+const auth=openAuthority({file,create:action==='init',privateKey,chain,
   key:Buffer.from(read(home,'byos-journal.key'),'hex'),policy:{...policy,maxFee:10000n,daily:10000n}})
 if (action==='init') auth.close()
 else {

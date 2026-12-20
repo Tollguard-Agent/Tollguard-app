@@ -38,7 +38,7 @@ const operationPrefix='m09-'+profile+'-'+mode+'-'
 async function run(cmd) {
   const send=cmd==='send-125'
   const rehearsal=cmd==='rehearse'
-  if (rehearsal) ensure(strict && !byos && process.env.TOLLGUARD_ENABLE_TESTNET_BROADCAST!=='yes','INVALID_REHEARSAL')
+  if (rehearsal) ensure(strict && process.env.TOLLGUARD_ENABLE_TESTNET_BROADCAST!=='yes','INVALID_REHEARSAL')
   const plan=inspect(root)
   const {operatorId,merchantId,addresses:{payer,payee,[mode]:sponsor}}=plan
   check(dir,true)
@@ -78,7 +78,7 @@ async function run(cmd) {
   if (cmd==='observe') route(false)
   database(plan,false,credential)
   let estimate
-  if (strict && !byos) chain.estimate=async bytes=>{
+  if (strict) chain.estimate=async bytes=>{
     const tx=deserializeTransaction(bytes)
     ensure(tx.payload.functionName.content==='settle','INVALID_CALL')
     estimate=await quoteContractFee(tx,BigInt(cap))
@@ -139,7 +139,7 @@ async function run(cmd) {
       }}
       await listen(signerServer(limited,{cert:get('server.pem'),key:get('server.key'),ca:get('client.pem')},
         signer.clientFingerprint),signer.port)
-    } else if (!send) stopOwner=await startOwner('observe',sponsor)
+    } else if (!send) stopOwner=await startOwner(rehearsal?'check':'observe',sponsor,'','','',profile)
     const remote=remoteAuthority(settings.routes[0].endpoint,{cert:get('client.pem'),key:get('client.key'),ca:get('server.pem')})
     if (rehearsal) {
       const {privateKey,publicKey}=generateKeyPairSync('ed25519')
@@ -199,7 +199,7 @@ async function run(cmd) {
       async authorize(tx,q){
         ensure(send && ++signatures===1 && q.amount===sats && q.payer===payer && q.payee===payee &&
           q.sponsor===sponsor && q.sponsorship===mode && q.depth===2 && q.mode===profile,'UNAUTHORIZED')
-        if (strict && !byos) {
+        if (strict) {
           const fee=await chain.estimate(tx.transaction.serialize())
           ensure(fee<=BigInt(remainingBudget(plan).remainingMicroSTX),'SPONSOR_BUDGET_EXCEEDED')
         }

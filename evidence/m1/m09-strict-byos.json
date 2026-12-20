@@ -1,0 +1,168 @@
+{
+  "profile": "strict",
+  "utc": "2026-12-20T20:06:26.496Z",
+  "sponsorship": "byos",
+  "payId": "b31e095f0f234c9dcd9a6a248050250b37bdb1ff6cf8d0528028f08006e20ac0",
+  "txId": "0x646232c0b4c51c0b5c5461184626d2914030175aac09d2ac0dae9a7eef84914d",
+  "network": "testnet",
+  "sats": "125",
+  "feeMicroSTX": "1314",
+  "payer": "ST1NB7PTCJDB6C7MZV4FXNE717XQKF5926K7KJS4B",
+  "payee": "ST39FXZ36WQTVSKH6XD03BY1JWE2PEBX34RFNX1VM",
+  "sponsor": "ST1CHAJQ7E4RVTMPHTFAJ7WWM3XQMMP21Y34M8F97",
+  "accounting": "spent",
+  "delivery": "served",
+  "explorer": "https://explorer.hiro.so/txid/0x646232c0b4c51c0b5c5461184626d2914030175aac09d2ac0dae9a7eef84914d?chain=testnet",
+  "block": 1376264,
+  "blockHash": "0xb4200888f6ef2b4c74e0f0a567782d48113afc5fe9f50098e0de17c80398a48d",
+  "canonical": true,
+  "txStatus": "success",
+  "payerNonce": "3",
+  "sponsorNonce": "1",
+  "asset": {
+    "asset_event_type": "transfer",
+    "asset_id": "SN3VMHXEN64ZZF71JQ5VESXDWTR301XTTXGF4J8F1.sbtc-token::sbtc-token",
+    "sender": "ST1NB7PTCJDB6C7MZV4FXNE717XQKF5926K7KJS4B",
+    "recipient": "ST39FXZ36WQTVSKH6XD03BY1JWE2PEBX34RFNX1VM",
+    "amount": "125"
+  },
+  "consumption": {
+    "K": "0c00000003086d65726368616e740200000020221b06b9206143f0d8621bb0e627f7ef13ac14229c811edb35d7891ebcad48d3086f70657261746f720200000020032bcf3aa363c16a1a70d71f73ea8715fdec965b306e7379cb473f0689f15e86037061790200000020b31e095f0f234c9dcd9a6a248050250b37bdb1ff6cf8d0528028f08006e20ac0",
+    "Q": "fba518d17f5f4696c17517340b97de654d480566abd1caf8979996b6893a115d",
+    "writer": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.settlement-v1",
+    "guard": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.replay-guard",
+    "generation": 1,
+    "height": 1376264
+  },
+  "observations": [
+    {
+      "settlement": "reconciling",
+      "observed": 0,
+      "reason": "TIP_CHANGED",
+      "block_height": null,
+      "incident": false
+    },
+    {
+      "settlement": "included",
+      "observed": 1,
+      "reason": null,
+      "block_height": 1376264,
+      "incident": false
+    },
+    {
+      "settlement": "confirmed",
+      "observed": 3,
+      "reason": null,
+      "block_height": 1376264,
+      "incident": false
+    }
+  ],
+  "localHttp": {
+    "resource": "https://merchant.example/m09-strict-v1-byos",
+    "steps": [
+      [
+        "quote",
+        402
+      ],
+      [
+        "pay",
+        202
+      ],
+      [
+        "status",
+        200
+      ],
+      [
+        "resume",
+        200
+      ]
+    ],
+    "statusByPayId": [
+      {
+        "stage": "admitted",
+        "http": 200,
+        "body": {
+          "settlementContract": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.settlement-v1",
+          "writerGeneration": "1",
+          "guard": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.replay-guard",
+          "expiryHeight": 1376286,
+          "issuerKeyId": "93a7eacbc1f050e2851b958acfd7cd43277c8ca72d09e302481313b8422e7c28",
+          "version": 1,
+          "payId": "b31e095f0f234c9dcd9a6a248050250b37bdb1ff6cf8d0528028f08006e20ac0",
+          "mode": "strict",
+          "network": "stacks:2147483648",
+          "quote": "admitted",
+          "settlement": "pending",
+          "delivery": "ungranted",
+          "confirmations": {
+            "observed": 0,
+            "required": 2
+          },
+          "canResume": false
+        }
+      },
+      {
+        "stage": "confirmed",
+        "http": 200,
+        "body": {
+          "settlementContract": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.settlement-v1",
+          "writerGeneration": "1",
+          "guard": "ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.replay-guard",
+          "expiryHeight": 1376286,
+          "issuerKeyId": "93a7eacbc1f050e2851b958acfd7cd43277c8ca72d09e302481313b8422e7c28",
+          "version": 1,
+          "payId": "b31e095f0f234c9dcd9a6a248050250b37bdb1ff6cf8d0528028f08006e20ac0",
+          "mode": "strict",
+          "payee": "ST39FXZ36WQTVSKH6XD03BY1JWE2PEBX34RFNX1VM",
+          "network": "stacks:2147483648",
+          "quote": "admitted",
+          "txId": "646232c0b4c51c0b5c5461184626d2914030175aac09d2ac0dae9a7eef84914d",
+          "confirmations": {
+            "observed": 3,
+            "required": 2
+          },
+          "settlement": "confirmed",
+          "delivery": "ungranted",
+          "incident": false,
+          "checkedAt": "2026-12-20T20:06:20.820Z",
+          "validUntil": "2026-12-20T20:06:50.820Z",
+          "blockHeight": 1376264,
+          "blockHash": "0xb4200888f6ef2b4c74e0f0a567782d48113afc5fe9f50098e0de17c80398a48d",
+          "canResume": true
+        }
+      }
+    ],
+    "expressResume": 200,
+    "honoResume": 409,
+    "executions": 1,
+    "replay": 409,
+    "error": "PAYMENT_REPLAY",
+    "cache": "private, no-store",
+    "vary": "Payment-Signature, Tollguard-Purchase-Id, Tollguard-Resume, Tollguard-Payer, Tollguard-Delivery-Key, Tollguard-Merchant, Tollguard-Operation, Authorization, Cookie",
+    "routeEnabled": false
+  },
+  "postgres": {
+    "deliveryRows": 1,
+    "outcome": "served",
+    "accounting": "spent",
+    "routeEnabled": false
+  },
+  "limitsMicroSTX": {
+    "perTransaction": 10000,
+    "walletDaily": 10000,
+    "delegationDaily": 10000,
+    "merchantDuringAdmission": 50000,
+    "merchantRestored": 10000,
+    "usedAfter": {
+      "wallet": 4457,
+      "merchant": 12336,
+      "delegation": 4457
+    },
+    "remainingAfter": 0
+  },
+  "balancesAfter": {
+    "payerSats": "9500",
+    "payeeSats": "500",
+    "sponsorMicroSTX": "499995543"
+  }
+}
