@@ -96,3 +96,13 @@ reciba el cuerpo aunque la reserva ya se haya confirmado.
   y acceso de administración solo para preparar, comprobar y limpiar el ensayo.
   Si se interrumpe, revisar el archivo de control indicado bajo `.cache/`,
   comprobar los identificadores del ensayo y retirar solo esos datos.
+
+## M14.1 · Sandbox en la base compartida
+
+La migración 20261221024500 agrega dos tablas privadas con RLS y una función de la Data API. No crea comercios, usuarios, presupuestos ni permisos de gasto. Las rutas nacen pausadas. El piloto sigue funcionando con sus permisos anteriores.
+
+El gateway autenticado llama a `tg_sandbox_gate` con `{"p":{"lane":"new","sourceHash":"<64 hex>"}}`. El hash debe ser un HMAC de la IP validada calculado por el gateway. Los tres contadores por minuto son independientes para `info`, `new` y `resume`. Un resultado `limited: true` requiere HTTP 429. Con `accepting: false` bloquear compras nuevas y conservar la recuperación. La función usa la identidad asignada en workloads. Rechaza los identificadores o credenciales del comercio en el cuerpo.
+
+M14.2 deberá registrar el comercio con una wallet dedicada, credencial privada y los límites de wallet, comercio y delegación. La fila de sandbox_routes se vincula por clave externa a su sponsor_routes. Para pausar, cambiar accepting a false y conservar la fila. Eliminarla retiraría estas protecciones. Rotar la credencial actualizando la referencia antes de retirar la anterior. No operar el mismo sponsor desde dos diarios. Antes del corte conciliar los intentos pendientes y transferir el consumo diario de Docker o esperar al siguiente día UTC sin reservas activas.
+
+Las pruebas en test-writes.mjs incluyen dos comercios con el mismo operador y hash de credencial, una IP y un pagador compartidos, y admisiones en paralelo. El nonce en cadena sigue siendo único para toda la red. Los contadores y las cuotas de compra pertenecen a cada comercio.

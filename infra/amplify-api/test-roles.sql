@@ -14,7 +14,18 @@ GRANT USAGE ON SCHEMA auth TO authenticated;
 \i migrations/20261220215000_private_ledger.sql
 \i migrations/20261220215100_workload_reads.sql
 \i migrations/20261220220000_transactional_writes.sql
+\i migrations/20261220222000_service_context.sql
+\i migrations/20261221024500_sandbox.sql
 SET LOCAL search_path=tollguard_private,pg_catalog;
+DO $$
+BEGIN
+ IF EXISTS (SELECT FROM pg_class c CROSS JOIN (VALUES ('anon'),('authenticated'),('service_role')) r(role_name)
+   WHERE c.relnamespace='tollguard_private'::regnamespace AND c.relname IN ('sandbox_rates','sandbox_routes')
+   AND (NOT c.relrowsecurity OR has_table_privilege(role_name,c.oid,'SELECT,INSERT,UPDATE,DELETE')))
+ OR has_function_privilege('anon','public.tg_sandbox_gate(jsonb)','EXECUTE')
+ OR has_function_privilege('service_role','public.tg_sandbox_gate(jsonb)','EXECUTE')
+ THEN RAISE EXCEPTION 'UNSAFE_SANDBOX_ACL'; END IF;
+END $$;
 INSERT INTO auth."user" VALUES ('api'),('observer'),('recovery'),('other'),('unassigned');
 DO $$
 DECLARE

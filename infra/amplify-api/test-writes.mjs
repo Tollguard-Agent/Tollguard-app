@@ -1,3 +1,4 @@
+import {sandboxCases} from './test-sandbox.mjs'
 import {createServer} from 'node:http'
 import assert from 'node:assert/strict'
 import {execFile,execFileSync} from 'node:child_process'
@@ -54,7 +55,7 @@ try{
    await sql('BEGIN;\n'+readFileSync('migrations/'+file,'utf8')+'\nCOMMIT;')
  }
  await sql(actors.map(k=>"INSERT INTO auth.\"user\" VALUES('"+k+"','"+email(k)+"');").join('\n')+fixtures())
- await exercise(async(actor,fn,p)=>{
+ const call=async(actor,fn,p)=>{
    try{
      const out=await sql(`BEGIN;SET LOCAL ROLE authenticated;
        SET LOCAL request.jwt.claims='{"sub":"${actor}"}';
@@ -65,7 +66,9 @@ try{
      if(!error)throw e
      return {error}
    }
- },{http,sql})
+ }
+ await exercise(call,{http,sql})
  await sql(verify(3))
  console.log('OK: committed ledger totals')
+ await sandboxCases(sql,call)
 }finally{docker('stop','-t','2',name)}
