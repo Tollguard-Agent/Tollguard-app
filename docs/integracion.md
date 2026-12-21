@@ -1,6 +1,6 @@
 # Integrar un informe de 125 sats
 
-La [release 0.1.2](M11-release.md) usa Node 24, ESM y Stacks testnet. Instala el cliente con `npm install @tollguard-stacks/sdk@0.1.2`. El comercio registra un recurso GET estático y el comprador autoriza como máximo 125 sats de sBTC.
+La [release 0.1.3](M11-release.md) usa Node 24, ESM y Stacks testnet. Instala el cliente con `npm install @tollguard-stacks/sdk@0.1.3`. El comercio registra un recurso GET estático y el comprador autoriza como máximo 125 sats de sBTC.
 
 ## Comercio
 
@@ -35,7 +35,7 @@ La secuencia pendiente es 402 con oferta, 202 con espera, 200 de estado y 200 de
 
 ## Recuperación y mensajes de M14.10
 
-Disponible en la rama de desarrollo. La versión 0.1.2 publicada puede devolver SETTLEMENT_UNCERTAIN durante una conciliación. Conserva el diario y consulta la misma operación. En M14.10, `wait` vuelve a consultar si el estado es reconciling, el recurso sigue sin entregar, no hay incidente y canResume es falso. Programa consultas durante dos minutos por llamada, con un mínimo de dos segundos y respetando Retry-After. Si el siguiente control excedería el plazo, devuelve pending con la demora. Cancelar la espera no revierte el pago.
+Disponible desde 0.1.3. La versión 0.1.2 puede devolver SETTLEMENT_UNCERTAIN durante una conciliación. Conserva el diario y consulta la misma operación. En M14.10, `wait` vuelve a consultar si el estado es reconciling, el recurso sigue sin entregar, no hay incidente y canResume es falso. Programa consultas durante dos minutos por llamada, con un mínimo de dos segundos y respetando Retry-After. Si el siguiente control excedería el plazo, devuelve pending con la demora. Cancelar la espera no revierte el pago.
 
 | Señal | Mensaje al comprador y operación segura |
 |---|---|

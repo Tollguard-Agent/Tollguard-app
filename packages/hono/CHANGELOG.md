@@ -1,5 +1,12 @@
 # @tollguard-stacks/hono
 
+## 0.1.3
+
+### Patch Changes
+
+- Updated dependencies [8a5f099]
+  - @tollguard-stacks/sdk@0.1.3
+
 ## 0.1.2
 
 ### Patch Changes

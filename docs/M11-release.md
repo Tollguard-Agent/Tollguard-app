@@ -1,6 +1,6 @@
-# M11 · Distribución y release 0.1.2 de testnet
+# M11 · Distribución de testnet
 
-La [release v0.1.2](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.2) corresponde al commit `642cb9e55e766aa32e8be44357d968a4ba5aa6de`. Pasaron el [CI de main](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50728821197) y la [publicación coordinada con instalación limpia](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50729232774). La evidencia de M11 para 0.1.0 se conserva como antecedente. Los cambios de M14.10 aún no forman parte de 0.1.2. La [guía de integración](integracion.md) explica los roles de agente, comercio, operador y sponsor.
+La [release v0.1.2](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.2) corresponde al commit `642cb9e55e766aa32e8be44357d968a4ba5aa6de`. Pasaron el [CI de main](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50728821197) y la [publicación coordinada con instalación limpia](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50729232774). La evidencia de M11 para 0.1.0 se conserva como antecedente. La versión 0.1.3 incorpora la conciliación y los mensajes de M14.10. Consulta la [release coordinada](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.3) para verificar su disponibilidad. La [guía de integración](integracion.md) explica los roles de agente, comercio, operador y sponsor.
 
 La [guía de publicación](npm-release.md) explica los ensayos, la aprobación y el proceso de actualización de los cuatro paquetes.
 
@@ -8,10 +8,10 @@ La [guía de publicación](npm-release.md) explica los ensayos, la aprobación y
 
 | Paquete | Contenido |
 | --- | --- |
-| [@tollguard-stacks/protocol](https://www.npmjs.com/package/@tollguard-stacks/protocol/v/0.1.2) | Términos, pruebas HTTP y construcción de pagos. Dependencia en ejecución del SDK. |
-| [@tollguard-stacks/sdk](https://www.npmjs.com/package/@tollguard-stacks/sdk/v/0.1.2) | Cliente comprador, consulta sin entrega, rutas x402 y backend HTTP. |
-| [@tollguard-stacks/express](https://www.npmjs.com/package/@tollguard-stacks/express/v/0.1.2) | Adaptador para Express 5. |
-| [@tollguard-stacks/hono](https://www.npmjs.com/package/@tollguard-stacks/hono/v/0.1.2) | Adaptador para Hono 4. |
+| [@tollguard-stacks/protocol](https://www.npmjs.com/package/@tollguard-stacks/protocol/v/0.1.3) | Términos, pruebas HTTP y construcción de pagos. Dependencia en ejecución del SDK. |
+| [@tollguard-stacks/sdk](https://www.npmjs.com/package/@tollguard-stacks/sdk/v/0.1.3) | Cliente comprador, consulta sin entrega, rutas x402 y backend HTTP. |
+| [@tollguard-stacks/express](https://www.npmjs.com/package/@tollguard-stacks/express/v/0.1.3) | Adaptador para Express 5. |
+| [@tollguard-stacks/hono](https://www.npmjs.com/package/@tollguard-stacks/hono/v/0.1.3) | Adaptador para Hono 4. |
 
 Changesets mantiene las cuatro versiones juntas. El resto del monorepo sigue privado en npm. El nombre de desarrollo del repositorio se conserva en los metadatos hasta verificar el cambio de nombre. Los titulares aprobaron [Apache-2.0](../LICENSE) para el código, los contratos y la documentación propios. Se conserva el texto completo de la licencia en cada paquete. Las dependencias externas mantienen sus licencias y avisos. El inventario en [Markdown](OSS.md) y [CSV](OSS.csv) se genera desde el árbol instalado del lockfile. El inventario de una imagen base o de un consumidor con otras versiones puede diferir.
 
@@ -20,7 +20,7 @@ Changesets mantiene las cuatro versiones juntas. El resto del monorepo sigue pri
 En un directorio nuevo con Node 24 y un package.json vacío de dependencias, ejecutar
 
 ```sh
-npm install --ignore-scripts @tollguard-stacks/protocol@0.1.2 @tollguard-stacks/sdk@0.1.2 @tollguard-stacks/express@0.1.2 @tollguard-stacks/hono@0.1.2 express@5 hono@4
+npm install --ignore-scripts @tollguard-stacks/protocol@0.1.3 @tollguard-stacks/sdk@0.1.3 @tollguard-stacks/express@0.1.3 @tollguard-stacks/hono@0.1.3 express@5 hono@4
 node --input-type=module -e "for(const pkg of ['protocol','sdk','sdk/buyer','express','hono']) await import('@tollguard-stacks/'+pkg)"
 ```
 

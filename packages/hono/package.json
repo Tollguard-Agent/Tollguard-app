@@ -1,6 +1,6 @@
 {
   "name": "@tollguard-stacks/hono",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Hono 4 middleware for Node.js APIs that charge sBTC on Stacks testnet. Protect routes, handle HTTP 402 offers and serve paid resources once.",
   "keywords": [
     "tollguard",
