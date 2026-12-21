@@ -46,14 +46,21 @@ function checkWindowsACL(path:string) {
       $acl = [IO.File]::GetAccessControl($path)
     }
     $sid = [System.Security.Principal.SecurityIdentifier]
-    $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-    if ($acl.GetOwner($sid).Value -ne $me) {exit 11}
+    $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
+    $me = $identity.User.Value
+    $owner = $acl.GetOwner($sid).Value
+    $principal = [System.Security.Principal.WindowsPrincipal]::new($identity)
+    $admin = $principal.IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)
+    if ($owner -ne $me -and !($owner -eq 'S-1-5-32-544' -and $admin)) {exit 11}
     $allowed = @($me,'S-1-5-18','S-1-5-32-544')
     $rules = $acl.GetAccessRules($true,$true,$sid)
     if (!$rules.Count) {exit 12}
+    $personal = $false
     foreach ($rule in $rules) {
+      if ($rule.AccessControlType -eq 'Allow' -and $rule.IdentityReference.Value -eq $me) { $personal = $true }
       if ($rule.AccessControlType -eq 'Allow' -and $allowed -notcontains $rule.IdentityReference.Value) {exit 13}
     }
+    if (!$personal) {exit 14}
     [Console]::Write('OK')
   `
   const result=spawnSync(join(root,'System32','WindowsPowerShell','v1.0','powershell.exe'),
@@ -65,7 +72,7 @@ function checkWindowsACL(path:string) {
         ProgramFiles:process.env.ProgramFiles,PATH:join(root,'System32')},
     })
   if (result.status!==0 || result.stdout!=='OK') {
-    const reasons:Record<number,string>={10:'REPARSE_POINT',11:'OWNER',12:'EMPTY_ACL',13:'SHARED_ACL'}
+    const reasons:Record<number,string>={10:'REPARSE_POINT',11:'OWNER',12:'EMPTY_ACL',13:'SHARED_ACL',14:'NO_PERSONAL_ACCESS'}
     throw Error('UNSAFE_STORE',{cause:reasons[result.status??-1]??result.error?.name??'ACL_READ_FAILED'})
   }
 }

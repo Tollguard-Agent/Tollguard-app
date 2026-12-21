@@ -16,6 +16,9 @@ test('Windows journal accepts private ACLs and refuses shared files and director
  const config={key:randomBytes(32),agentId:'windows-test',path:join(dir,'journal.sqlite')}
  openPurchaseStore({...config,create:true}).close()
  openPurchaseStore(config).close()
+ acl(config.path,'/setowner','*'+user)
+ acl(dir,'/setowner','*'+user)
+ openPurchaseStore(config).close()
  acl(config.path,'/grant','*S-1-1-0:R')
  assert.throws(()=>openPurchaseStore(config),/UNSAFE_STORE/)
  acl(dir,'/grant','*S-1-1-0:R')

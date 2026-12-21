@@ -157,7 +157,7 @@ Each purchase gets a temporary Ed25519 key. The store encrypts records with AES-
 
 ## Windows journals and payment errors
 
-Use a dedicated local NTFS directory owned by the current user. Both the directory and the file must restrict access to the current user, SYSTEM and local Administrators. The SDK checks the ACL through Windows PowerShell before opening SQLite. It fails closed if access cannot be verified. To create a **new** private directory, run this in PowerShell as the buyer user. Do not change permissions on a shared directory.
+Use a dedicated local NTFS directory owned by the current user. For an elevated Windows process, the local Administrators group may be the default owner. An explicit or inherited grant to the individual user is required in either case. Both the directory and the file must restrict access to the current user, SYSTEM and local Administrators. The SDK checks the ACL through Windows PowerShell before opening SQLite. It fails closed if access cannot be verified. To create a **new** private directory, run this in PowerShell as the buyer user. Do not change permissions on a shared directory.
 
 ```powershell
 $dir = Join-Path $env:LOCALAPPDATA 'TollguardBuyer'
