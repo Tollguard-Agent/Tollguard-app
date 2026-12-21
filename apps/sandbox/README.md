@@ -43,3 +43,13 @@ La operación 001 se rechazó sin transmisión. La 002 quedó servida. Para cual
 4. En el equipo del piloto ejecutar `node --use-system-ca apps/signer/demo-agent.mjs verify 002 cloud`. La comprobación en vivo debe indicar served y PAYMENT_REPLAY con HTTP 409. Cuando los datos de la cadena tienen más de 30 segundos, el estado puede indicar reconciling durante la actualización. Volver a consultar el estado. Una prueba de entrega caduca siete días después de cerrar la operación.
 
 El agente permite pasar de un intento fallido al siguiente únicamente si la consulta firmada confirma failed sin txid, sin incidente y sin entrega. Conservar el mismo diario. Para grabar esta compra evitar ejecutar buy nuevamente.
+
+## M14.9 · Diagnóstico sin retransmisión
+
+Desde el equipo de operación con las credenciales del sponsor del entorno, ejecutar `node --use-system-ca apps/sandbox/trace.mjs production <payId>` o sustituir production por preview. El comando consulta el intento del sandbox sin firmar, reservar ni transmitir. Los eventos de PostgreSQL comienzan con la migración 20261221043000. Para los intentos anteriores puede no existir historial.
+
+En Cloudflare Workers Logs buscar el payId en la API, el coordinador, el firmante y el observador. Los eventos de aplicación incluyen etapa, código permitido y, cuando corresponde, comisión. Los logs automáticos por invocación permanecen apagados para evitar registrar solicitudes. Las comprobaciones que preceden a la creación de un payId no generan historial de intento.
+
+La API cotiza una vez por admisión. PostgreSQL fija la comisión con un margen del 10 % y tope de 10.000 microSTX. El coordinador y el firmante comprueban de nuevo los saldos, los nonces y los límites sin recotizar. Si se requiere un nuevo precio, no se modifica una operación firmada.
+
+Una denegación previa a la difusión devuelve failed, error y broadcast en false en el estado autenticado. SPONSOR_DENIED conserva la incertidumbre sobre el motivo histórico. Tras una firma o transmisión incierta se mantiene la reserva hasta conciliar. No deducir el rechazo a partir de la ausencia de txId. Un error no autoriza otra compra.

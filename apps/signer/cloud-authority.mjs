@@ -1,5 +1,6 @@
+import {trace,reasons} from '../worker/coordinator/trace.mjs'
 import {deserializeTransaction,getAddressFromPrivateKey,sponsorTransaction} from '@stacks/transactions'
-import {amount,fingerprint,inspectOrigin,inspectSigned,preflight,vault} from '@tollguard/sponsorship'
+import {amount,fingerprint,inspectOrigin,inspectSigned,checkPayer,SponsorError,vault} from '@tollguard/sponsorship'
 import {validate} from '../worker/coordinator/policy.mjs'
 import {ledger} from '../worker/coordinator/ledger.mjs'
 
@@ -27,13 +28,22 @@ export function authority(storage,policy,env,chain,clock=Date.now){
   const existing=lookup(order)
   if(existing.state!=='unknown')return existing
   const fee=amount(order.fee)
-  const deny=code=>({state:'denied',code})
+  trace(id,'signer_check',undefined,order.fee)
+  const deny=code=>{
+   trace(id,'signer_denied',code)
+   return {state:'denied',code}
+  }
   if(fee<1n||fee>10000n||q.issued*1000>clock()||expired(q))return deny('SPONSOR_POLICY')
   const payer=await inspectOrigin(q,origin)
-  const [wallet,estimate]=await Promise.all([chain.sponsor(sponsor),preflight(chain,q,origin,payer.nonce)])
+  let wallet
+  try{
+   ;[wallet]=await Promise.all([chain.sponsor(sponsor),checkPayer(chain,q,payer.nonce)])
+  }catch(e){
+   if(e instanceof SponsorError&&reasons.has(e.message))return deny(e.message)
+   throw e
+  }
   if(wallet.busy||wallet.nonce!==amount(nonce))return deny('SPONSOR_NONCE_CONFLICT')
   if(wallet.available<fee)return deny('SPONSOR_INSUFFICIENT_STX')
-  if(estimate>fee)return deny('FEE_CHANGED')
   if(expired(q))return deny('QUOTE_EXPIRED')
   const conflict=book.reserve({id,payer:q.payer,digest:fingerprint(order),nonce,fee:Number(fee)})
   if(conflict)return book.find(id)?lookup(order):deny(conflict)
@@ -48,6 +58,7 @@ export function authority(storage,policy,env,chain,clock=Date.now){
    sql("UPDATE holds SET phase='signed',tx=? WHERE id=? AND phase='signing'",txId,id)
    if(book.find(id).tx!==txId)throw Error('STALE_PHASE')
   })
+  trace(id,'signer_signed',undefined,order.fee)
   return decision
  }
  async function reconcile(order){

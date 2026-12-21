@@ -74,12 +74,19 @@ export async function preflight(chain:Chain,q:Quote,origin:string,nonce:bigint) 
     try { await strictHeight(chain,q,q.settlement,q.settlement.expiryHeight) }
     catch { throw new SponsorError('STRICT_UNAVAILABLE') }
   }
-  const [payer,fee] = await Promise.all([chain.payer(q.payer),chain.estimate(origin)])
-  if (typeof payer.available !== 'bigint' || typeof fee !== 'bigint' || fee<=0n ||
+  const [,fee] = await Promise.all([checkPayer(chain,q,nonce),chain.estimate(origin)])
+  if (typeof fee !== 'bigint' || fee<=0n) throw new SponsorError('DEPENDENCY_UNAVAILABLE')
+  return fee
+}
+
+// The fee belongs to the persisted reservation. A subsequent market estimate
+// is not a new spending authorization.
+export async function checkPayer(chain:Chain,q:Quote,nonce:bigint) {
+  const payer=await chain.payer(q.payer)
+  if (typeof payer.available !== 'bigint' ||
       typeof payer.nonce !== 'bigint') throw new SponsorError('DEPENDENCY_UNAVAILABLE')
   if (payer.available < amount(q.amount)) throw new SponsorError('PAYER_INSUFFICIENT_SBTC')
   if (payer.busy || payer.nonce !== nonce) throw new SponsorError('PAYER_NONCE_MISMATCH')
-  return fee
 }
 
 // Each service supplies its own independent key. No reusable authorization is logged.

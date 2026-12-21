@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, createSecretKey, hash, randomBytes } from 'node:crypto'
 import { closeSync, lstatSync, openSync } from 'node:fs'
-import { isAbsolute } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { dirname, isAbsolute, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { Quote } from '@tollguard-stacks/protocol'
 
@@ -28,6 +29,36 @@ export function journal(store: PurchaseStore) {
 
 export class ConcurrentUpdate extends Error {}
 
+// SQLite can create sidecars beside the database. Check the private parent
+// before creating the journal, then verify the actual file on every open.
+// Pass the path as data. Never interpolate it into executable PowerShell.
+function checkWindowsACL(path:string) {
+  const root=process.env.SystemRoot
+  if (!root || !/^[a-z]:\\/i.test(path) || path.slice(2).includes(':')) throw Error('UNSAFE_STORE')
+  const command=`
+    $ErrorActionPreference = 'Stop'
+    $item = Get-Item -LiteralPath $env:TG_STORE_PATH -Force
+    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {exit 1}
+    $acl = Get-Acl -LiteralPath $item.FullName
+    $sid = [System.Security.Principal.SecurityIdentifier]
+    $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    if ($acl.GetOwner($sid).Value -ne $me) {exit 1}
+    $allowed = @($me,'S-1-5-18','S-1-5-32-544')
+    $rules = $acl.GetAccessRules($true,$true,$sid)
+    if (!$rules.Count) {exit 1}
+    foreach ($rule in $rules) {
+      if ($rule.AccessControlType -eq 'Allow' -and $allowed -notcontains $rule.IdentityReference.Value) {exit 1}
+    }
+    [Console]::Write('OK')
+  `
+  const result=spawnSync(join(root,'System32','WindowsPowerShell','v1.0','powershell.exe'),
+    ['-NoLogo','-NoProfile','-NonInteractive','-Command',command],{
+      windowsHide:true,timeout:10000,encoding:'utf8',
+      env:{SystemRoot:root,windir:root,TG_STORE_PATH:path},
+    })
+  if (result.status!==0 || result.stdout!=='OK') throw Error('UNSAFE_STORE')
+}
+
 // One private file per application/agent. Provision explicitly, never recreate a
 // missing journal on restart. The 32-byte wrapping key is supplied out of band.
 export function openPurchaseStore(options: {
@@ -35,10 +66,13 @@ export function openPurchaseStore(options: {
 }): PurchaseStore {
   const {path, key, agentId, create} = options
   if (!isAbsolute(path) || !agentId || key.byteLength !== 32) throw Error('INVALID_STORE_CONFIG')
+  const windows=process.platform==='win32'
+  if (windows) checkWindowsACL(dirname(path))
   if (create) closeSync(openSync(path, 'wx', 0o600))
   const stat = lstatSync(path)
-  if (!stat.isFile() || stat.nlink !== 1 || (stat.mode & 0o077) ||
+  if (!stat.isFile() || stat.nlink !== 1 || (!windows && (stat.mode & 0o077)) ||
       (process.getuid && stat.uid !== process.getuid())) throw Error('UNSAFE_STORE')
+  if (windows) checkWindowsACL(path)
   const wrappingKey = createSecretKey(key)
   const db = new DatabaseSync(path)
   const address = (id: string) => hash('sha256', JSON.stringify(['tollguard-v1',agentId,id]))

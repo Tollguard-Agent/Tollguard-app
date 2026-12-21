@@ -154,3 +154,18 @@ Each purchase gets a temporary Ed25519 key. The store encrypts records with AES-
 **Selling access?** Protect merchant routes with [Express](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/express) or [Hono](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/hono). The SDK's `LocalLedger` is for simulations only.
 
 [Buyer integration tests](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/packages/sdk/test/buyer.test.mjs) · [Report a bug](https://github.com/Tollguard-Agent/Tollguard-app/issues) · [Apache-2.0 license](https://github.com/Tollguard-Agent/Tollguard-app/blob/main/LICENSE)
+
+## Windows journals and payment errors
+
+Use a dedicated local NTFS directory owned by the current user. Both the directory and the file must restrict access to the current user, SYSTEM and local Administrators. The SDK checks the ACL through Windows PowerShell before opening SQLite. It fails closed if access cannot be verified. To create a **new** private directory, run this in PowerShell as the buyer user. Do not change permissions on a shared directory.
+
+```powershell
+$dir = Join-Path $env:LOCALAPPDATA 'TollguardBuyer'
+New-Item -ItemType Directory -Path $dir -ErrorAction Stop
+$sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+icacls.exe $dir /inheritance:r /grant:r "*${sid}:(OI)(CI)F"
+```
+
+On POSIX, keep mode 0600 on the journal. Retain the same key and operation ID across restarts. Never delete an uncertain journal to retry a purchase.
+
+After HTTP 202, use `client.inspect(operationId)` to read the settlement. A pre-broadcast denial can include `error` and `broadcast: false`. `SPONSOR_DENIED` means the server confirmed denial but did not record a specific reason. A missing transaction ID alone does not establish denial. A review result never authorizes an automatic second payment. Respect Retry-After on HTTP 429.

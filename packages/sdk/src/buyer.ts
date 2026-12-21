@@ -11,6 +11,20 @@ export { openPurchaseStore, type PurchaseStore } from './purchases.js'
 
 export type { Quote as PaymentTerms } from '@tollguard-stacks/protocol'
 
+// Only expose stable codes. Absence of a txId alone does not prove non-broadcast.
+const sponsorshipErrors = new Set([
+  'PAYER_DAILY_LIMIT','PAYER_INSUFFICIENT_SBTC','PAYER_NONCE_MISMATCH','SPONSOR_INSUFFICIENT_STX',
+  'SPONSOR_UNAVAILABLE','SPONSOR_BUSY','SPONSOR_BUDGET_EXCEEDED','SPONSOR_POLICY','SPONSOR_DENIED',
+  'SPONSOR_NONCE_CONFLICT','FEE_CHANGED','FEE_OUT_OF_RANGE','SIGNING_INTERRUPTED',
+  'QUOTE_EXPIRED','STRICT_UNAVAILABLE','DEPENDENCY_UNAVAILABLE','SANDBOX_PAUSED','RATE_LIMITED',
+])
+function failure(s: Record<string,unknown>) {
+  if (s.settlement!=='failed' || s.delivery!=='ungranted' || s.incident || s.canResume!==false) return undefined
+  if (s.broadcast===false && s.txId!=null) return undefined
+  if (typeof s.error==='string' && sponsorshipErrors.has(s.error)) return s.error
+  return s.broadcast===false ? 'SPONSOR_DENIED' : undefined
+}
+
 export type BuyerWallet = {
   capability: 'sponsored-origin-only'
   publicKey: string
@@ -128,6 +142,7 @@ export function createTollguardClient(config:BuyerConfig) {
     if (q.operatorId!==operatorId || q.merchantId!==merchantId || q.payer!==payer)
       throw Error('STATUS_MISMATCH')
     const response=await send({secret:proof.secret,purchaseId:q.purchaseId},'status',origin+'/v1/payments/'+q.payId)
+    if (response.status===429) throw Error('RATE_LIMITED')
     if (response.status!==200) throw Error(response.status===404?'UNKNOWN_OPERATION':'STATUS_UNAVAILABLE')
     const status=await response.json()
     const observed=status?.confirmations?.observed
@@ -137,7 +152,9 @@ export function createTollguardClient(config:BuyerConfig) {
         (status.txId!==undefined && !validTx(status.txId)) ||
         (status.settlement==='confirmed' && (observed<q.depth || !validTx(status.txId))))
       throw Error('STATUS_MISMATCH')
-    return {network,mode:q.mode,sponsorship:q.sponsorship,payId:q.payId,amount:q.amount,
+    const error=failure(status)
+    return {...(error?{error,...(status.broadcast===false?{broadcast:false as const}:{})}:{}),
+      network,mode:q.mode,sponsorship:q.sponsorship,payId:q.payId,amount:q.amount,
       txId:status.txId as string|undefined,settlement:status.settlement as string,delivery:status.delivery as string,
       incident:status.incident===true,observed:observed as number,required:q.depth}
   }
@@ -194,9 +211,9 @@ export function createTollguardClient(config:BuyerConfig) {
         }
         if (response.status !== 200) {
           const error = await response.json().catch(()=>null)
-          if (response.status === 422 && error?.error === 'PAYER_INSUFFICIENT_SBTC') return review(error.error)
-          if (response.status === 503 && ['SPONSOR_UNAVAILABLE','SPONSOR_INSUFFICIENT_STX'].includes(error?.error))
+          if ([409,422,429,503].includes(response.status) && sponsorshipErrors.has(error?.error))
             return review(error.error)
+          if (response.status===429) return review('RATE_LIMITED')
           return review(response.status===409 ? 'DELIVERY_CONFLICT' : 'SUBMISSION_UNCERTAIN')
         }
         const receipt:PaymentReceipt = decode(response.headers.get('payment-response'))
@@ -215,13 +232,13 @@ export function createTollguardClient(config:BuyerConfig) {
         if (Date.now() < p.nextCheck) return pending(p.nextCheck)
         const q = p.quote
         const response = await send(p,'status',origin+'/v1/payments/'+q.payId)
+        if (response.status===429) return review('RATE_LIMITED')
         if (response.status !== 200) return review('STATUS_UNAVAILABLE')
         const status = await response.json()
         if (!matches(status,q)) return review('STATUS_MISMATCH')
-        if (status.settlement === 'failed' && status.delivery === 'ungranted' &&
-            ['SPONSOR_INSUFFICIENT_STX','PAYER_INSUFFICIENT_SBTC','SPONSOR_BUSY','SPONSOR_POLICY',
-              'SPONSOR_BUDGET_EXCEEDED','SPONSOR_NONCE_CONFLICT','PAYER_NONCE_MISMATCH','FEE_CHANGED',
-              'QUOTE_EXPIRED','STRICT_UNAVAILABLE','DEPENDENCY_UNAVAILABLE'].includes(status.error)) return review(status.error)
+        const reason=failure(status)
+        if (reason) return review(reason)
+        if (status.incident || status.settlement==='failed') return review('SETTLEMENT_UNCERTAIN')
         if (status.delivery !== 'ungranted') return review('DELIVERY_UNCERTAIN')
         if (['pending','submitted','included'].includes(status.settlement) && status.canResume === false) {
           const nextCheck = retryAt(response)
@@ -247,7 +264,12 @@ export function createTollguardClient(config:BuyerConfig) {
       if (wallet.capability !== 'sponsored-origin-only') return rejectOffer('WALLET_UNSUPPORTED')
       const policy = resources[path]
       const response = await send(p,'quote',p.url)
-      if (response.status !== 402) return rejectOffer('OFFER_REQUIRED')
+      if (response.status !== 402) {
+        if (response.status===429) return rejectOffer('RATE_LIMITED')
+        if (response.status===503 && (await response.json().catch(()=>null))?.error==='SANDBOX_PAUSED')
+          return rejectOffer('SANDBOX_PAUSED')
+        return rejectOffer('OFFER_REQUIRED')
+      }
       await response.body?.cancel()
       let q:Quote, signature:string|undefined
       try {

@@ -45,7 +45,7 @@ test('one active hold, durable 64-bit nonce, UTC limits and independent wallets'
  spend(n+5n)
  assert.throws(()=>ledger(s,'other'),/WALLET_MISMATCH/)
 })
-for(const fault of ['none','lost signature','lost broadcast','lost spent','lost signing','before broadcast','fee changed']){
+for(const fault of ['none','lost signature','lost broadcast','lost spent','lost signing','before broadcast','fee changed','signer nonce','sponsor busy','signer balance']){
  test('cloud recovery '+fault,async()=>{
   const payer=randomPrivateKey(),PRIVATE_KEY=randomPrivateKey()
   const sponsor=getAddressFromPrivateKey(PRIVATE_KEY,'testnet')
@@ -56,7 +56,7 @@ for(const fault of ['none','lost signature','lost broadcast','lost spent','lost 
   new TransactionSigner(tx).signOrigin(payer)
   const j={...p,enabled:true,state:'queued',attemptId:q.payId,claimed:true,terms:q,commitment:commitment(q),
    payerNonce:'0',fee:'500',payId:q.payId,originBox:vault(key).seal(q.payId+':origin',tx.serialize())}
-  let sent=0,signed=0,failed=false
+  let sent=0,signed=0,failed=false,estimates=0
   const drop=()=>{failed=true;throw Error('dropped')}
   const db=async(name,x)=>{
    if(name==='tg_sponsor_head'||name==='tg_claim')return {...j}
@@ -68,8 +68,8 @@ for(const fault of ['none','lost signature','lost broadcast','lost spent','lost 
    }
    throw Error(name)
   }
-  const chain={sponsor:async()=>({nonce:BigInt(sent),available:50000n}),payer:async()=>({available:125n,nonce:0n}),
-   estimate:async()=>fault==='fee changed'?501n:500n,observe:async()=>sent?'included':'unknown',
+  const chain={sponsor:async()=>({nonce:BigInt(sent),available:50000n,busy:fault==='sponsor busy'}),payer:async()=>({available:signed&&fault==='signer balance'?0n:125n,nonce:signed&&fault==='signer nonce'?1n:0n}),
+   estimate:async()=>{estimates++;return fault==='fee changed'?15000n:500n},observe:async()=>sent?'included':'unknown',
    async broadcast(bytes){sent++;if(fault==='lost broadcast')drop();return deserializeTransaction(bytes).txid()}}
   const s=storage(),a=storage(),env={PRIVATE_KEY,WALLET:sponsor,BOX:id()}
   const restart=()=>{
@@ -86,10 +86,14 @@ for(const fault of ['none','lost signature','lost broadcast','lost spent','lost 
    try{await Promise.all(Array.from({length:10},run))}catch(e){assert.equal(e.message,'dropped')}
    if(!ledger(s,sponsor).active()&&['spent','denied'].includes(j.state))break
   }
-  const denied=['lost signing','fee changed'].includes(fault),review=fault==='before broadcast'
+  assert.equal(estimates,0,'must not reprice the admitted payment')
+  const expected={'lost signing':'SIGNING_INTERRUPTED','sponsor busy':'SPONSOR_NONCE_CONFLICT',
+   'signer nonce':'PAYER_NONCE_MISMATCH','signer balance':'PAYER_INSUFFICIENT_SBTC'}[fault]
+  assert.equal(j.error,expected)
+  const denied=!!expected,review=fault==='before broadcast'
   assert.equal(j.state,denied?'denied':review?'review':'spent')
   assert.equal(sent,denied||review?0:1)
-  assert.equal(signed,denied?0:1)
+  assert.equal(signed,['lost signing','sponsor busy'].includes(fault)?0:1)
  })
 }
 test('M13 cutover carries one purchase and 479 microSTX without inheriting the old nonce',()=>{
@@ -115,4 +119,46 @@ test('fee buffer covers small changes and never exceeds the per-payment budget',
  assert.equal(sponsorFee(9800n),10000n)
  assert.throws(()=>sponsorFee(10001n),/FEE_OUT_OF_RANGE/)
  assert.throws(()=>sponsorFee(0n),/FEE_OUT_OF_RANGE/)
+})
+
+test('M14.9 · authenticated status exposes denial only before broadcast',async()=>{
+ const {payments}=await import('../../../apps/api/payments.mjs')
+ const {generateKeyPairSync}=await import('node:crypto')
+ const {signGet,deliveryHash}=await import('../dist/index.js')
+ const {privateKey,publicKey}=generateKeyPairSync('ed25519')
+ const env={OPERATOR:policy.operatorId,MERCHANT:policy.merchantId,PAYEE:policy.payee,WALLET:policy.sponsor}
+ const target={origin:policy.origin,url:policy.origin+policy.path,resource:policy.resource}
+ const q=terms(env,getAddressFromPrivateKey(randomPrivateKey(),'testnet'),id(),deliveryHash(publicKey.export({format:'jwk'}).x),target)
+ const url=policy.origin+'/v1/payments/'+q.payId
+ const view={terms:q,commitment:commitment(q),delivery:'ungranted',settlement:'failed',state:'denied',observed:0,incident:false}
+ const db=async name=>name==='tg_context'?view:true
+ async function status(){
+  const headers=await signGet(url,'status',{'tollguard-purchase-id':q.purchaseId,'tollguard-merchant':q.merchantId,'tollguard-payer':q.payer},privateKey)
+  return payments({target})(new Request(url,{headers}),env,{},'buyer/payments/'+q.payId,db,(code,data)=>data)
+ }
+ assert.equal((await status()).error,'SPONSOR_DENIED')
+ view.error='SPONSOR_NONCE_CONFLICT'
+ const result=await status()
+ assert.equal(result.error,view.error)
+ assert.equal(result.broadcast,false)
+ assert.equal(result.canResume,false)
+ view.state='review'
+ assert.equal((await status()).error,undefined)
+ view.state='denied'
+ view.txId=id()
+ assert.equal((await status()).broadcast,undefined)
+})
+
+test('M14.9 · trace only includes approved fields',async t=>{
+ const {trace}=await import('../../../apps/worker/coordinator/trace.mjs')
+ const log=t.mock.method(console,'log',()=>{})
+ const key=id()
+ trace('bad','signed')
+ trace(key,'not a valid stage')
+ trace(key,'dependency_error','private message','invalid')
+ trace(key,'denied','QUOTE_EXPIRED','500')
+ assert.deepEqual(log.mock.calls.map(c=>c.arguments[0]),[
+  {service:'sandbox',payId:key,stage:'dependency_error'},
+  {service:'sandbox',payId:key,stage:'denied',code:'QUOTE_EXPIRED',feeMicroStx:'500'}
+ ])
 })

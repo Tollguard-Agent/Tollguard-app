@@ -29,7 +29,6 @@ export class Coordinator extends DurableObject {
   await s.setAlarm(Date.now()+30000)
   const prior=this.book.active()
   const result=await this.tick()
-  if(/^[A-Z_]+$/.test(result))console.warn('Sponsorship declined',result)
   const row=this.book.active()??prior
   if(row?.tx&&['broadcasting','spent'].includes(row.phase)){
    await s.put('observe',row.id)
