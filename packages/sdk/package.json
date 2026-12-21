@@ -1,6 +1,6 @@
 {
   "name": "@tollguard-stacks/sdk",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Node.js SDK for AI agents to pay for HTTP APIs with sBTC on Stacks testnet. Supports payer-signed transactions, sponsored fees and x402 routing.",
   "keywords": [
     "tollguard",

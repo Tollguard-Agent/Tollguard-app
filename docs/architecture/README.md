@@ -16,6 +16,7 @@ La base local es un prototipo. Los siguientes documentos describen objetivos de 
 | [04 · Seguridad y fallos](04-security.md) | Revisión 0.4 · Límites de confianza, 20 ensayos, incidentes y riesgos residuales | Ingeniería, QA, operadores |
 | [05 · Integración y x402](05-integration.md) | Revisión 0.3 · Patrocinio, ciclo del SDK y 16 ensayos de integración | SDK, integradores, QA |
 | [06 · Plan de implementación](06-implementation.md) | Revisión 1.0 · Decisiones, dependencias M00–M12 y evidencia de los nueve entregables | Equipo y revisores |
+| [07 · MCP comprador](07-buyer-mcp.md) | Evaluación del cliente local, aprobación y recuperación | Producto, SDK y seguridad |
 
 ## Decisiones y límites
 

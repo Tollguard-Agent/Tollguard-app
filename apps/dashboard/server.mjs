@@ -1,3 +1,4 @@
+import {explainBuyerError} from '../../packages/sdk/src/buyer-errors.ts'
 import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
@@ -17,13 +18,21 @@ export function dashboard(inspect) {
       if(req.headers.origin!=='http://'+host || req.headers['x-tollguard-dashboard']!=='1') return fail(403,'DENIED')
       if(!inspect) return fail(404,'DEMO')
       try {
-        const {network,mode,sponsorship,payId,amount,txId,settlement,delivery,incident,observed,required}=await inspect()
+        const {network,mode,sponsorship,payId,amount,txId,settlement,delivery,incident,observed,required,error,broadcast}=await inspect()
+        const denied=settlement==='failed' && delivery==='ungranted' && !incident && !txId && broadcast===false
+        const issue=incident ? explainBuyerError('SETTLEMENT_UNCERTAIN') :
+          delivery==='uncertain' ? explainBuyerError('DELIVERY_UNCERTAIN') :
+          settlement==='failed' ? explainBuyerError(error??'SETTLEMENT_UNCERTAIN') : undefined
         return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({
-          network,mode,sponsorship,payId,amount,txId,settlement,delivery,incident,observed,required
+          network,mode,sponsorship,payId,amount,txId,settlement,delivery,incident,observed,required,issue,...(denied?{broadcast:false}:{})
         }))
       } catch(e){
-        const code=['UNKNOWN_OPERATION','PROOF_EXPIRED','NO_STATUS_PROOF','STATUS_MISMATCH'].includes(e.message)?e.message:'STATUS_UNAVAILABLE'
-        return fail(422,code)
+        const issue=explainBuyerError(e)
+        if(issue.code==='UNKNOWN_ERROR') return fail(422,'STATUS_UNAVAILABLE')
+        const limited=issue.code==='RATE_LIMITED'
+        if(limited && Number.isSafeInteger(e.retryAfterMs) && e.retryAfterMs>0)
+          res.setHeader('Retry-After',String(Math.ceil(e.retryAfterMs/1000)))
+        return res.writeHead(limited?429:422,{'Content-Type':'application/json'}).end(JSON.stringify({error:issue.code,issue}))
       }
     }
     if(req.method!=='GET'||!Object.hasOwn(types,req.url)) return fail(404,'NOT_FOUND')

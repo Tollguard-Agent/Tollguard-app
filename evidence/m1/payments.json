@@ -1,0 +1,96 @@
+{
+  "network": "stacks:2147483648",
+  "asset": "SN3VMHXEN64ZZF71JQ5VESXDWTR301XTTXGF4J8F1.sbtc-token::sbtc-token",
+  "payments": [
+    {
+      "file": "m1/m09-standard-managed.json",
+      "mode": "standard",
+      "sponsorship": "managed",
+      "payId": "3181f9ac8b913079f8348983cbc3582e706b1ba19a2205f36ffaf768f5d4a39f",
+      "txId": "5fb61aaab328022ccf141bb4a0f40fda983ab9bf2d497dfd997e5b05574e11f8",
+      "blockHeight": 1374539,
+      "amountSats": "125",
+      "feeMicroSTX": "6562"
+    },
+    {
+      "file": "m1/m09-standard-byos.json",
+      "mode": "standard",
+      "sponsorship": "byos",
+      "payId": "3b63a563f6a30dfa45ab0d17340533411e09e838f96404820bf4b7165c3dcbe7",
+      "txId": "301b6f2c68ee7d392f49725a5db2e70f789765aa7c567315e56839b3b9897fc5",
+      "blockHeight": 1374587,
+      "amountSats": "125",
+      "feeMicroSTX": "3143"
+    },
+    {
+      "file": "m1/m09-strict-managed.json",
+      "mode": "strict",
+      "sponsorship": "managed",
+      "payId": "6b6d008bba8bbb534da44154bf9e5fbf1038634f76efac9810667c6ad943d629",
+      "txId": "a982b29ab1edf4bd7fd13522c8e3e6bc9808cbbd1f5ffb065ea92a893d966d30",
+      "blockHeight": 1376086,
+      "amountSats": "125",
+      "feeMicroSTX": "1317"
+    },
+    {
+      "file": "m1/m09-strict-byos.json",
+      "mode": "strict",
+      "sponsorship": "byos",
+      "payId": "b31e095f0f234c9dcd9a6a248050250b37bdb1ff6cf8d0528028f08006e20ac0",
+      "txId": "646232c0b4c51c0b5c5461184626d2914030175aac09d2ac0dae9a7eef84914d",
+      "blockHeight": 1376264,
+      "amountSats": "125",
+      "feeMicroSTX": "1314"
+    },
+    {
+      "file": "m1/m09-edge-standard-managed.json",
+      "mode": "standard",
+      "sponsorship": "managed",
+      "payId": "f30ca4375ac290995cdb0bba8da42eb21e813f056158b8eba9f45493ffa6b7b3",
+      "txId": "f909ec19ece7f4669b628d316a668cb78cbff0bcf37d3b1bb548f787f407b701",
+      "blockHeight": 1377319,
+      "amountSats": "125",
+      "feeMicroSTX": "417"
+    },
+    {
+      "file": "m1/demo-agent-pass.json",
+      "mode": "standard",
+      "sponsorship": "managed",
+      "payId": "aed265ef33ff70f2e3470ca7aa9fb0175912a95c156111470053551d7a882098",
+      "txId": "21e01b9234ba6a3bbd52eafb61fdd7d3d9fbbacdc119438aac58ef7abac22583",
+      "blockHeight": 1377388,
+      "amountSats": "125",
+      "feeMicroSTX": "417"
+    },
+    {
+      "file": "m13/agent-pass.json",
+      "mode": "standard",
+      "sponsorship": "managed",
+      "payId": "a1b97e79f3e801c7a948c3d32d0a93cc67ebc7390d534aa5d4d206ddc285b5a7",
+      "txId": "172e9779621531c78396fa3f5b37ca604373b8d3d50f0a704f15b0e1e26a43c6",
+      "blockHeight": 1378813,
+      "amountSats": "125",
+      "feeMicroSTX": "479"
+    },
+    {
+      "file": "m14/cloud-purchase.json",
+      "mode": "standard",
+      "sponsorship": "managed",
+      "payId": "807a93ba797580005dff5b97acdf0ce9bcd1ead23fc1dbc9c1c43ed89175a1f1",
+      "txId": "da3eb7cb404cea7c522be138cf24d321d2a606a57ec637aba19e925b91b38d39",
+      "blockHeight": 1379177,
+      "amountSats": "125",
+      "feeMicroSTX": "459"
+    },
+    {
+      "file": "m14/lucas-0.1.2.json",
+      "mode": "standard",
+      "sponsorship": "managed",
+      "payId": "16d1befb2749255fbcc90c8867a56327d9e8f668c2b3599b61a54f11da73f866",
+      "txId": "adad5403ec320a77cbbacce8d35f2b73fe9beac8bd4ffd2d492ade293783a0d4",
+      "blockHeight": 1379781,
+      "amountSats": "125",
+      "feeMicroSTX": "946"
+    }
+  ]
+}

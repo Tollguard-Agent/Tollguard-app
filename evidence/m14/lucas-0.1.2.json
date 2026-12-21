@@ -1,0 +1,49 @@
+{
+  "source": "Resumen del informe de Lucas, sección 8. No es el archivo original del comprador.",
+  "reportedAt": "2026-12-21T04:48:32Z",
+  "network": "stacks:2147483648",
+  "origin": "https://sandbox.tollguard.dev",
+  "path": "/agent-pass",
+  "mode": "standard",
+  "sponsorship": "managed",
+  "sdk": "@tollguard-stacks/sdk@0.1.2",
+  "releaseCommit": "642cb9e55e766aa32e8be44357d968a4ba5aa6de",
+  "operationId": "tg-real-20261221044708-1b4fe4c0",
+  "payId": "16d1befb2749255fbcc90c8867a56327d9e8f668c2b3599b61a54f11da73f866",
+  "txId": "adad5403ec320a77cbbacce8d35f2b73fe9beac8bd4ffd2d492ade293783a0d4",
+  "explorer": "https://explorer.hiro.so/txid/0xadad5403ec320a77cbbacce8d35f2b73fe9beac8bd4ffd2d492ade293783a0d4?chain=testnet",
+  "blockHeight": 1379781,
+  "blockTime": "2026-12-21T04:47:21Z",
+  "payer": "STWJTMZ2G5K1FSEP1ZFJ0T1RGEQF15H0RX1HBCCB",
+  "payee": "ST39FXZ36WQTVSKH6XD03BY1JWE2PEBX34RFNX1VM",
+  "sponsor": "ST1Z7NA08D626FD7CDF5WZ80T6AH4KG5PCBWHE05K",
+  "amountSats": "125",
+  "feeMicroSTX": "946",
+  "operatorTrace": {
+    "state": "spent",
+    "sponsorNonce": "1",
+    "error": null,
+    "eventsUTC": [
+      ["queued", "04:47:13.169568"],
+      ["signing", "04:47:17.662524"],
+      ["signed", "04:47:20.271756"],
+      ["broadcasting", "04:47:21.161413"],
+      ["submitted", "04:47:21.987473"],
+      ["spent", "04:47:33.241188"]
+    ]
+  },
+  "buyerReport": {
+    "platform": "win32",
+    "node": "24.12.0",
+    "compatUsed": false,
+    "testsPassed": {"unit":182,"level1":10,"level3":9,"level4":9},
+    "limit124": {"code":"LIMIT_EXCEEDED","nonceReads":0,"signatures":0},
+    "previous": {"payId":"1d0ff2e68eb68c449bb26519bb4662381fab0c98097f35c2aefa2df8d308454c","error":"SPONSOR_DENIED","broadcast":false},
+    "wait": "SETTLEMENT_UNCERTAIN",
+    "recovery": "resume",
+    "status": {"settlement":"confirmed","delivery":"served","observed":7,"required":2,"incident":false},
+    "delivery": {"http":200,"cacheControl":"private, no-store","product":"agent-pass","passSha256":"dcd3ea54c429c8434f9b5cf985c46769e755204d8c96a37cac416658800bc6a9"},
+    "localReplay": {"code":"ALREADY_DELIVERED","httpRequests":0},
+    "serverReplay": {"http":409,"code":"PAYMENT_REPLAY","cacheControl":"private, no-store","resourceReturned":false}
+  }
+}

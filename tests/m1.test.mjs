@@ -126,3 +126,25 @@ test('M09.1 · local defaults and external database TLS, API host and ports',()=
   assert.throws(()=>connectionOptions('app',{TOLLGUARD_PG_TLS:'allow'}),/INVALID_DATABASE_CONFIG/)
   assert.throws(()=>listenOptions({TOLLGUARD_API_HOST:''}),/INVALID_HOST/)
 })
+
+test('M14.10 · the merchant preserves throttle timing but never forwards private headers',async()=>{
+  const {paymentEndpoint}=await import('../packages/sdk/dist/index.js')
+  const id='1'.repeat(64)
+  for(const op of ['quote','status','resume']){
+    for(const delay of ['12','Mon, 21 Dec 2026 04:47:33 GMT','secret']){
+      const config={origin:'https://merchant.example',base:'https://api.example/internal/v1/'+id+'/'+id,
+        credential:id,transport:async()=>Response.json({error:'RATE_LIMITED'},{status:429,
+          headers:{'retry-after':delay,'set-cookie':'secret','authorization':'secret'}})}
+      const route={...config,path:'/daily',amountSats:125n,version:1,resource:'daily'}
+      const endpoint=paymentEndpoint(config,op==='status'?undefined:route)
+      const res=await endpoint({method:'GET',path:op==='status'?'/v1/payments/'+id:'/daily',body:false,
+        headers:new Headers({'tollguard-operation':op,...(op==='resume'?{'tollguard-resume':id}:{})})},
+        ()=>assert.fail('must not deliver'))
+      assert.equal(res.status,429)
+      assert.equal(res.headers.get('retry-after'),delay==='secret'?null:delay)
+      assert.equal(res.headers.get('set-cookie'),null)
+      assert.equal(res.headers.get('authorization'),null)
+      assert.equal(res.headers.get('cache-control'),'private, no-store')
+    }
+  }
+})

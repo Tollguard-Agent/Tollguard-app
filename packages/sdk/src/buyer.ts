@@ -9,6 +9,7 @@ import {
 import { ConcurrentUpdate, journal, type PurchaseStore, type Purchase, type Snapshot } from './purchases.js'
 export { openPurchaseStore, type PurchaseStore } from './purchases.js'
 
+export { explainBuyerError, type BuyerErrorCode } from './buyer-errors.js'
 export type { Quote as PaymentTerms } from '@tollguard-stacks/protocol'
 
 // Only expose stable codes. Absence of a txId alone does not prove non-broadcast.
@@ -18,6 +19,25 @@ const sponsorshipErrors = new Set([
   'SPONSOR_NONCE_CONFLICT','FEE_CHANGED','FEE_OUT_OF_RANGE','SIGNING_INTERRUPTED',
   'QUOTE_EXPIRED','STRICT_UNAVAILABLE','DEPENDENCY_UNAVAILABLE','SANDBOX_PAUSED','RATE_LIMITED',
 ])
+// Validate remote codes against the HTTP response, never forward arbitrary messages.
+const httpErrors = new Map<number,Set<string>>([
+  [400,new Set(['INVALID_PAYMENT','INVALID_PROOF','INVALID_REQUEST','INVALID_ORIGIN','INVALID_KEY'])],
+  [409,new Set(['PAYMENT_REPLAY','PROOF_REPLAY','PURCHASE_CONFLICT','NONCE_REPLAY','PAYMENT_IN_PROGRESS','POLICY_MISMATCH'])],
+  [431,new Set(['HEADERS_TOO_LARGE'])],
+  [503,new Set(['SANDBOX_UNAVAILABLE','BROADCAST_DISABLED','GATEWAY_UNAVAILABLE','DELIVERY_UNCERTAIN'])],
+])
+async function httpFailure(response:Response, fallback:string) {
+  const {status}=response
+  if (!httpErrors.has(status) && status!==422 && status!==429) {
+    await response.body?.cancel().catch(()=>{})
+    return fallback
+  }
+  const code=(await response.json().catch(()=>null))?.error
+  if (typeof code==='string' && (httpErrors.get(status)?.has(code) ||
+    ([409,422,429,503].includes(status) && sponsorshipErrors.has(code)))) return code
+  return status===429 ? 'RATE_LIMITED' : fallback
+}
+
 function failure(s: Record<string,unknown>) {
   if (s.settlement!=='failed' || s.delivery!=='ungranted' || s.incident || s.canResume!==false) return undefined
   if (s.broadcast===false && s.txId!=null) return undefined
@@ -73,7 +93,7 @@ export type BuyerConfig = {
 export type PaymentReceipt = {success:true, transaction:string, network:string, payer:string, amount:string}
 export type BuyerResult = {operationId:string} & (
   | {status:'pending', retryAfterMs:number}
-  | {status:'rejected' | 'review', code:string}
+  | {status:'rejected' | 'review', code:string, retryAfterMs?:number}
   | {status:'delivered', receipt:PaymentReceipt, response:Response}
 )
 type Submitted = Extract<Purchase,{payment:string}>
@@ -130,6 +150,18 @@ export function createTollguardClient(config:BuyerConfig) {
               status.issuerKeyId !== q.settlement.issuerKeyId || status.expiryHeight !== q.settlement.expiryHeight)))
   }
 
+  function validStatus(status:Record<string,unknown> & {confirmations?:{observed:number,required:number}},q:Quote) {
+    const observed=status?.confirmations?.observed
+    return matches(status,q) && (status.incident===undefined || typeof status.incident==='boolean') &&
+      typeof observed==='number' && Number.isSafeInteger(observed) && observed>=0 &&
+      typeof status.settlement==='string' && typeof status.delivery==='string' &&
+      ['pending','submitted','included','confirmed','failed','reconciling'].includes(status.settlement) &&
+      ['ungranted','reserved','served','uncertain'].includes(status.delivery) &&
+      (status.txId==null || validTx(status.txId)) &&
+      (status.broadcast===undefined || (status.broadcast===true && validTx(status.txId)) ||
+        (status.broadcast===false && status.settlement==='failed' && status.txId==null))
+  }
+
   // Only a fresh status proof leaves the agent. No resumption or wallet authorization.
   async function inspect(operationId:string) {
     const p=journal(store).read(operationId)?.purchase
@@ -142,26 +174,33 @@ export function createTollguardClient(config:BuyerConfig) {
     if (q.operatorId!==operatorId || q.merchantId!==merchantId || q.payer!==payer)
       throw Error('STATUS_MISMATCH')
     const response=await send({secret:proof.secret,purchaseId:q.purchaseId},'status',origin+'/v1/payments/'+q.payId)
-    if (response.status===429) throw Error('RATE_LIMITED')
-    if (response.status!==200) throw Error(response.status===404?'UNKNOWN_OPERATION':'STATUS_UNAVAILABLE')
-    const status=await response.json()
-    const observed=status?.confirmations?.observed
-    if (!matches(status,q) || (status.incident!==undefined && typeof status.incident!=='boolean') || !Number.isSafeInteger(observed) || observed<0 ||
-        !['pending','submitted','included','confirmed','failed','reconciling'].includes(status.settlement) ||
-        !['ungranted','reserved','served','uncertain'].includes(status.delivery) ||
-        (status.txId!==undefined && !validTx(status.txId)) ||
-        (status.settlement==='confirmed' && (observed<q.depth || !validTx(status.txId))))
+      .catch(()=>{throw Error('STATUS_UNAVAILABLE')})
+    if (response.status!==200) {
+      const code=await httpFailure(response,response.status===404?'UNKNOWN_OPERATION':'STATUS_UNAVAILABLE')
+      if (response.status===429) throw Object.assign(Error(code),{retryAfterMs:Math.max(0,retryAt(response)-Date.now())})
+      throw Error(code)
+    }
+    const status=await response.json().catch(()=>null)
+    if (!validStatus(status,q) || (status.settlement==='confirmed' &&
+      (status.confirmations.observed<q.depth || !validTx(status.txId))))
       throw Error('STATUS_MISMATCH')
+    const observed=status.confirmations.observed
     const error=failure(status)
     return {...(error?{error,...(status.broadcast===false?{broadcast:false as const}:{})}:{}),
       network,mode:q.mode,sponsorship:q.sponsorship,payId:q.payId,amount:q.amount,
-      txId:status.txId as string|undefined,settlement:status.settlement as string,delivery:status.delivery as string,
+      txId:(status.txId??undefined) as string|undefined,settlement:status.settlement as string,delivery:status.delivery as string,
       incident:status.incident===true,observed:observed as number,required:q.depth}
   }
 
   async function run(operationId:string, start?:{path:string,maxSats:bigint}):Promise<BuyerResult> {
     const review = (code:string):BuyerResult => ({operationId,status:'review',code})
     const rejected = (code:string):BuyerResult => ({operationId,status:'rejected',code})
+    const httpReview = async (response:Response,fallback:string):Promise<BuyerResult> => {
+      const code=await httpFailure(response,fallback)
+      if (response.status!==429) return review(code)
+      try { return {operationId,status:'review',code,retryAfterMs:Math.max(0,retryAt(response)-Date.now())} }
+      catch { return review('INVALID_RETRY_AFTER') }
+    }
     const pending = (until:number):BuyerResult =>
       ({operationId,status:'pending',retryAfterMs:Math.max(0,until-Date.now())})
     if (!operationId || typeof operationId !== 'string' || operationId.length>256) return rejected('INVALID_OPERATION')
@@ -205,18 +244,18 @@ export function createTollguardClient(config:BuyerConfig) {
           const location = response.headers.get('location')
           if (!location || new URL(location,origin).href !== origin+'/v1/payments/'+q.payId ||
               (await response.json()).payId !== q.payId) return review('INVALID_CONTINUATION')
-          const nextCheck = retryAt(response)
+          let nextCheck:number
+          try { nextCheck=retryAt(response) }
+          catch { return review('INVALID_RETRY_AFTER') }
           db.save(operationId,saved.revision,{...state,phase:'submitted',nextCheck})
           return pending(nextCheck)
         }
         if (response.status !== 200) {
-          const error = await response.json().catch(()=>null)
-          if ([409,422,429,503].includes(response.status) && sponsorshipErrors.has(error?.error))
-            return review(error.error)
-          if (response.status===429) return review('RATE_LIMITED')
-          return review(response.status===409 ? 'DELIVERY_CONFLICT' : 'SUBMISSION_UNCERTAIN')
+          return httpReview(response,response.status===409?'DELIVERY_CONFLICT':'SUBMISSION_UNCERTAIN')
         }
-        const receipt:PaymentReceipt = decode(response.headers.get('payment-response'))
+        let receipt:PaymentReceipt
+        try { receipt=decode(response.headers.get('payment-response')) }
+        catch { return review('INVALID_RECEIPT') }
         if (receipt?.success !== true || receipt.network !== network || receipt.amount !== q.amount ||
             receipt.payer !== payer || !validTx(receipt.transaction) || (txId && receipt.transaction !== txId))
           return review('INVALID_RECEIPT')
@@ -231,26 +270,28 @@ export function createTollguardClient(config:BuyerConfig) {
         if (p.quote.operatorId !== operatorId) return review('OPERATION_CONFLICT')
         if (Date.now() < p.nextCheck) return pending(p.nextCheck)
         const q = p.quote
-        const response = await send(p,'status',origin+'/v1/payments/'+q.payId)
-        if (response.status===429) return review('RATE_LIMITED')
-        if (response.status !== 200) return review('STATUS_UNAVAILABLE')
-        const status = await response.json()
-        if (!matches(status,q)) return review('STATUS_MISMATCH')
+        const response = await send(p,'status',origin+'/v1/payments/'+q.payId).catch(()=>null)
+        if (!response) return review('STATUS_UNAVAILABLE')
+        if (response.status !== 200) return httpReview(response,'STATUS_UNAVAILABLE')
+        const status = await response.json().catch(()=>null)
+        if (!validStatus(status,q)) return review('STATUS_MISMATCH')
         const reason=failure(status)
         if (reason) return review(reason)
         if (status.incident || status.settlement==='failed') return review('SETTLEMENT_UNCERTAIN')
-        if (status.delivery !== 'ungranted') return review('DELIVERY_UNCERTAIN')
-        if (['pending','submitted','included'].includes(status.settlement) && status.canResume === false) {
-          const nextCheck = retryAt(response)
+        if (status.delivery !== 'ungranted' || p.phase === 'resuming') return review('DELIVERY_UNCERTAIN')
+        if (['pending','submitted','included','reconciling'].includes(status.settlement) && status.canResume === false) {
+          let nextCheck:number
+          try { nextCheck=retryAt(response) }
+          catch { return review('INVALID_RETRY_AFTER') }
           db.save(operationId,record.revision,{...p,nextCheck})
           return pending(nextCheck)
         }
         if (status.settlement !== 'confirmed' || status.canResume !== true || !validTx(status.txId) ||
             !Number.isSafeInteger(status.confirmations.observed) || status.confirmations.observed<q.depth)
           return review('SETTLEMENT_UNCERTAIN')
-        if (p.phase === 'resuming') return review('DELIVERY_UNCERTAIN')
         const claim = db.save(operationId,record.revision,{...p,phase:'resuming'})
-        const resumed = await send(p,'resume',p.url,{'tollguard-resume':q.payId})
+        const resumed = await send(p,'resume',p.url,{'tollguard-resume':q.payId}).catch(()=>null)
+        if (!resumed) return review('DELIVERY_UNCERTAIN')
         return await outcome(p,claim,resumed,status.txId)
       }
 
@@ -265,10 +306,14 @@ export function createTollguardClient(config:BuyerConfig) {
       const policy = resources[path]
       const response = await send(p,'quote',p.url)
       if (response.status !== 402) {
-        if (response.status===429) return rejectOffer('RATE_LIMITED')
-        if (response.status===503 && (await response.json().catch(()=>null))?.error==='SANDBOX_PAUSED')
-          return rejectOffer('SANDBOX_PAUSED')
-        return rejectOffer('OFFER_REQUIRED')
+        const code=await httpFailure(response,'OFFER_REQUIRED')
+        if (response.status===429) {
+          let until:number
+          try { until=retryAt(response) } catch { return rejectOffer('INVALID_RETRY_AFTER') }
+          close(draft,code)
+          return {operationId,status:'rejected',code,retryAfterMs:Math.max(0,until-Date.now())}
+        }
+        return rejectOffer(code)
       }
       await response.body?.cancel()
       let q:Quote, signature:string|undefined
@@ -301,7 +346,9 @@ export function createTollguardClient(config:BuyerConfig) {
         if (error instanceof ConcurrentUpdate) throw error
         return rejectOffer('INVALID_OFFER')
       }
-      const nonce = await wallet.nextNonce()
+      let nonce:bigint
+      try { nonce=await wallet.nextNonce() }
+      catch { return rejectOffer('NONCE_UNAVAILABLE') }
       if (typeof nonce !== 'bigint' || nonce<0n || nonce>0xffffffffffffffffn) return rejectOffer('INVALID_NONCE')
       const tx = await unsignedPayment(q,pubkey,nonce,signature)
       const envelope = (bytes:Uint8Array) => encode({x402Version:2, accepted:paymentOption(q,signature),
@@ -324,7 +371,8 @@ export function createTollguardClient(config:BuyerConfig) {
         if (!Number.isSafeInteger(height) || height<0 || q.settlement.expiryHeight-height<4 || q.settlement.expiryHeight-height>24)
           return review('STRICT_MARGIN')
       }
-      const paid = await send(p,'pay',p.url,{'payment-signature':submitted.payment})
+      const paid = await send(p,'pay',p.url,{'payment-signature':submitted.payment}).catch(()=>null)
+      if (!paid) return review('SUBMISSION_UNCERTAIN')
       return await outcome(submitted,saved,paid)
     } catch (error) {
       if (error instanceof ConcurrentUpdate) return pending(Date.now()+2000)
@@ -341,7 +389,7 @@ export function createTollguardClient(config:BuyerConfig) {
       let result = await run(operationId)
       while (result.status === 'pending' && Date.now()+result.retryAfterMs<deadline && !signal?.aborted) {
         await sleep(result.retryAfterMs,undefined,{signal}).catch(()=>{})
-        if (signal?.aborted) break
+        if (signal?.aborted || Date.now()>=deadline) break
         result = await run(operationId)
       }
       return result

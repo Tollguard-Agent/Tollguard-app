@@ -1,5 +1,12 @@
 # @tollguard-stacks/sdk
 
+## 0.1.3
+
+### Patch Changes
+
+- 8a5f099: Continue bounded polling during safe reconciliation, distinguish server replay from local delivery, and expose Spanish buyer error guidance with safe recovery actions.
+- @tollguard-stacks/protocol@0.1.3
+
 ## 0.1.2
 
 ### Patch Changes

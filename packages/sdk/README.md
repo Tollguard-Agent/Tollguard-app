@@ -169,3 +169,20 @@ icacls.exe $dir /inheritance:r /grant:r "*${sid}:(OI)(CI)F"
 On POSIX, keep mode 0600 on the journal. Retain the same key and operation ID across restarts. Never delete an uncertain journal to retry a purchase.
 
 After HTTP 202, use `client.inspect(operationId)` to read the settlement. A pre-broadcast denial can include `error` and `broadcast: false`. `SPONSOR_DENIED` means the server confirmed denial but did not record a specific reason. A missing transaction ID alone does not establish denial. A review result never authorizes an automatic second payment. Respect Retry-After on HTTP 429.
+
+## Buyer recovery and messages (M14.10, after 0.1.2)
+
+Use the same operation ID and journal. During reconciliation, `wait` polls status only while delivery is ungranted, there is no incident and the server explicitly disallows resumption. It honors Retry-After and stops scheduling polls after two minutes per call. A longer delay returns pending immediately. An abort stops polling and leaves the payment intact. An in-flight request may still finish. Only a fresh confirmed status with sufficient depth and permission can trigger a claim.
+
+```js
+import { explainBuyerError } from '@tollguard-stacks/sdk/buyer'
+
+function describe(result) {
+  if (result.status === 'delivered') return 'Recurso entregado.'
+  if (result.status === 'pending') return 'Pago pendiente. Conserva el identificador.'
+  const { message, guidance, code } = explainBuyerError(result)
+  return message + ' ' + guidance + ' (' + code + ')'
+}
+```
+
+The helper accepts a code, a review or rejection, a failed inspection with an error code, or an SDK Error. It returns local Spanish text, an action category and `automaticRepayment: false`. Unknown strings map to UNKNOWN_ERROR. Use `textContent` for display. Keep the raw exception and journal out of logs. If present, respect `retryAfterMs` before another query. A retry delay is never permission to submit another payment. A server 409 PAYMENT_REPLAY and a local ALREADY_DELIVERED are distinct. Neither returns the resource again.
