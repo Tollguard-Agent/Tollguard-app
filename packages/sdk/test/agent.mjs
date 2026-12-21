@@ -1,6 +1,6 @@
 // Test agent sharing a journal across processes. The parent holds the wallet.
 import { once } from 'node:events'
-import { createTollguardClient, openPurchaseStore } from '@tollguard/sdk/buyer'
+import { createTollguardClient, openPurchaseStore } from '@tollguard-stacks/sdk/buyer'
 
 const [{settings,storage,options,publicKey}] = await once(process,'message')
 async function rpc(message) {

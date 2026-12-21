@@ -8,7 +8,7 @@ Montar las rutas en el origen público configurado. El backend se conecta al fac
 
 ```ts
 import express from 'express'
-import { protect, paymentStatus } from '@tollguard/express'
+import { protect, paymentStatus } from '@tollguard-stacks/express'
 
 const app = express()
 const backend = {
@@ -28,7 +28,7 @@ En Hono usar los mismos objetos de configuración.
 
 ```ts
 import { Hono } from 'hono'
-import { protect, paymentStatus } from '@tollguard/hono'
+import { protect, paymentStatus } from '@tollguard-stacks/hono'
 
 const app = new Hono()
 app.get(route.path, protect(route, async c => c.json(await dailyReport())))
@@ -40,7 +40,7 @@ El middleware es terminal. El callback devuelve una Response 200 y se ejecuta ú
 ## Comprador con rutas x402 existentes
 
 ```ts
-import { routeX402 } from '@tollguard/sdk/x402'
+import { routeX402 } from '@tollguard-stacks/sdk/x402'
 
 // buyerConfig usa la misma configuración de createTollguardClient.
 // El transporte de Tollguard es fetch sin interceptores automáticos de pago.

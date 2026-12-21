@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { createPrivateKey, randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import { privateKeyToPublic, randomPrivateKey } from '@stacks/transactions'
-import { signGet, headerSize } from '@tollguard/protocol'
+import { signGet, headerSize } from '@tollguard-stacks/protocol'
 import { stacksWallet, createTollguardClient } from '../../../packages/sdk/dist/buyer.js'
 import { journal } from '../../../packages/sdk/dist/purchases.js'
 

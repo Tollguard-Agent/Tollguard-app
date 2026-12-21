@@ -1,5 +1,5 @@
 import { hash } from 'node:crypto'
-import { headerSize, paymentOption, testnet } from '@tollguard/protocol'
+import { headerSize, paymentOption, testnet } from '@tollguard-stacks/protocol'
 import { deliverPayment } from './delivery.js'
 import { paymentHeaders } from './index.js'
 
@@ -42,7 +42,7 @@ export function paymentEndpoint(config:Backend,route?:PaymentRoute) {
     if (route && !Object.keys(proof).length) return Response.json({
       profile,network:'stacks:2147483648',asset:testnet.token+'::'+testnet.asset,
       amount:String(route.amountSats),merchantId:base.split('/').at(-1),
-      instructions:'Use @tollguard/sdk/buyer to request a signed quote.'},{status:402,headers:paymentHeaders()})
+      instructions:'Use @tollguard-stacks/sdk/buyer to request a signed quote.'},{status:402,headers:paymentHeaders()})
     const headers={...proof,authorization:'Bearer '+credential,'content-type':'application/json'}
     try {
       if (!route) {

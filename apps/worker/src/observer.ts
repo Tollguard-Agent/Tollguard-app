@@ -1,4 +1,4 @@
-import { testnet } from '@tollguard/protocol'
+import { testnet } from '@tollguard-stacks/protocol'
 import { verifySettlement } from '@tollguard/sponsorship'
 import { type Block,type Evidence,type Watch,type observations } from '@tollguard/storage'
 

@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, createSecretKey, hash, randomBytes } 
 import { closeSync, lstatSync, openSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import type { Quote } from '@tollguard/protocol'
+import type { Quote } from '@tollguard-stacks/protocol'
 
 type Base = { url: string, maxSats: string, payer: string, merchant: string, operator: string }
 type Draft = Base & { purchaseId: string, secret: string }

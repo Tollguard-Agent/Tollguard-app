@@ -10,7 +10,7 @@ Tollguard se construye desde cero en `Tollguard-Agent/Tollguard-app`. El equipo 
 
 ## Marca y distribución · Cristian
 
-- Usar Tollguard y el scope `@tollguard` desde la primera versión. Actualizar origin, enlaces e integraciones cuando Lucas confirme el destino.
+- Usar Tollguard y el scope `@tollguard-stacks` desde la primera versión. Actualizar origin, enlaces e integraciones cuando Lucas confirme el destino.
 - Ejecutar `pnpm check:brand` en local y CI. El control revisa archivos de texto del repositorio, incluidos los nuevos sin seguimiento. Este documento es la única excepción.
 - Verificar por separado los tarballs, los metadatos npm, la documentación publicada y el dashboard.
 

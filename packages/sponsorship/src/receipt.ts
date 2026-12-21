@@ -1,6 +1,6 @@
 import { consumptionKey,issuerProof } from './strict.js'
 import { Cl,AuthType, deserializeTransaction, isSingleSig, nextVerification } from '@stacks/transactions'
-import { commitment, testnet, verifyPaymentBytes, type Quote } from '@tollguard/protocol'
+import { commitment, testnet, verifyPaymentBytes, type Quote } from '@tollguard-stacks/protocol'
 
 export type PaymentTarget = {
   terms:Quote, digest:string, txId:string, payerNonce:string, sponsorNonce:string, fee:string

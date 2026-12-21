@@ -32,10 +32,10 @@ importers:
 
   apps/api:
     dependencies:
-      '@tollguard/protocol':
+      '@tollguard-stacks/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
-      '@tollguard/sdk':
+      '@tollguard-stacks/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
       '@tollguard/sponsorship':
@@ -50,7 +50,7 @@ importers:
       '@stacks/transactions':
         specifier: 7.8.0
         version: 7.8.0
-      '@tollguard/protocol':
+      '@tollguard-stacks/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
       '@tollguard/sponsorship':
@@ -59,7 +59,7 @@ importers:
 
   apps/worker:
     dependencies:
-      '@tollguard/protocol':
+      '@tollguard-stacks/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
       '@tollguard/sponsorship':
@@ -71,7 +71,7 @@ importers:
 
   packages/express:
     dependencies:
-      '@tollguard/sdk':
+      '@tollguard-stacks/sdk':
         specifier: workspace:*
         version: link:../sdk
       '@types/express':
@@ -83,7 +83,7 @@ importers:
 
   packages/hono:
     dependencies:
-      '@tollguard/sdk':
+      '@tollguard-stacks/sdk':
         specifier: workspace:*
         version: link:../sdk
       hono:
@@ -104,7 +104,7 @@ importers:
       '@stacks/transactions':
         specifier: 7.8.0
         version: 7.8.0
-      '@tollguard/protocol':
+      '@tollguard-stacks/protocol':
         specifier: workspace:*
         version: link:../protocol
 
@@ -113,13 +113,13 @@ importers:
       '@stacks/transactions':
         specifier: 7.8.0
         version: 7.8.0
-      '@tollguard/protocol':
+      '@tollguard-stacks/protocol':
         specifier: workspace:*
         version: link:../protocol
 
   packages/storage:
     dependencies:
-      '@tollguard/protocol':
+      '@tollguard-stacks/protocol':
         specifier: workspace:*
         version: link:../protocol
       '@tollguard/sponsorship':

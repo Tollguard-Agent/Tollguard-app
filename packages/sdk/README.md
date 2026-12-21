@@ -1,4 +1,4 @@
-# @tollguard/sdk
+# @tollguard-stacks/sdk
 
 **Let a Node.js agent pay for an HTTP resource with sBTC on Stacks testnet.** Your wallet signs the payment, a sponsor pays the STX network fee, and the SDK retrieves the resource once the merchant confirms settlement. Buyers need no Tollguard account or API key.
 
@@ -9,7 +9,7 @@
 ## Install
 
 ```sh
-npm install @tollguard/sdk
+npm install @tollguard-stacks/sdk
 ```
 
 The `/buyer` and `/x402` imports come with the SDK. The buyer uses Node's built-in SQLite and requires persistent local storage.
@@ -19,7 +19,7 @@ The `/buyer` and `/x402` imports come with the SDK. The buyer uses Node's built-
 Run this example as `check.mjs` with `node check.mjs`. It checks sample balances locally without a wallet, network request or transaction.
 
 ```js
-import { preflight } from '@tollguard/sdk'
+import { preflight } from '@tollguard-stacks/sdk'
 
 preflight({
   amount: 125n,             // sBTC in satoshis
@@ -47,7 +47,7 @@ import {
   createTollguardClient,
   openPurchaseStore,
   type BuyerWallet,
-} from '@tollguard/sdk/buyer'
+} from '@tollguard-stacks/sdk/buyer'
 
 type ReportConfig = {
   origin: string
@@ -106,6 +106,20 @@ Pass a durable job ID as `operationId`. Generate it once per intended purchase a
 
 Implement `BuyerWallet.signOrigin(unsigned, terms)` to approve the terms and return signed transaction bytes without broadcasting. For a Stacks.js integration, `stacksWallet({ publicKey, nextNonce, authorize })` supplies a transaction signer and the quoted terms to your `authorize` callback. Call `signer.signOrigin` inside the wallet after approval. Keep the spending key there. The SDK checks the signed transaction before submission.
 
+### Match the merchant's route
+
+For the Express and Hono report examples, configure `/daily`, resource `daily`, version `1` and Standard mode on both sides. The merchant sets `amountSats: 125n`. The buyer's `maxSats: 125n` is a ceiling. Keep it independent of the price returned by the server.
+
+For wallet policy checks, `PaymentTerms` from `@tollguard-stacks/sdk/buyer` is the full protocol quote. Its `amount` is a decimal string. Compare it as an integer before signing. The following guard supplements the SDK's checks and your wallet's approval policy.
+
+```ts
+import type { PaymentTerms } from '@tollguard-stacks/sdk/buyer'
+
+export function checkReportBudget(terms: Readonly<PaymentTerms>) {
+  if (BigInt(terms.amount) > 125n) throw new Error('REPORT_BUDGET_EXCEEDED')
+}
+```
+
 ## Recover a purchase
 
 After a restart, call `reportClient` with the same wallet, file, key and agent ID and `create: false`. Choose the operation based on what you need. Close the store after all calls finish.
@@ -135,7 +149,7 @@ Each purchase gets a temporary Ed25519 key. The store encrypts records with AES-
 
 ## Integrate with existing APIs
 
-**Already using x402?** Import `routeX402` from `@tollguard/sdk/x402` and call `routeX402(buyerConfig, { urls, fetch })`. List the exact HTTPS URLs your existing client handles in `urls` and pass its request function as `fetch`. Keep those URLs separate from Tollguard routes. Route requests before automatic payment interceptors and never forward purchase proofs between clients.
+**Already using x402?** Import `routeX402` from `@tollguard-stacks/sdk/x402` and call `routeX402(buyerConfig, { urls, fetch })`. List the exact HTTPS URLs your existing client handles in `urls` and pass its request function as `fetch`. Keep those URLs separate from Tollguard routes. Route requests before automatic payment interceptors and never forward purchase proofs between clients.
 
 **Selling access?** Protect merchant routes with [Express](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/express) or [Hono](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/hono). The SDK's `LocalLedger` is for simulations only.
 

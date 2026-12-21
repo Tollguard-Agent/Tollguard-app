@@ -1,6 +1,6 @@
 {
-  "name": "@tollguard/express",
-  "version": "0.1.0",
+  "name": "@tollguard-stacks/express",
+  "version": "0.1.1",
   "description": "Express 5 middleware for paid HTTP routes on Stacks testnet. Charge sBTC, expose signed payment status queries and control one-time delivery.",
   "keywords": [
     "tollguard",
@@ -41,7 +41,7 @@
     "build": "tsc -p ."
   },
   "dependencies": {
-    "@tollguard/sdk": "workspace:*",
+    "@tollguard-stacks/sdk": "workspace:*",
     "@types/express": "^5.0.0"
   },
   "peerDependencies": {

@@ -1,7 +1,7 @@
 import { hash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { Cl,deserializeTransaction,getAddressFromPrivateKey,PayloadType,privateKeyToPublic,signMessageHashRsv } from '@stacks/transactions'
-import { commitment,type Quote } from '@tollguard/protocol'
+import { commitment,type Quote } from '@tollguard-stacks/protocol'
 import type { Chain } from './index.js'
 
 export type StrictTerms=Extract<Quote,{mode:'strict'}>

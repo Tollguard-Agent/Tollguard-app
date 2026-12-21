@@ -8,7 +8,7 @@
     "build": "tsc -p ."
   },
   "dependencies": {
-    "@tollguard/protocol": "workspace:*",
+    "@tollguard-stacks/protocol": "workspace:*",
     "postgres": "^3.4.11",
     "@tollguard/sponsorship": "workspace:*"
   }

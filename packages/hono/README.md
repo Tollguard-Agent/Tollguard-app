@@ -1,4 +1,4 @@
-# @tollguard/hono
+# @tollguard-stacks/hono
 
 **Charge sBTC for a Hono 4 route on Stacks testnet.** Return HTTP 402 with the price, let the buyer authorize payment and run your resource handler only after the facilitator grants delivery.
 
@@ -9,7 +9,7 @@
 ## Install
 
 ```sh
-npm install hono@^4.10.0 @tollguard/hono
+npm install hono@^4.10.0 @tollguard-stacks/hono
 ```
 
 ## Sell a daily report for 125 sats
@@ -18,7 +18,7 @@ Save this application factory as `reports.mjs`. The merchant sets the price in s
 
 ```js
 import { Hono } from 'hono'
-import { protect, paymentStatus } from '@tollguard/hono'
+import { protect, paymentStatus } from '@tollguard-stacks/hono'
 
 export function reports(backend, dailyReport) {
   const app = new Hono()
@@ -40,6 +40,23 @@ export function reports(backend, dailyReport) {
 ```
 
 The callback receives the Hono context and must return a `Response` with status 200. You can use `c.json(data)` for JSON. This example uses the Node.js runtime and tests the app directly with `app.request`.
+
+### Configure the route in TypeScript
+
+Import the types directly from the adapter. The factory below accepts the three server settings and keeps the mode and price typed when you pass the result to `protect`.
+
+```ts
+import type { Backend, PaymentRoute } from '@tollguard-stacks/hono'
+
+export function dailyRoute(backend: Backend): PaymentRoute {
+  return {
+    ...backend, path: '/daily', resource: 'daily', version: 1,
+    mode: 'standard', amountSats: 125n, waitMs: 1500,
+  }
+}
+```
+
+`waitMs` is the initial wait for settlement in milliseconds (0–8000). A shorter wait can return `202` sooner. It does not reduce the confirmation threshold. The optional `backend.transport` receives the private merchant credential. Use it only for a trusted server-side connection to the configured facilitator.
 
 ## Test the price without a wallet
 

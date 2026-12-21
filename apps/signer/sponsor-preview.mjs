@@ -1,6 +1,6 @@
 import {sponsorTransaction,deserializeTransaction} from '@stacks/transactions'
 import {inspectOrigin,inspectSigned,vault} from '@tollguard/sponsorship'
-import {commitment} from '@tollguard/protocol'
+import {commitment} from '@tollguard-stacks/protocol'
 import {privateWorker} from '../worker/cloudflare/edge.mjs'
 export default privateWorker('sponsor',async(db,env,{attemptId})=>{
  const j=await db('tg_claim',{attemptId})

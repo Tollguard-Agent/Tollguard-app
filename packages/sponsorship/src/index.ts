@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, hash, randomBytes } from 'node:crypto
 import {
   AuthType, deserializeTransaction, isSingleSig, nextVerification,
 } from '@stacks/transactions'
-import { commitment, verifyPaymentBytes, type Quote } from '@tollguard/protocol'
+import { commitment, verifyPaymentBytes, type Quote } from '@tollguard-stacks/protocol'
 import {issuerProof,strictHeight,type Deployment,type Intent} from './strict.js'
 export * from './strict.js'
 export * from './node.js'

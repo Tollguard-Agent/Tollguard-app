@@ -1,7 +1,7 @@
 import { randomBytes,hash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import type postgres from 'postgres'
-import { commitment,verifyGet,paymentOption,type Quote,type Headers } from '@tollguard/protocol'
+import { commitment,verifyGet,paymentOption,type Quote,type Headers } from '@tollguard-stacks/protocol'
 import { inspectOrigin,preflight,vault,SponsorError,type Chain,type Issuer } from '@tollguard/sponsorship'
 
 export type Admission = {chain:Chain,key:Buffer,issuer?:Issuer}

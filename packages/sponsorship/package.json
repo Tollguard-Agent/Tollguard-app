@@ -11,7 +11,7 @@
     "build": "tsc -p ."
   },
   "dependencies": {
-    "@tollguard/protocol": "workspace:*",
+    "@tollguard-stacks/protocol": "workspace:*",
     "@stacks/transactions": "7.8.0"
   }
 }

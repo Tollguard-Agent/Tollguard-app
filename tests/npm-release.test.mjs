@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { needsPublish } from '../scripts/npm-release.mjs'
 
-const pkg = {name: '@tollguard/sdk', integrity: 'sha512-example'}
+const pkg = {name: '@tollguard-stacks/sdk', integrity: 'sha512-example'}
 const version = '0.1.1'
 const registry = (latest, integrity) => ({
   'dist-tags': {latest},

@@ -1,7 +1,7 @@
 // Public reads and a fee simulation using an unsigned, synthetic payload only.
 import assert from 'node:assert/strict'
 import { randomPrivateKey,getAddressFromPrivateKey,privateKeyToPublic } from '@stacks/transactions'
-import { unsignedPayment } from '@tollguard/protocol'
+import { unsignedPayment } from '@tollguard-stacks/protocol'
 import { testnetNode } from '@tollguard/sponsorship'
 import { quote } from '../../../packages/protocol/test/fixture.mjs'
 

@@ -16,26 +16,27 @@ const manifest={version,license:'Apache-2.0',node:process.version,lockSha256:has
 const files=[]
 const previous=/^# De (\S+) a Tollguard/.exec(read('MIGRATION.md'))[1].toLowerCase()
 function check(content){
+  assert.ok(!content.includes('@tollguard/'), 'Private or obsolete scope in public package')
   assert.ok(!content.toLowerCase().includes(previous),'previous product name')
   assert.doesNotMatch(content,/-----BEGIN [A-Z ]*PRIVATE KEY-----|npm_[a-zA-Z0-9]{30,}|gh[pousr]_[a-zA-Z0-9]{30,}|\.secrets\/|\/Users\/|workspace:|file:\/\//)
 }
 mkdirSync(output,{recursive:true})
 for(const name of names){
   const dir='packages/'+name
-  const filename='tollguard-'+name+'-'+version+'.tgz'
+  const filename='tollguard-stacks-'+name+'-'+version+'.tgz'
   const path=join(output,filename)
   run('pnpm',['pack','--pack-destination',output],dir)
   const entries=run('tar',['-tzf',path]).trim().split('\n').sort()
   const content=entry=>run('tar',['-xOzf',path,'package/'+entry])
   const pkg=JSON.parse(content('package.json'))
-  assert.equal(pkg.name,'@tollguard/'+name)
+  assert.equal(pkg.name,'@tollguard-stacks/'+name)
   assert.equal(pkg.version,version)
   assert.equal(pkg.license,manifest.license)
   assert.equal(pkg.publishConfig.access,'public')
   assert.ok(!pkg.private && !pkg.bin)
   assert.deepEqual(Object.keys(pkg.scripts),['build'])
   for(const [dep,v] of Object.entries(pkg.dependencies??{}))
-    if(dep.startsWith('@tollguard/'))assert.equal(v,version)
+    if(dep.startsWith('@tollguard-stacks/'))assert.equal(v,version)
   assert.equal(content('LICENSE'),read('LICENSE'))
   const allowed=['package.json','README.md','LICENSE']
   for(const file of readdirSync(dir+'/src')){
@@ -54,12 +55,12 @@ try {
   run('npm',['install','--ignore-scripts','--no-audit','--no-fund','--no-package-lock','--no-update-notifier',...files,...pinned],temp)
   const sample=`import express from 'express'
 import { Hono } from 'hono'
-import * as e from '@tollguard/express'
-import * as h from '@tollguard/hono'
-import { paymentHeaders } from '@tollguard/sdk'
-import { createTollguardClient } from '@tollguard/sdk/buyer'
-import { routeX402 } from '@tollguard/sdk/x402'
-import { testnet } from '@tollguard/protocol'
+import * as e from '@tollguard-stacks/express'
+import * as h from '@tollguard-stacks/hono'
+import { paymentHeaders } from '@tollguard-stacks/sdk'
+import { createTollguardClient } from '@tollguard-stacks/sdk/buyer'
+import { routeX402 } from '@tollguard-stacks/sdk/x402'
+import { testnet } from '@tollguard-stacks/protocol'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
@@ -87,8 +88,30 @@ try{
   }
 }finally{server.close()}
 `
+  // Run the actual published snippets in a clean consumer with no workspace imports.
+  const typed = ['consumer.ts']
+  for (const name of names) {
+    const guide = read(join(temp, 'node_modules', '@tollguard-stacks', name, 'README.md'))
+    const blocks = [...guide.matchAll(/```(js|ts)\n([\s\S]*?)```/g)]
+    assert.ok(blocks.length >= 2, 'Missing integration examples in ' + name)
+    const dir = join(temp, name)
+    mkdirSync(dir)
+    for (const [i, [, language, code]] of blocks.entries()) {
+      const adapter = name === 'express' || name === 'hono'
+      const file = join(dir, adapter && i === 0 ? 'reports.mjs' : 'example-' + i + '.' + (language === 'ts' ? 'ts' : 'mjs'))
+      const compare = name === 'protocol' && i === 1 ? `
+import { requestHash as buyerHash } from '@tollguard-stacks/sdk/buyer'
+import assert from 'node:assert/strict'
+assert.equal(requestHash, buyerHash(url))
+assert.equal(resourceHash, hash('sha256', 'daily:1'))
+` : ''
+      writeFileSync(file, code + compare)
+      if (language === 'ts') typed.push(file)
+      else run('node', [file], temp)
+    }
+  }
   writeFileSync(join(temp,'consumer.ts'),sample)
-  run('node',['node_modules/typescript/bin/tsc','--noEmit','--strict','--target','ES2023','--module','NodeNext','consumer.ts'],temp)
+  run('node',['node_modules/typescript/bin/tsc','--noEmit','--strict','--target','ES2023','--module','NodeNext',...typed],temp)
   run('node',['consumer.ts'],temp)
   manifest.smoke={consumer:'clean npm install --ignore-scripts',typescript:'strict NodeNext',express:402,hono:402}
 }finally{rmSync(temp,{recursive:true,force:true})}

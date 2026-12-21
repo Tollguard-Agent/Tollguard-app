@@ -1,4 +1,4 @@
-import {testnet} from '@tollguard/protocol'
+import {testnet} from '@tollguard-stacks/protocol'
 import {observer} from '../worker/dist/observer.js'
 import {privateWorker} from '../worker/cloudflare/edge.mjs'
 export default privateWorker('observer',async(db,env,{payId,bytes})=>{

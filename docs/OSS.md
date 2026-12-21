@@ -13,11 +13,11 @@ Uso comercial según la licencia declarada. Conservar licencias y avisos al redi
 | [@noble/secp256k1@1.7.1](https://www.npmjs.com/package/@noble/secp256k1/v/1.7.1) | Fastest JS implementation of secp256k1. Independently audited, high-security, 0-dependency ECDSA & Schnorr signatures | @stacks/transactions | MIT | Sí, con condiciones |
 | [@stacks/common@7.8.0](https://www.npmjs.com/package/@stacks/common/v/7.8.0) | Common Stacks utilities | @stacks/network, @stacks/transactions | MIT | Sí, con condiciones |
 | [@stacks/network@7.8.0](https://www.npmjs.com/package/@stacks/network/v/7.8.0) | Library for Stacks network operations | @stacks/transactions | MIT | Sí, con condiciones |
-| [@stacks/transactions@7.8.0](https://www.npmjs.com/package/@stacks/transactions/v/7.8.0) | Javascript library for constructing transactions on the Stacks blockchain. | @tollguard/protocol, @tollguard/sdk, @tollguard/signer, @tollguard/sponsorship | MIT | Sí, con condiciones |
+| [@stacks/transactions@7.8.0](https://www.npmjs.com/package/@stacks/transactions/v/7.8.0) | Javascript library for constructing transactions on the Stacks blockchain. | @tollguard-stacks/protocol, @tollguard-stacks/sdk, @tollguard/signer, @tollguard/sponsorship | MIT | Sí, con condiciones |
 | [@types/body-parser@2.2.0](https://www.npmjs.com/package/@types/body-parser/v/2.2.0) | TypeScript definitions for body-parser | @types/express | MIT | Sí, con condiciones |
 | [@types/connect@3.4.38](https://www.npmjs.com/package/@types/connect/v/3.4.38) | TypeScript definitions for connect | @types/body-parser | MIT | Sí, con condiciones |
 | [@types/express-serve-static-core@5.1.5](https://www.npmjs.com/package/@types/express-serve-static-core/v/5.1.5) | TypeScript definitions for express-serve-static-core | @types/express | MIT | Sí, con condiciones |
-| [@types/express@5.0.6](https://www.npmjs.com/package/@types/express/v/5.0.6) | TypeScript definitions for express | @tollguard/express, Tipos del adaptador Express | MIT | Sí, con condiciones |
+| [@types/express@5.0.6](https://www.npmjs.com/package/@types/express/v/5.0.6) | TypeScript definitions for express | @tollguard-stacks/express, Tipos del adaptador Express | MIT | Sí, con condiciones |
 | [@types/http-errors@2.0.5](https://www.npmjs.com/package/@types/http-errors/v/2.0.5) | TypeScript definitions for http-errors | @types/serve-static | MIT | Sí, con condiciones |
 | [@types/node@24.19.5](https://www.npmjs.com/package/@types/node/v/24.19.5) | TypeScript definitions for node | @types/body-parser, @types/connect, @types/express-serve-static-core, @types/send, @types/serve-static, Tipos de Node para la API | MIT | Sí, con condiciones |
 | [@types/qs@6.15.1](https://www.npmjs.com/package/@types/qs/v/6.15.1) | TypeScript definitions for qs | @types/express-serve-static-core | MIT | Sí, con condiciones |
@@ -46,7 +46,7 @@ Uso comercial según la licencia declarada. Conservar licencias y avisos al redi
 | [es-object-atoms@1.1.2](https://www.npmjs.com/package/es-object-atoms/v/1.1.2) | ES Object-related atoms: Object, ToObject, RequireObjectCoercible | get-intrinsic, get-proto | MIT | Sí, con condiciones |
 | [escape-html@1.0.3](https://www.npmjs.com/package/escape-html/v/1.0.3) | Escape string for use in HTML | express, finalhandler, send, serve-static | MIT | Sí, con condiciones |
 | [etag@1.8.1](https://www.npmjs.com/package/etag/v/1.8.1) | Create simple HTTP ETags | express, send | MIT | Sí, con condiciones |
-| [express@5.3.0](https://www.npmjs.com/package/express/v/5.3.0) | Fast, unopinionated, minimalist web framework | @tollguard/express, Pruebas y adaptador Express | MIT | Sí, con condiciones |
+| [express@5.3.0](https://www.npmjs.com/package/express/v/5.3.0) | Fast, unopinionated, minimalist web framework | @tollguard-stacks/express, Pruebas y adaptador Express | MIT | Sí, con condiciones |
 | [finalhandler@2.1.1](https://www.npmjs.com/package/finalhandler/v/2.1.1) | Node.js final http responder | express | MIT | Sí, con condiciones |
 | [forwarded@0.2.0](https://www.npmjs.com/package/forwarded/v/0.2.0) | Parse HTTP X-Forwarded-For header | proxy-addr | MIT | Sí, con condiciones |
 | [fresh@2.0.0](https://www.npmjs.com/package/fresh/v/2.0.0) | HTTP response freshness testing | express, send | MIT | Sí, con condiciones |
@@ -56,9 +56,9 @@ Uso comercial según la licencia declarada. Conservar licencias y avisos al redi
 | [gopd@1.2.0](https://www.npmjs.com/package/gopd/v/1.2.0) | `Object.getOwnPropertyDescriptor`, but accounts for IE's broken implementation. | dunder-proto, get-intrinsic | MIT | Sí, con condiciones |
 | [has-symbols@1.1.0](https://www.npmjs.com/package/has-symbols/v/1.1.0) | Determine if the JS environment has Symbol support. Supports spec, or shams. | get-intrinsic | MIT | Sí, con condiciones |
 | [hasown@2.0.4](https://www.npmjs.com/package/hasown/v/2.0.4) | A robust, ES3 compatible, "has own property" predicate. | get-intrinsic | MIT | Sí, con condiciones |
-| [hono@4.13.27](https://www.npmjs.com/package/hono/v/4.13.27) | Web framework built on Web Standards | @hono/node-server, @tollguard/hono, Pruebas y adaptador Hono | MIT | Sí, con condiciones |
+| [hono@4.13.27](https://www.npmjs.com/package/hono/v/4.13.27) | Web framework built on Web Standards | @hono/node-server, @tollguard-stacks/hono, Pruebas y adaptador Hono | MIT | Sí, con condiciones |
 | [http-errors@2.0.1](https://www.npmjs.com/package/http-errors/v/2.0.1) | Create HTTP error objects | body-parser, express, raw-body, send | MIT | Sí, con condiciones |
-| [http-message-signatures@1.1.2](https://www.npmjs.com/package/http-message-signatures/v/1.1.2) | HTTP message signature implementation | @tollguard/protocol | ISC | Sí, con condiciones |
+| [http-message-signatures@1.1.2](https://www.npmjs.com/package/http-message-signatures/v/1.1.2) | HTTP message signature implementation | @tollguard-stacks/protocol | ISC | Sí, con condiciones |
 | [iconv-lite@0.7.3](https://www.npmjs.com/package/iconv-lite/v/0.7.3) | Convert character encodings in pure javascript. | body-parser, raw-body | MIT | Sí, con condiciones |
 | [inherits@2.0.4](https://www.npmjs.com/package/inherits/v/2.0.4) | Browser-friendly inheritance fully compatible with standard node.js inherits() | http-errors | ISC | Sí, con condiciones |
 | [ipaddr.js@1.9.1](https://www.npmjs.com/package/ipaddr.js/v/1.9.1) | A library for manipulating IPv4 and IPv6 addresses in JavaScript. | proxy-addr | MIT | Sí, con condiciones |

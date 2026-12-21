@@ -35,7 +35,7 @@ Que una plataforma utilice Tollguard Cloud no le obliga a delegar la custodia de
 El [SDK Node de M03](../../packages/sdk/README.md) usa una política por ruta con los principales de confianza del comercio y los sponsors. El integrador configura wallet y almacén al iniciar. Mantener la clave de protección separada del archivo.
 
 ```ts
-import { createTollguardClient } from "@tollguard/sdk/buyer"
+import { createTollguardClient } from "@tollguard-stacks/sdk/buyer"
 
 const reports = createTollguardClient({
   origin: "https://reports.example",
@@ -221,7 +221,7 @@ flowchart TD
 
 Validar origen exacto, método y ruta normalizada. Ante destino ambiguo, rechazar antes de delegar. No apilar dos interceptores de pago sobre una misma operación. Un fallo de Tollguard no pasa la petición al otro cliente. Si se detecta un perfil nuevo en una ruta desconocida, requerir configuración explícita antes de volver a intentar. Ninguna política de la aplicación puede relajarse al cambiar de transporte.
 
-**Distribución propuesta.** Mantener el cliente normal en `@tollguard/sdk` y evaluar un punto de entrada opcional `@tollguard/sdk/x402` con dependencia peer opcional de core. Instalar únicamente lo necesario para cada entorno. No obligar a los consumidores de Express o Hono a instalar wallets o adaptadores de otras redes.
+**Distribución propuesta.** Mantener el cliente normal en `@tollguard-stacks/sdk` y evaluar un punto de entrada opcional `@tollguard-stacks/sdk/x402` con dependencia peer opcional de core. Instalar únicamente lo necesario para cada entorno. No obligar a los consumidores de Express o Hono a instalar wallets o adaptadores de otras redes.
 
 ## 4. Ciclo de vida de la clave por compra
 

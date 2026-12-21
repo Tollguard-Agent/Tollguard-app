@@ -1,4 +1,4 @@
-# @tollguard/protocol
+# @tollguard-stacks/protocol
 
 **Build and verify sBTC payment requests on Stacks testnet.** Use these primitives when implementing a wallet, facilitator or independent verifier. The same payment terms produce the same commitment in Node.js and Clarity.
 
@@ -9,7 +9,7 @@
 ## Install
 
 ```sh
-npm install @tollguard/protocol
+npm install @tollguard-stacks/protocol
 ```
 
 For an agent that buys resources and recovers pending purchases, start with the [buyer SDK](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/sdk). For merchant routes, see [Express](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/express) or [Hono](https://github.com/Tollguard-Agent/Tollguard-app/tree/main/packages/hono).
@@ -20,7 +20,7 @@ Save this [test vector](https://github.com/Tollguard-Agent/Tollguard-app/blob/ma
 
 ```js
 import assert from 'node:assert/strict'
-import { commitment, testnet } from '@tollguard/protocol'
+import { commitment, testnet } from '@tollguard-stacks/protocol'
 
 const address = 'ST000000000000000000002AMW42H'
 const quote = {
@@ -51,6 +51,21 @@ console.log(digest)
 ```
 
 Changing the price by one satoshi changes the commitment. A matching digest proves that the encoded terms agree. You still need to establish who authorized them and whether the payment settled.
+
+## Match the buyer and merchant commitments
+
+For a bodyless GET, the request digest covers the method, one LF byte and the exact public URL. The resource digest covers the configured name and decimal version. A reverse proxy's internal URL would produce a different commitment.
+
+```js
+import { hash } from 'node:crypto'
+
+const url = 'https://reports.example/daily'
+const requestHash = hash('sha256', 'GET\n' + url)
+const resourceHash = hash('sha256', 'daily:1')
+console.log({ requestHash, resourceHash })
+```
+
+Replace the corresponding synthetic fields in the vector to compute a report-specific digest. The buyer SDK's `requestHash(url)` uses this same encoding. Keep `amount: '125'` in protocol terms even though merchant routes use `amountSats: 125n`. A change in price, resource version or URL requires a fresh quote.
 
 ## Choose the right primitive
 

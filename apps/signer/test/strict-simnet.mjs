@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 import { Cl,deserializeTransaction } from '@stacks/transactions'
-import { testnet } from '@tollguard/protocol'
+import { testnet } from '@tollguard-stacks/protocol'
 
 const local=JSON.parse(readFileSync('contracts/simnet.json','utf8'))
 export const guard=local.guard

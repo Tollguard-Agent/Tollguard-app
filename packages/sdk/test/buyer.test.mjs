@@ -10,8 +10,8 @@ import {
   privateKeyToPublic, randomPrivateKey,
   signMessageHashRsv, getAddressFromPrivateKey,
 } from '@stacks/transactions'
-import { deliveryHash, paymentOption, verifyGet, verifyPaymentBytes } from '@tollguard/protocol'
-import { createTollguardClient, openPurchaseStore, requestHash, stacksWallet } from '@tollguard/sdk/buyer'
+import { deliveryHash, paymentOption, verifyGet, verifyPaymentBytes } from '@tollguard-stacks/protocol'
+import { createTollguardClient, openPurchaseStore, requestHash, stacksWallet } from '@tollguard-stacks/sdk/buyer'
 import { quote } from '../../protocol/test/fixture.mjs'
 
 const encode = obj => Buffer.from(JSON.stringify(obj)).toString('base64')
@@ -84,7 +84,7 @@ function setup(t, mode='standard', sponsorship='managed') {
       return true
     })
     if (op==='quote') {
-      const {commitment} = await import('@tollguard/protocol')
+      const {commitment} = await import('@tollguard-stacks/protocol')
       state.signature = q.settlement ? signMessageHashRsv({privateKey:issuer,messageHash:commitment(q)}) : undefined
       const message = {x402Version:2,resource:{url},accepts:[structuredClone(paymentOption(q,state.signature))]}
       state.mutate?.(message)
@@ -370,7 +370,7 @@ test('M04 pending sponsorship refusal preserves the distinct STX failure',async 
 })
 
 test('M06 · x402 routing never falls back to a second payer or forwards a proof',async t=>{
-  const {routeX402}=await import('@tollguard/sdk/x402')
+  const {routeX402}=await import('@tollguard-stacks/sdk/x402')
   const {config,state}=setup(t)
   const calls=[]
   const legacy={urls:['https://other.example/daily'],fetch:async(...args)=>{

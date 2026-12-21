@@ -19,13 +19,13 @@ export function candidate(version) {
   const manifest = json(dir + '/manifest.json')
   assert.equal(manifest.version, version)
   assert.equal(manifest.lockSha256, hash('sha256', read('pnpm-lock.yaml')))
-  assert.deepEqual(manifest.packages.map(p => p.name), names.map(n => '@tollguard/' + n))
+  assert.deepEqual(manifest.packages.map(p => p.name), names.map(n => '@tollguard-stacks/' + n))
   const packages = manifest.packages.map(({name, filename, sha256}, i) => {
     const folder = 'packages/' + names[i]
     const pkg = json(folder + '/package.json')
     assert.equal(pkg.name, name)
     assert.equal(pkg.version, version)
-    assert.equal(filename, 'tollguard-' + names[i] + '-' + version + '.tgz')
+    assert.equal(filename, 'tollguard-stacks-' + names[i] + '-' + version + '.tgz')
     const file = dir + '/' + filename
     const data = readFileSync(file)
     assert.equal(hash('sha256', data), sha256, filename)

@@ -8,10 +8,10 @@ La [guía de publicación](npm-release.md) explica los ensayos, la aprobación y
 
 | Paquete | Contenido |
 | --- | --- |
-| @tollguard/protocol | Términos, pruebas HTTP y construcción de pagos. Dependencia en ejecución del SDK. |
-| @tollguard/sdk | Cliente comprador, consulta sin entrega, rutas x402 y backend HTTP. |
-| @tollguard/express | Adaptador para Express 5. |
-| @tollguard/hono | Adaptador para Hono 4. |
+| @tollguard-stacks/protocol | Términos, pruebas HTTP y construcción de pagos. Dependencia en ejecución del SDK. |
+| @tollguard-stacks/sdk | Cliente comprador, consulta sin entrega, rutas x402 y backend HTTP. |
+| @tollguard-stacks/express | Adaptador para Express 5. |
+| @tollguard-stacks/hono | Adaptador para Hono 4. |
 
 Changesets mantiene las cuatro versiones juntas. El resto del monorepo sigue privado en npm. El nombre de desarrollo del repositorio se conserva en los metadatos hasta verificar el cambio de nombre. Los titulares aprobaron [Apache-2.0](../LICENSE) para el código, los contratos y la documentación propios. Se conserva el texto completo de la licencia en cada paquete. Las dependencias externas mantienen sus licencias y avisos. El inventario en [Markdown](OSS.md) y [CSV](OSS.csv) se genera desde el árbol instalado del lockfile. El inventario de una imagen base o de un consumidor con otras versiones puede diferir.
 
