@@ -58,6 +58,11 @@ try{
      await sql(`INSERT INTO auth."user"(id) VALUES ('draft')`)
      migration=migration.replace(/(?<=\(')[0-9a-f]{64}(?=',')/,hash('sha256','draft'))
    }
+   if(file.endsWith('_cloud_services.sql')){
+     await sql(`INSERT INTO auth."user"(id) VALUES ('cloud-sponsor'),('cloud-observer')`)
+     for(const role of ['sponsor','observer'])
+       migration=migration.replace(new RegExp("[a-f0-9]{64}(?=','"+role+"')"),hash('sha256','cloud-'+role))
+   }
    await sql('BEGIN;\n'+migration+'\nCOMMIT;')
  }
  await sql(actors.map(k=>"INSERT INTO auth.\"user\" VALUES('"+k+"','"+email(k)+"');").join('\n')+fixtures())
@@ -74,6 +79,11 @@ try{
    }
  }
  const draft={purchaseId:'2'.repeat(64),nonce:'3'.repeat(32),sourceHash:'4'.repeat(64)}
+ const head=await call('cloud-sponsor','sponsor_head',{})
+ assert.equal(head.sponsor,'ST1Z7NA08D626FD7CDF5WZ80T6AH4KG5PCBWHE05K',JSON.stringify(head))
+ assert.equal(head.enabled,false)
+ assert.equal((await call('cloud-observer','sponsor_head',{})).error,'ACCESS_DENIED')
+ assert.equal((await call('draft','sandbox_window',{lane:'info',sourceHash:draft.sourceHash})).accepting,false)
  const preview=await call('draft','sandbox_draft',draft)
  assert.equal(preview.quoteOnly,true,JSON.stringify(preview))
  assert.equal(preview.accepting,false)
