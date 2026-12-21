@@ -1,0 +1,76 @@
+{
+  "app": "tollguard-api",
+  "region": "us-east-2",
+  "amplify": [
+    {
+      "environment": "preview",
+      "deployment": "23h76m99qw",
+      "status": "SUCCEEDED",
+      "reason": null,
+      "commit": "79b5e26e2b6c766d2728699fb98d12c5bad5ee2b",
+      "repository": "https://github.com/Tollguard-Agent/Tollguard-app",
+      "branch": "infra-amplify-testnet",
+      "steps": {
+        "Build": "SUCCEEDED",
+        "Migration": "SUCCEEDED",
+        "Deploy": "SUCCEEDED"
+      },
+      "applied": [
+        "20261221030000_sandbox_merchant"
+      ],
+      "skipped": [
+        "20261220213000_private_schema",
+        "20261220215000_private_ledger",
+        "20261220215100_workload_reads",
+        "20261220220000_transactional_writes",
+        "20261220222000_service_context",
+        "20261221024500_sandbox"
+      ],
+      "end": "2026-12-21T02:48:04.152000+00:00"
+    },
+    {
+      "environment": "production",
+      "deployment": "ucrcfafkrs",
+      "status": "SUCCEEDED",
+      "reason": null,
+      "commit": "79b5e26e2b6c766d2728699fb98d12c5bad5ee2b",
+      "repository": "https://github.com/Tollguard-Agent/Tollguard-app",
+      "branch": "production",
+      "steps": {
+        "Build": "SUCCEEDED",
+        "Migration": "SUCCEEDED",
+        "Deploy": "SUCCEEDED"
+      },
+      "applied": [
+        "20261221030000_sandbox_merchant"
+      ],
+      "skipped": [
+        "20261220213000_private_schema",
+        "20261220215000_private_ledger",
+        "20261220215100_workload_reads",
+        "20261220220000_transactional_writes",
+        "20261220222000_service_context",
+        "20261221024500_sandbox"
+      ],
+      "end": "2026-12-21T02:49:38.749000+00:00"
+    }
+  ],
+  "migrationCI": "https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50716501668",
+  "workers": {
+    "api": "dc485490-916b-4580-99cc-49e2ac668e44",
+    "sandbox": "cc7f6fc4-c346-4b91-950e-36ac5fb6c98d"
+  },
+  "policyUrl": "https://sandbox.tollguard.dev/v1/sandbox",
+  "probe": "node --use-system-ca apps/signer/check-sandbox.mjs public",
+  "observed": {
+    "dockerSandboxRunning": 0,
+    "priceHTTP": 402,
+    "amountSats": 125,
+    "cap124": "LIMIT_EXCEEDED",
+    "cap125": "QUOTE_ONLY",
+    "repeatedProofHTTP": 409,
+    "paymentOperationHTTP": 503,
+    "accepting": false,
+    "broadcast": false
+  }
+}

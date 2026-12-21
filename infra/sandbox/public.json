@@ -1,0 +1,15 @@
+{
+  "operatorId": "67849940b96503815af6355425492c000e6de4efb2dd807a60f36d1f45dc0ed4",
+  "merchantId": "fd6bcfad401f72967a5adc2ef05ffea7c7d61f8b9c2d80ee88ef5f1bfdfcef4d",
+  "origin": "https://sandbox.tollguard.dev",
+  "payee": "ST39FXZ36WQTVSKH6XD03BY1JWE2PEBX34RFNX1VM",
+  "sponsor": "ST310QG8BFZVRV9JE9EZT08REH2KS4ZWS6W41TFTC",
+  "network": "stacks:2147483648",
+  "resource": "agent-pass",
+  "path": "/agent-pass",
+  "version": 1,
+  "mode": "standard",
+  "amountSats": "125",
+  "depth": 2,
+  "sponsorship": "managed"
+}
