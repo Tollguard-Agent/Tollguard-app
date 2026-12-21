@@ -37,26 +37,37 @@ function checkWindowsACL(path:string) {
   if (!root || !/^[a-z]:\\/i.test(path) || path.slice(2).includes(':')) throw Error('UNSAFE_STORE')
   const command=`
     $ErrorActionPreference = 'Stop'
-    $item = Get-Item -LiteralPath $env:TG_STORE_PATH -Force
-    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {exit 1}
-    $acl = Get-Acl -LiteralPath $item.FullName
+    $path = $env:TG_STORE_PATH
+    $attrs = [IO.File]::GetAttributes($path)
+    if ($attrs -band [IO.FileAttributes]::ReparsePoint) {exit 10}
+    if ($attrs -band [IO.FileAttributes]::Directory) {
+      $acl = [IO.Directory]::GetAccessControl($path)
+    } else {
+      $acl = [IO.File]::GetAccessControl($path)
+    }
     $sid = [System.Security.Principal.SecurityIdentifier]
     $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-    if ($acl.GetOwner($sid).Value -ne $me) {exit 1}
+    if ($acl.GetOwner($sid).Value -ne $me) {exit 11}
     $allowed = @($me,'S-1-5-18','S-1-5-32-544')
     $rules = $acl.GetAccessRules($true,$true,$sid)
-    if (!$rules.Count) {exit 1}
+    if (!$rules.Count) {exit 12}
     foreach ($rule in $rules) {
-      if ($rule.AccessControlType -eq 'Allow' -and $allowed -notcontains $rule.IdentityReference.Value) {exit 1}
+      if ($rule.AccessControlType -eq 'Allow' -and $allowed -notcontains $rule.IdentityReference.Value) {exit 13}
     }
     [Console]::Write('OK')
   `
   const result=spawnSync(join(root,'System32','WindowsPowerShell','v1.0','powershell.exe'),
     ['-NoLogo','-NoProfile','-NonInteractive','-Command',command],{
-      windowsHide:true,timeout:10000,encoding:'utf8',
-      env:{SystemRoot:root,windir:root,TG_STORE_PATH:path},
+      windowsHide:true,timeout:20000,encoding:'utf8',
+      env:{SystemRoot:root,windir:root,TG_STORE_PATH:path,
+        USERPROFILE:process.env.USERPROFILE,LOCALAPPDATA:process.env.LOCALAPPDATA,
+        TEMP:process.env.TEMP,TMP:process.env.TMP,ProgramData:process.env.ProgramData,
+        ProgramFiles:process.env.ProgramFiles,PATH:join(root,'System32')},
     })
-  if (result.status!==0 || result.stdout!=='OK') throw Error('UNSAFE_STORE')
+  if (result.status!==0 || result.stdout!=='OK') {
+    const reasons:Record<number,string>={10:'REPARSE_POINT',11:'OWNER',12:'EMPTY_ACL',13:'SHARED_ACL'}
+    throw Error('UNSAFE_STORE',{cause:reasons[result.status??-1]??result.error?.name??'ACL_READ_FAILED'})
+  }
 }
 
 // One private file per application/agent. Provision explicitly, never recreate a
