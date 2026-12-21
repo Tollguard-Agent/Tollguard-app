@@ -52,8 +52,10 @@ try{
  }
  const setup=readFileSync('infra/amplify-api/test-roles.sql','utf8').split('\\i migrations/')[0]
  await sql(setup+'ALTER TABLE auth."user" ADD COLUMN email text UNIQUE; COMMIT;')
+ let activate
  for(const file of readdirSync('migrations').filter(n=>n.endsWith('.sql')).sort()){
    let migration=readFileSync('migrations/'+file,'utf8')
+   if(file.endsWith('_sandbox_week.sql')){activate=migration;continue}
    if(file.endsWith('_sandbox_merchant.sql')){
      await sql(`INSERT INTO auth."user"(id) VALUES ('draft')`)
      migration=migration.replace(/(?<=\(')[0-9a-f]{64}(?=',')/,hash('sha256','draft'))
@@ -91,6 +93,16 @@ try{
  assert.equal((await call('api','sandbox_draft',draft)).error,'ACCESS_DENIED')
  assert.equal(await sql('SELECT count(*) FROM tollguard_private.offers'),'0')
  console.log('OK M14.2: independent identity, draft nonce, no payable offer')
+ await sql('BEGIN;'+activate+'COMMIT;')
+ const window=()=>call('draft','sandbox_window',{lane:'info',sourceHash:draft.sourceHash})
+ const open=await window()
+ assert.equal(open.accepting,true)
+ assert.ok(Math.abs(Date.parse(open.until)-Date.now()-604800000)<30000)
+ await sql('BEGIN;'+activate+'COMMIT;')
+ assert.equal((await window()).until,open.until)
+ await sql("UPDATE tollguard_private.sandbox_routes SET admit_until=clock_timestamp() WHERE sponsor='"+head.sponsor+"'")
+ assert.equal((await window()).accepting,false)
+ console.log('OK M14: 168 hours, no renewal, automatic closure')
  await exercise(call,{http,sql})
  await sql(verify(3))
  console.log('OK: committed ledger totals')

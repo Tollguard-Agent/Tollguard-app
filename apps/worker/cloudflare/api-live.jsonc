@@ -15,6 +15,14 @@
     {
       "binding": "OBSERVER",
       "service": "tollguard-testnet-edge-observer"
+    },
+    {
+      "binding": "WATCHER",
+      "service": "tollguard-sandbox-watcher"
+    },
+    {
+      "binding": "JOBS",
+      "service": "tollguard-sandbox-jobs"
     }
   ],
   "routes": [

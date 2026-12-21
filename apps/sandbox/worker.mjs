@@ -11,16 +11,30 @@ function json(status,body){
 export default {async fetch(req,env){
  try{
   const url=new URL(req.url)
-  if(url.origin!==origin||url.search||!['/','/v1/sandbox',path].includes(url.pathname))return json(404,{error:'NOT_FOUND'})
+  const live=env.MODE==='cloud'
+  const status=live&&/^\/v1\/payments\/[a-f0-9]{64}$/.test(url.pathname)
+  if(url.origin!==origin||url.search||!status&&!['/','/v1/sandbox',path].includes(url.pathname))return json(404,{error:'NOT_FOUND'})
   if(req.method!=='GET'||req.body)return json(405,{error:'GET_REQUIRED'})
   const ip=req.headers.get('cf-connecting-ip')
   if(!ip||!isIP(ip)||!env.IP_KEY||!env.CREDENTIAL)throw Error('INVALID_SOURCE')
   const source=createHmac('sha256',env.IP_KEY).update('sandbox-ip/'+ip).digest('hex')
   const transport=(url,init)=>{
-   if(url!==base+'/sandbox'&&url!==base+'/buyer/offers')throw Error('INVALID_TARGET')
+   if(!live&&url!==base+'/sandbox'&&url!==base+'/buyer/offers')throw Error('INVALID_TARGET')
+   if(!url.startsWith(base+'/'))throw Error('INVALID_TARGET')
    const headers=new Headers(init.headers)
    headers.set('x-sandbox-source',source)
    return env.API.fetch(url,{...init,headers,redirect:'manual'})
+  }
+  if(live){
+   const config={origin,base,credential:env.CREDENTIAL,transport}
+   if(!status&&url.pathname!==path){
+    const r=await transport(base+'/sandbox',{headers:{authorization:'Bearer '+env.CREDENTIAL}})
+    return Response.json(await r.json(),{status:r.status,headers:paymentHeaders()})
+   }
+   const handle=paymentEndpoint(config,status?undefined:{...config,path,resource,amountSats:125n,version:1,waitMs:8000})
+   return handle({method:'GET',path:url.pathname,headers:req.headers,body:false},status?undefined:async()=>Response.json({
+    product:resource,network:policy.network,passId:crypto.randomUUID(),issuedAt:new Date().toISOString(),purpose:'Tollguard sandbox testnet'
+   }))
   }
   const op=req.headers.get('tollguard-operation')
   if(op&&op!=='quote'||req.headers.has('payment-signature')||req.headers.has('tollguard-resume'))

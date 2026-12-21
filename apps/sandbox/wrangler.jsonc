@@ -1,5 +1,6 @@
 {
  "name":"tollguard-sandbox",
+ "vars":{"MODE":"cloud"},
  "main":"worker.mjs",
  "compatibility_date":"2026-10-01",
  "compatibility_flags":["nodejs_compat"],

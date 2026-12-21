@@ -1,0 +1,94 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {DatabaseSync} from 'node:sqlite'
+import {randomBytes} from 'node:crypto'
+import {randomPrivateKey,privateKeyToPublic,getAddressFromPrivateKey,TransactionSigner,deserializeTransaction} from '@stacks/transactions'
+import {unsignedPayment,commitment} from '../dist/index.js'
+import {ledger} from '../../../apps/worker/coordinator/ledger.mjs'
+import {coordinator} from '../../../apps/worker/coordinator/engine.mjs'
+import {authority} from '../../../apps/signer/cloud-authority.mjs'
+import {terms} from '../../../apps/worker/cloudflare/pilot.mjs'
+import policy from '../../../infra/sandbox/cloud.json' with {type:'json'}
+import {vault} from '../../sponsorship/dist/index.js'
+
+function storage(){
+ const db=new DatabaseSync(':memory:')
+ return {sql:{exec:(s,...args)=>db.prepare(s).all(...args)},transactionSync(fn){
+  db.exec('BEGIN')
+  try{const v=fn();db.exec('COMMIT');return v}catch(e){db.exec('ROLLBACK');throw e}
+ }}
+}
+const id=()=>randomBytes(32).toString('hex')
+test('one active hold, durable 64-bit nonce, UTC limits and independent wallets',()=>{
+ const s=storage()
+ let now=0
+ const load=()=>ledger(s,'wallet',()=>now)
+ const reserve=(n,payer='alice',fee=10000)=>load().reserve({id:id(),digest:id(),payer,nonce:String(n),fee})
+ const n=9007199254740993n
+ function spend(i,payer){
+  assert.equal(reserve(i,payer),null)
+  const {id:key,nonce}=load().active(),tx=id()
+  assert.equal(reserve(i+1n),'SPONSOR_BUSY')
+  load().transition(key,'reserved','signing')
+  load().transition(key,'signing','signed',tx)
+  load().transition(key,'signed','broadcasting')
+  load().finish({state:'spent',attemptId:key,fee:'10000',txId:tx,sponsorNonce:nonce})
+ }
+ assert.equal(reserve(n,'alice',10001),'SPONSOR_POLICY')
+ spend(n)
+ assert.equal(reserve(n),'SPONSOR_NONCE_CONFLICT')
+ spend(n+1n)
+ assert.equal(reserve(n+2n),'PAYER_DAILY_LIMIT')
+ for(let i=2n;i<5n;i++)spend(n+i,String(i))
+ assert.equal(reserve(n+5n,'bob'),'SPONSOR_BUDGET_EXCEEDED')
+ now=86400000
+ spend(n+5n)
+ assert.throws(()=>ledger(s,'other'),/WALLET_MISMATCH/)
+})
+for(const fault of ['none','lost signature','lost broadcast','lost spent','lost signing','before broadcast','fee changed']){
+ test('cloud recovery '+fault,async()=>{
+  const payer=randomPrivateKey(),PRIVATE_KEY=randomPrivateKey()
+  const sponsor=getAddressFromPrivateKey(PRIVATE_KEY,'testnet')
+  const p={...policy,sponsor},key=randomBytes(32)
+  const q=terms({PAYEE:p.payee,WALLET:sponsor,MERCHANT:p.merchantId,OPERATOR:p.operatorId},
+    getAddressFromPrivateKey(payer,'testnet'),id(),id(),{resource:p.resource,url:p.origin+p.path})
+  const tx=await unsignedPayment(q,privateKeyToPublic(payer),0n)
+  new TransactionSigner(tx).signOrigin(payer)
+  const j={...p,enabled:true,state:'queued',attemptId:q.payId,claimed:true,terms:q,commitment:commitment(q),
+   payerNonce:'0',fee:'500',payId:q.payId,originBox:vault(key).seal(q.payId+':origin',tx.serialize())}
+  let sent=0,signed=0,failed=false
+  const drop=()=>{failed=true;throw Error('dropped')}
+  const db=async(name,x)=>{
+   if(name==='tg_sponsor_head'||name==='tg_claim')return {...j}
+   if(name==='tg_progress'){
+    if(fault==='before broadcast'&&x.state==='broadcasting'&&!failed)drop()
+    Object.assign(j,x)
+    if(fault==='lost '+x.state&&!failed)drop()
+    return j
+   }
+   throw Error(name)
+  }
+  const chain={sponsor:async()=>({nonce:BigInt(sent),available:50000n}),payer:async()=>({available:125n,nonce:0n}),
+   estimate:async()=>fault==='fee changed'?501n:500n,observe:async()=>sent?'included':'unknown',
+   async broadcast(bytes){sent++;if(fault==='lost broadcast')drop();return deserializeTransaction(bytes).txid()}}
+  const s=storage(),a=storage(),env={PRIVATE_KEY,WALLET:sponsor,BOX:id()}
+  const restart=()=>{
+   const signer=authority(a,p,env,chain)
+   return coordinator({policy:p,chain,key,db,ledger:ledger(s,sponsor),authority:{...signer,async signReserved(...args){
+    signed++
+    const result=await signer.signReserved(...args)
+    if(fault==='lost signature')drop()
+    return result
+   }}})
+  }
+  for(let k=0;k<5;k++){
+   const run=restart()
+   try{await Promise.all(Array.from({length:10},run))}catch(e){assert.equal(e.message,'dropped')}
+   if(!ledger(s,sponsor).active()&&['spent','denied'].includes(j.state))break
+  }
+  const denied=['lost signing','fee changed'].includes(fault),review=fault==='before broadcast'
+  assert.equal(j.state,denied?'denied':review?'review':'spent')
+  assert.equal(sent,denied||review?0:1)
+  assert.equal(signed,denied?0:1)
+ })
+}

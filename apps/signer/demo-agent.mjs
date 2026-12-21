@@ -1,7 +1,7 @@
 // Standalone SDK buyer. Only the public policy, buyer wallet and its own journal are required.
 import {randomBytes,createPrivateKey,hash,generateKeyPairSync} from 'node:crypto'
 import {resolve} from 'node:path'
-import {readFileSync,writeFileSync} from 'node:fs'
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {privateKeyToPublic} from '@stacks/transactions'
 import {signGet} from '@tollguard/protocol'
 import {testnetNode} from '@tollguard/sponsorship'
@@ -9,12 +9,17 @@ import {createTollguardClient,openPurchaseStore,stacksWallet} from '../../packag
 import {journal} from '../../packages/sdk/dist/purchases.js'
 process.umask(0o077)
 const cmd=process.argv[2],buy=cmd==='buy'
-const dir=resolve('.secrets/demo-buyer')
+const cloud=process.argv[4]==='cloud'
+const sandbox=cloud||process.argv[4]==='sandbox'
+const dir=resolve(cloud?'.secrets/m14-buyer':sandbox?'.secrets/m13-buyer':'.secrets/demo-buyer')
 const attempt=process.argv[3]??'001'
-if(!/^00[1-3]$/.test(attempt))throw Error('BAD_ATTEMPT')
-const operationId='agent-pass-'+attempt,origin='https://demo.tollguard.dev',path='/agent-pass'
+if((sandbox&&attempt!=='001')||!/^00[1-3]$/.test(attempt))throw Error('BAD_ATTEMPT')
+const operationId='agent-pass-'+attempt,origin=sandbox?'https://sandbox.tollguard.dev':'https://demo.tollguard.dev',path='/agent-pass'
 const ensure=(ok,msg)=>{if(!ok)throw Error(msg)}
-const {operatorId,merchantId,payer,payee,sponsor,publicKey}=JSON.parse(readFileSync(dir+'/policy.json'))
+const buyer=JSON.parse(readFileSync('.secrets/demo-buyer/policy.json'))
+const {payer,publicKey}=buyer
+const policy=sandbox?JSON.parse(readFileSync(cloud?'infra/sandbox/cloud.json':'infra/sandbox/public.json')):buyer
+const {operatorId,merchantId,payee,sponsor}=policy
 const node=testnetNode('https://api.testnet.hiro.so',false)
 let signed=false,served=0
 const wallet=stacksWallet({publicKey,async nextNonce(){
@@ -29,6 +34,13 @@ const wallet=stacksWallet({publicKey,async nextNonce(){
  tx.signOrigin(key)
 }})
 async function run(){
+ if(sandbox&&buy){
+  const res=await fetch(origin+'/v1/sandbox',{redirect:'error',signal:AbortSignal.timeout(10000)})
+  const remote=await res.json()
+  ensure(res.ok&&remote.accepting===true&&(!cloud||remote.broadcast===true&&remote.quoteOnly===false&&Date.parse(remote.until)>Date.now()+120000)&&remote.payerDaily===2&&remote.amountSats==='125'&&remote.depth===2&&
+   Object.entries(policy).every(([k,v])=>remote[k]===v),'SANDBOX_POLICY')
+  mkdirSync(dir,{mode:0o700})
+ }
  if(cmd==='probe'){
   const headers=await signGet(origin+path,'quote',{'tollguard-merchant':merchantId,'tollguard-payer':payer,
    'tollguard-purchase-id':randomBytes(32).toString('hex')},generateKeyPairSync('ed25519').privateKey)

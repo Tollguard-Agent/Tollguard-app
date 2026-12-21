@@ -1,0 +1,41 @@
+{
+  "name": "tollguard-sandbox-jobs",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "JOBS",
+        "class_name": "Coordinator"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Coordinator"
+      ]
+    }
+  ],
+  "services": [
+    {
+      "binding": "SIGNER",
+      "service": "tollguard-sandbox-wallet"
+    },
+    {
+      "binding": "WATCHER",
+      "service": "tollguard-sandbox-watcher"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  }
+}

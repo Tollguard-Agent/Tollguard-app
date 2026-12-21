@@ -16,7 +16,7 @@ export const payments=driver=>(async(req,env,ctx,path,db,reply)=>{
  if(!finish&&proof['tollguard-merchant']!==env.MERCHANT)return bad()
  const payer=proof['tollguard-payer'],purchaseId=proof['tollguard-purchase-id']
  if(path==='buyer/offers'){
-  const target=driver.publicDemo&&body.url===demo.url?demo:local
+  const target=driver.target??(driver.publicDemo&&body.url===demo.url?demo:local)
   const {url,resource}=target
   if(!post||body.url!==url||body.mode!=='standard'||body.resource!==resource)return bad()
   const key=deliveryHash(proof['tollguard-delivery-key'])
@@ -29,14 +29,14 @@ export const payments=driver=>(async(req,env,ctx,path,db,reply)=>{
  }
  const view=await db('tg_context',{payId}),q=view.terms
  if(q.payId!==payId||q.operatorId!==env.OPERATOR||q.merchantId!==env.MERCHANT||commitment(q)!==view.commitment)return bad()
- const {origin,url}=policy(q)
+ const {origin,url}=driver.target??policy(q)
  driver.validate?.(q,env)
  const ref={payId,commitment:view.commitment,txId:view.txId}
  if(finish)return reply(200,await db('tg_finish',{...ref,token:body.token,outcome:body.outcome}))
  if(!match[1]||payer!==q.payer||purchaseId!==q.purchaseId)return bad()
  if(req.method==='GET'&&!match[3]){
   await verifyGet(origin+'/v1/payments/'+payId,'status',proof,q.deliveryHash,(_,nonce)=>db('tg_status_nonce',{payId,nonce}))
-  const {delivery,settlement,incident,observed,txId}=view
+  const {delivery,settlement,incident,observed,txId}=driver.refresh?await driver.refresh(view):view
   return reply(200,{payId,delivery,settlement,incident,txId:txId??undefined,mode:q.mode,network:'stacks:2147483648',
    quote:view.state?'admitted':'issued',confirmations:{observed,required:q.depth},canResume:settlement==='confirmed'&&!incident&&delivery==='ungranted'})
  }
@@ -56,7 +56,7 @@ export const payments=driver=>(async(req,env,ctx,path,db,reply)=>{
  const raw=Buffer.from(msg.payload.transaction,'base64')
  if(raw.toString('base64')!==msg.payload.transaction)return bad()
  const bytes=raw.toString('hex'),checked=await inspectOrigin(q,bytes)
- const fee=await driver.fee(env,q,checked.nonce)
+ const fee=await driver.fee(env,q,checked.nonce,bytes)
  const attemptId=payId,originBox=vault(Buffer.from(env.VAULT,'hex')).seal(attemptId+':origin',bytes)
  await db('tg_admit',{attemptId,payId,commitment:view.commitment,nonce,originBox,payerNonce:String(checked.nonce),fee})
  if(driver.after)ctx.waitUntil(driver.after(env,attemptId,payId))
