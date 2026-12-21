@@ -1,4 +1,5 @@
 import {sandboxCases} from './test-sandbox.mjs'
+import {hash} from 'node:crypto'
 import {createServer} from 'node:http'
 import assert from 'node:assert/strict'
 import {execFile,execFileSync} from 'node:child_process'
@@ -52,7 +53,12 @@ try{
  const setup=readFileSync('infra/amplify-api/test-roles.sql','utf8').split('\\i migrations/')[0]
  await sql(setup+'ALTER TABLE auth."user" ADD COLUMN email text UNIQUE; COMMIT;')
  for(const file of readdirSync('migrations').filter(n=>n.endsWith('.sql')).sort()){
-   await sql('BEGIN;\n'+readFileSync('migrations/'+file,'utf8')+'\nCOMMIT;')
+   let migration=readFileSync('migrations/'+file,'utf8')
+   if(file.endsWith('_sandbox_merchant.sql')){
+     await sql(`INSERT INTO auth."user"(id) VALUES ('draft')`)
+     migration=migration.replace(/(?<=\(')[0-9a-f]{64}(?=',')/,hash('sha256','draft'))
+   }
+   await sql('BEGIN;\n'+migration+'\nCOMMIT;')
  }
  await sql(actors.map(k=>"INSERT INTO auth.\"user\" VALUES('"+k+"','"+email(k)+"');").join('\n')+fixtures())
  const call=async(actor,fn,p)=>{
@@ -67,6 +73,14 @@ try{
      return {error}
    }
  }
+ const draft={purchaseId:'2'.repeat(64),nonce:'3'.repeat(32),sourceHash:'4'.repeat(64)}
+ const preview=await call('draft','sandbox_draft',draft)
+ assert.equal(preview.quoteOnly,true,JSON.stringify(preview))
+ assert.equal(preview.accepting,false)
+ assert.equal((await call('draft','sandbox_draft',draft)).replay,true)
+ assert.equal((await call('api','sandbox_draft',draft)).error,'ACCESS_DENIED')
+ assert.equal(await sql('SELECT count(*) FROM tollguard_private.offers'),'0')
+ console.log('OK M14.2: independent identity, draft nonce, no payable offer')
  await exercise(call,{http,sql})
  await sql(verify(3))
  console.log('OK: committed ledger totals')

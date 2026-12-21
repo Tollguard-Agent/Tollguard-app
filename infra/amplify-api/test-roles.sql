@@ -16,6 +16,7 @@ GRANT USAGE ON SCHEMA auth TO authenticated;
 \i migrations/20261220220000_transactional_writes.sql
 \i migrations/20261220222000_service_context.sql
 \i migrations/20261221024500_sandbox.sql
+\i migrations/20261221030000_sandbox_merchant.sql
 SET LOCAL search_path=tollguard_private,pg_catalog;
 DO $$
 BEGIN
