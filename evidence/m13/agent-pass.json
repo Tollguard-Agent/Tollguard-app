@@ -1,0 +1,57 @@
+{
+  "operatorId": "67849940b96503815af6355425492c000e6de4efb2dd807a60f36d1f45dc0ed4",
+  "merchantId": "fd6bcfad401f72967a5adc2ef05ffea7c7d61f8b9c2d80ee88ef5f1bfdfcef4d",
+  "origin": "https://sandbox.tollguard.dev",
+  "payee": "ST39FXZ36WQTVSKH6XD03BY1JWE2PEBX34RFNX1VM",
+  "sponsor": "ST310QG8BFZVRV9JE9EZT08REH2KS4ZWS6W41TFTC",
+  "network": "stacks:2147483648",
+  "resource": "agent-pass",
+  "path": "/agent-pass",
+  "version": 1,
+  "mode": "standard",
+  "amountSats": "125",
+  "depth": 2,
+  "sponsorship": "managed",
+  "payer": "ST1NB7PTCJDB6C7MZV4FXNE717XQKF5926K7KJS4B",
+  "payId": "a1b97e79f3e801c7a948c3d32d0a93cc67ebc7390d534aa5d4d206ddc285b5a7",
+  "txId": "172e9779621531c78396fa3f5b37ca604373b8d3d50f0a704f15b0e1e26a43c6",
+  "explorer": "https://explorer.hiro.so/txid/0x172e9779621531c78396fa3f5b37ca604373b8d3d50f0a704f15b0e1e26a43c6?chain=testnet",
+  "canonical": true,
+  "txStatus": "success",
+  "blockHeight": 1378813,
+  "tipAtTwoConfirmations": 1378814,
+  "sponsorNonce": 0,
+  "payerNonce": 6,
+  "feeMicroSTX": 479,
+  "signer": "settled",
+  "worker": "spent",
+  "balances": {
+    "payerSats": [
+      9250,
+      9125
+    ],
+    "payeeSats": [
+      750,
+      875
+    ],
+    "sponsorMicroSTX": [
+      500000000,
+      499999521
+    ]
+  },
+  "http": {
+    "quote": 402,
+    "pay": 202,
+    "resume": 200,
+    "replay": 409,
+    "error": "PAYMENT_REPLAY"
+  },
+  "delivery": {
+    "servedAt": "2026-12-21T02:22:22.224735Z",
+    "observed": 3,
+    "incident": false,
+    "attempts": 1,
+    "deliveries": 1,
+    "passDigest": "8661f9ba369d8d097bd5910617daf780a52fbb32b5307b96578d8a179f22cd45"
+  }
+}

@@ -96,3 +96,17 @@ reciba el cuerpo aunque la reserva ya se haya confirmado.
   y acceso de administración solo para preparar, comprobar y limpiar el ensayo.
   Si se interrumpe, revisar el archivo de control indicado bajo `.cache/`,
   comprobar los identificadores del ensayo y retirar solo esos datos.
+
+## M14.1 · Sandbox en la base compartida
+
+La migración 20261221024500 agrega dos tablas privadas con RLS y una función de la Data API. No crea comercios, usuarios, presupuestos ni permisos de gasto. Las rutas nacen pausadas. El piloto sigue funcionando con sus permisos anteriores.
+
+El gateway autenticado llama a `tg_sandbox_gate` con `{"p":{"lane":"new","sourceHash":"<64 hex>"}}`. El hash debe ser un HMAC de la IP validada calculado por el gateway. Los tres contadores por minuto son independientes para `info`, `new` y `resume`. Un resultado `limited: true` requiere HTTP 429. Con `accepting: false` bloquear compras nuevas y conservar la recuperación. La función usa la identidad asignada en workloads. Rechaza los identificadores o credenciales del comercio en el cuerpo.
+
+## M14.2 a M14.8 · Sandbox público
+
+El comercio, el coordinador y el observador tienen identidades separadas. La migración 20261221030000 registró el comercio en modo de cotización. Las migraciones 20261221031000 y 20261221032000 incorporaron la recuperación por intento, la wallet dedicada y los controles de admisión. La migración 20261221033000 abrió una ventana de 168 horas para los entornos con las identidades verificadas.
+
+Para pausar el comercio, cambiar accepting a false y conservar la fila de sandbox_routes y sus referencias a sponsor_routes. Mantener operativos el observador y los diarios hasta conciliar las órdenes pendientes. No reiniciar el sponsor anterior de Docker. Consultar la [guía operativa](../../apps/sandbox/README.md) y el [registro del corte](../../evidence/m14/README.md).
+
+Las pruebas en test-writes.mjs incluyen dos comercios con el mismo operador y hash de credencial, una IP y un pagador compartidos, y admisiones en paralelo. El nonce en cadena sigue siendo único para toda la red. Los contadores y las cuotas de compra pertenecen a cada comercio.

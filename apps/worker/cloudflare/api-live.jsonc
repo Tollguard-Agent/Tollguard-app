@@ -1,6 +1,6 @@
 {
   "name": "tollguard-testnet-edge-api",
-  "main": "api-live.mjs",
+  "main": "api-entry.mjs",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": [
     "nodejs_compat"
@@ -15,6 +15,14 @@
     {
       "binding": "OBSERVER",
       "service": "tollguard-testnet-edge-observer"
+    },
+    {
+      "binding": "WATCHER",
+      "service": "tollguard-sandbox-watcher"
+    },
+    {
+      "binding": "JOBS",
+      "service": "tollguard-sandbox-jobs"
     }
   ],
   "routes": [

@@ -1,0 +1,11 @@
+{
+ "name":"tollguard-sandbox",
+ "vars":{"MODE":"cloud"},
+ "main":"worker.mjs",
+ "compatibility_date":"2026-10-01",
+ "compatibility_flags":["nodejs_compat"],
+ "workers_dev":false,
+ "preview_urls":false,
+ "services":[{"binding":"API","service":"tollguard-testnet-edge-api","entrypoint":"Sandbox"}],
+ "routes":[{"pattern":"sandbox.tollguard.dev","custom_domain":true}]
+}

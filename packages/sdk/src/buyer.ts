@@ -268,6 +268,7 @@ export function createTollguardClient(config:BuyerConfig) {
           return rejectOffer('BINDING_MISMATCH')
         checkOffer(message,p.url,q,now(),signature)
         if (BigInt(q.amount)>BigInt(p.maxSats)) return rejectOffer('LIMIT_EXCEEDED')
+        if (response.headers.get('tollguard-quote-only')==='true') return rejectOffer('QUOTE_ONLY')
         if (policy.mode === 'strict' && q.settlement) {
           const {expiryHeight,...deployment} = q.settlement
           if (!isDeepStrictEqual(deployment,policy.settlement)) return rejectOffer('DEPLOYMENT_MISMATCH')

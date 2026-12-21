@@ -17,6 +17,7 @@ Tollguard se desarrolla desde cero en este monorepo para cobrar acceso a recurso
 | `apps/api/` | Facilitador interno con ofertas Standard, admisión y consulta autenticada. |
 | `apps/signer/` | Autoridad de firma aislada con control local de STX y nonce. |
 | `apps/worker/` | Coordinación de intentos, difusión, recuperación y observación canónica. |
+| [apps/sandbox](apps/sandbox/README.md) | Agent Pass en Stacks testnet con patrocinio administrado y [evidencias de M14](evidence/m14/README.md). |
 | `apps/dashboard/` | Historial de testnet, consulta privada mediante el SDK y exportación JSON. |
 | `infra/` | Diseño de entornos y pruebas de infraestructura. |
 
