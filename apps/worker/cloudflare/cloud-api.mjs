@@ -1,6 +1,6 @@
 import {preflight,testnetNode} from '@tollguard/sponsorship'
 import {payments} from '../../api/payments.mjs'
-import {validate} from '../coordinator/policy.mjs'
+import {validate,sponsorFee} from '../coordinator/policy.mjs'
 import {authorized,checked} from './edge.mjs'
 import {transport} from './pilot.mjs'
 import policy from '../../../infra/sandbox/cloud.json' with {type:'json'}
@@ -32,22 +32,24 @@ export async function cloudApi(req,bindings,ctx,preview=false){
    if(gate.limited)return error(429,'RATE_LIMITED')
    if(gate.origin!==origin||gate.payee!==payee||gate.sponsor!==sponsor||gate.payerDaily!==2)throw Error('WRONG_POLICY')
    const accepting=gate.accepting===true&&Date.parse(gate.until)>Date.now()&&!preview&&!!bindings.JOBS&&!!bindings.WATCHER
+   if(!preview&&(info||opening)&&!await bindings.JOBS.ready())return error(503,'SERVICE_UNAVAILABLE')
    if(info)return reply(200,{...policy,asset:'SN3VMHXEN64ZZF71JQ5VESXDWTR301XTTXGF4J8F1.sbtc-token::sbtc-token',
     accepting,quoteOnly:false,broadcast:accepting,payerDaily:2,until:gate.until,maxFeeMicroStx:10000,dailyMicroStx:50000})
-   if(opening&&!accepting)return error(503,'SANDBOX_PAUSED')
+   if(opening&&!accepting&&!(preview&&route==='buyer/offers'&&gate.accepting===true))return error(503,'SANDBOX_PAUSED')
   }
   const handle=payments({target,validate:q=>validate(q,policy),
    async fee(env,q,nonce,bytes){
-    const [fee,wallet]=await Promise.all([preflight(chain,q,bytes,nonce),chain.sponsor(sponsor)])
+    const [estimate,wallet]=await Promise.all([preflight(chain,q,bytes,nonce),chain.sponsor(sponsor)])
     if(wallet.busy)throw Error('SPONSOR_BUSY')
-    if(fee>10000n)throw Error('FEE_OUT_OF_RANGE')
+    const fee=sponsorFee(estimate)
     if(wallet.available<fee)throw Error('SPONSOR_INSUFFICIENT_STX')
     return String(fee)
    },
    async refresh(view){
-    if(view.txId&&view.delivery==='ungranted'&&view.settlement!=='confirmed'){
-     await bindings.WATCHER.observe(view.terms.payId)
-     return db('tg_context',{payId:view.terms.payId})
+    if(view.txId&&view.settlement==='reconciling'){
+     // Status has a five-second HTTP deadline. Return the conservative snapshot
+     // and let a fresh signed poll see the verified result after the chain read.
+     ctx.waitUntil(bindings.WATCHER.observe(view.terms.payId))
     }
     return view
    },

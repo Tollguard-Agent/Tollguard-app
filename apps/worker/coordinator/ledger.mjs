@@ -1,3 +1,9 @@
+import cloud from '../../../infra/sandbox/cloud.json' with {type:'json'}
+
+// The single settled M13 purchase shares this merchant's UTC day.
+// Its sponsor nonce belongs to a different key and must never be imported.
+const cutover={day:'2026-12-21',payer:'ST1NB7PTCJDB6C7MZV4FXNE717XQKF5926K7KJS4B',fee:479}
+
 // Synchronous SQLite boundaries. No transaction spans a network request.
 // Never store the private key, signed bytes or buyer authorization here.
 export function ledger(storage,wallet,clock=Date.now){
@@ -36,6 +42,10 @@ export function ledger(storage,wallet,clock=Date.now){
     if(last&&BigInt(nonce)<=BigInt(last.nonce))return 'SPONSOR_NONCE_CONFLICT'
     const today=day()
     const used=first("SELECT coalesce(sum(fee),0) fees,count(*) FILTER(WHERE payer=?) purchases FROM holds WHERE day=? AND phase<>'denied'",payer,today)
+    if(wallet===cloud.sponsor&&today===cutover.day){
+     used.fees+=cutover.fee
+     if(payer===cutover.payer)used.purchases++
+    }
     if(used.fees+fee>50000)return 'SPONSOR_BUDGET_EXCEEDED'
     if(used.purchases>=2)return 'PAYER_DAILY_LIMIT'
     exec("INSERT INTO holds VALUES(?,?,?,?,?,?,'reserved',NULL)",id,digest,payer,nonce,fee,today)

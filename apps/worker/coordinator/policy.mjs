@@ -8,3 +8,10 @@ export function validate(q,p){
   q.resourceHash!==hash('sha256','agent-pass:1'))throw Error('POLICY_MISMATCH')
  return commitment(q)
 }
+
+// Cover small changes between admission, preflight and the independent signer check.
+export function sponsorFee(estimate){
+ if(typeof estimate!=='bigint'||estimate<=0n||estimate>10000n)throw Error('FEE_OUT_OF_RANGE')
+ const buffered=(estimate*110n+99n)/100n
+ return buffered>10000n?10000n:buffered
+}

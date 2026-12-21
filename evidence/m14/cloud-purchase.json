@@ -1,0 +1,158 @@
+{
+  "network": "stacks:2147483648",
+  "origin": "https://sandbox.tollguard.dev",
+  "path": "/agent-pass",
+  "mode": "standard",
+  "sponsorship": "managed",
+  "until": "2026-12-28T03:14:22.359058Z",
+  "limits": {
+    "perTransactionMicroSTX": 10000,
+    "dailyMicroSTX": 50000,
+    "perPayerUTC": 2
+  },
+  "carryOver": {
+    "day": "2026-12-21",
+    "feeMicroSTX": 479,
+    "purchases": 1
+  },
+  "deployments": {
+    "preview": {
+      "environment": "preview",
+      "deployment": "5qkc8spaed",
+      "status": "SUCCEEDED",
+      "reason": null,
+      "commit": "67142edbf7a27499c215276fcfefe9a3856867a1",
+      "repository": "https://github.com/Tollguard-Agent/Tollguard-app",
+      "branch": "infra-amplify-testnet",
+      "steps": {
+        "Build": "SUCCEEDED",
+        "Migration": "SUCCEEDED",
+        "Deploy": "SUCCEEDED"
+      },
+      "applied": [
+        "20261221033000_sandbox_week"
+      ],
+      "skipped": [
+        "20261220213000_private_schema",
+        "20261220215000_private_ledger",
+        "20261220215100_workload_reads",
+        "20261220220000_transactional_writes",
+        "20261220222000_service_context",
+        "20261221024500_sandbox",
+        "20261221030000_sandbox_merchant",
+        "20261221031000_sponsor_head",
+        "20261221032000_cloud_services"
+      ],
+      "end": "2026-12-21T03:11:37.690000+00:00"
+    },
+    "production": {
+      "environment": "production",
+      "deployment": "2tst7pkoe2",
+      "status": "SUCCEEDED",
+      "reason": null,
+      "commit": "67142edbf7a27499c215276fcfefe9a3856867a1",
+      "repository": "https://github.com/Tollguard-Agent/Tollguard-app",
+      "branch": "production",
+      "steps": {
+        "Build": "SUCCEEDED",
+        "Migration": "SUCCEEDED",
+        "Deploy": "SUCCEEDED"
+      },
+      "applied": [
+        "20261221033000_sandbox_week"
+      ],
+      "skipped": [
+        "20261220213000_private_schema",
+        "20261220215000_private_ledger",
+        "20261220215100_workload_reads",
+        "20261220220000_transactional_writes",
+        "20261220222000_service_context",
+        "20261221024500_sandbox",
+        "20261221030000_sandbox_merchant",
+        "20261221031000_sponsor_head",
+        "20261221032000_cloud_services"
+      ],
+      "end": "2026-12-21T03:14:46.791000+00:00"
+    },
+    "ci": "https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50719279900",
+    "tunnelM13DeletedAt": "2026-12-21T03:10:58.118850Z"
+  },
+  "negativeTests": {
+    "caps": [
+      123,
+      124
+    ],
+    "result": "LIMIT_EXCEEDED",
+    "quoteReplay": 409
+  },
+  "firstAttempt": {
+    "payId": "7a1897974d42c02d432e90c7e3d13fb9fac6815283a7120faf88f3a70b7768b3",
+    "state": "denied",
+    "txId": null,
+    "feeSpent": 0,
+    "reason": null
+  },
+  "operation": "agent-pass-002",
+  "payId": "807a93ba797580005dff5b97acdf0ce9bcd1ead23fc1dbc9c1c43ed89175a1f1",
+  "txId": "da3eb7cb404cea7c522be138cf24d321d2a606a57ec637aba19e925b91b38d39",
+  "explorer": "https://explorer.hiro.so/txid/0xda3eb7cb404cea7c522be138cf24d321d2a606a57ec637aba19e925b91b38d39?chain=testnet",
+  "asset": "SN3VMHXEN64ZZF71JQ5VESXDWTR301XTTXGF4J8F1.sbtc-token::sbtc-token",
+  "amountSats": 125,
+  "blockHeight": 1379177,
+  "canonical": true,
+  "txStatus": "success",
+  "payer": "ST1NB7PTCJDB6C7MZV4FXNE717XQKF5926K7KJS4B",
+  "payee": "ST39FXZ36WQTVSKH6XD03BY1JWE2PEBX34RFNX1VM",
+  "sponsor": "ST1Z7NA08D626FD7CDF5WZ80T6AH4KG5PCBWHE05K",
+  "payerNonce": [
+    7,
+    8
+  ],
+  "sponsorNonce": [
+    0,
+    1
+  ],
+  "balanceSats": [
+    9125,
+    9000
+  ],
+  "sponsorMicroSTX": [
+    500000000,
+    499999541
+  ],
+  "feeMicroSTX": 459,
+  "sponsorState": "spent",
+  "http": {
+    "offer": 402,
+    "pay": 202,
+    "status": 200,
+    "resume": 200,
+    "replay": 409,
+    "error": "PAYMENT_REPLAY"
+  },
+  "atDelivery": {
+    "observed": 2,
+    "required": 2,
+    "delivery": "served",
+    "settlement": "confirmed",
+    "incident": false,
+    "served": 1,
+    "passDigest": "edd94b491f71d74daaec81709a5efb7a533f913a789a9a80817fe3d6db2d53be"
+  },
+  "postDelivery": {
+    "initialTimeout": 503,
+    "afterAsyncRefresh": [
+      {
+        "http": 200,
+        "settlement": "reconciling",
+        "delivery": "served"
+      },
+      {
+        "http": 200,
+        "settlement": "confirmed",
+        "observed": 13,
+        "delivery": "served"
+      }
+    ]
+  }
+}

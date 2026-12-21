@@ -1,12 +1,13 @@
 import {WorkerEntrypoint} from 'cloudflare:workers'
 import {observer,hiro} from '../dist/observer.js'
-import {checked} from '../cloudflare/edge.mjs'
+import {checked,identity} from '../cloudflare/edge.mjs'
 import {transport} from '../cloudflare/pilot.mjs'
 import {validate} from './policy.mjs'
 import policy from '../../../infra/sandbox/cloud.json' with {type:'json'}
 
 export default class Watcher extends WorkerEntrypoint {
  fetch(){return new Response(null,{status:404})}
+ async ready(){return (await identity(this.env,'observer',false)).writes}
  async observe(payId){
   if(!/^[a-f0-9]{64}$/.test(payId))throw Error('INVALID_ID')
   const db=checked(this.env,this.env.STAGE==='preview')

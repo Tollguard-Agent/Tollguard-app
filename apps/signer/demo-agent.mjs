@@ -13,7 +13,7 @@ const cloud=process.argv[4]==='cloud'
 const sandbox=cloud||process.argv[4]==='sandbox'
 const dir=resolve(cloud?'.secrets/m14-buyer':sandbox?'.secrets/m13-buyer':'.secrets/demo-buyer')
 const attempt=process.argv[3]??'001'
-if((sandbox&&attempt!=='001')||!/^00[1-3]$/.test(attempt))throw Error('BAD_ATTEMPT')
+if((sandbox&&!cloud&&attempt!=='001')||!/^00[1-3]$/.test(attempt))throw Error('BAD_ATTEMPT')
 const operationId='agent-pass-'+attempt,origin=sandbox?'https://sandbox.tollguard.dev':'https://demo.tollguard.dev',path='/agent-pass'
 const ensure=(ok,msg)=>{if(!ok)throw Error(msg)}
 const buyer=JSON.parse(readFileSync('.secrets/demo-buyer/policy.json'))
@@ -39,7 +39,7 @@ async function run(){
   const remote=await res.json()
   ensure(res.ok&&remote.accepting===true&&(!cloud||remote.broadcast===true&&remote.quoteOnly===false&&Date.parse(remote.until)>Date.now()+120000)&&remote.payerDaily===2&&remote.amountSats==='125'&&remote.depth===2&&
    Object.entries(policy).every(([k,v])=>remote[k]===v),'SANDBOX_POLICY')
-  mkdirSync(dir,{mode:0o700})
+  if(attempt==='001')mkdirSync(dir,{mode:0o700})
  }
  if(cmd==='probe'){
   const headers=await signGet(origin+path,'quote',{'tollguard-merchant':merchantId,'tollguard-payer':payer,
@@ -84,7 +84,8 @@ async function run(){
   const before=await client.inspect(operationId)
   console.log(before)
   if(cmd==='status')return
-  ensure(!before.incident&&before.settlement==='confirmed'&&before.observed>=2,'UNCONFIRMED')
+  if(cmd==='verify')ensure(before.delivery==='served'&&before.txId&&!before.incident,'NOT_SERVED')
+  else ensure(!before.incident&&before.settlement==='confirmed'&&before.observed>=2,'UNCONFIRMED')
   if(cmd==='resume'){
    const r=await client.resume(operationId)
    ensure(r.status==='delivered'&&served===1&&r.receipt.transaction===before.txId,r.code??'DELIVERY_FAILED')

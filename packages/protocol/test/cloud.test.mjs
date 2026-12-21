@@ -92,3 +92,27 @@ for(const fault of ['none','lost signature','lost broadcast','lost spent','lost 
   assert.equal(signed,denied?0:1)
  })
 }
+test('M13 cutover carries one purchase and 479 microSTX without inheriting the old nonce',()=>{
+ const s=storage(),book=ledger(s,policy.sponsor,()=>Date.parse('2026-12-21T10:00Z'))
+ const payer='ST1NB7PTCJDB6C7MZV4FXNE717XQKF5926K7KJS4B'
+ const hold=(payer,n,fee)=>book.reserve({payer,id:id(),digest:id(),fee,nonce:String(n)})
+ for(let i=0;i<4;i++){
+  if(i===1)assert.equal(hold(payer,i,500),'PAYER_DAILY_LIMIT')
+  assert.equal(hold(i?String(i):payer,i,10000),null)
+  const {id:key,nonce}=book.active(),tx=id()
+  book.transition(key,'reserved','signing')
+  book.transition(key,'signing','signed',tx)
+  book.transition(key,'signed','broadcasting')
+  book.finish({state:'spent',attemptId:key,fee:'10000',txId:tx,sponsorNonce:nonce})
+ }
+ assert.equal(hold('bob',4,9522),'SPONSOR_BUDGET_EXCEEDED')
+ assert.equal(hold('bob',4,9521),null)
+})
+
+test('fee buffer covers small changes and never exceeds the per-payment budget',async()=>{
+ const {sponsorFee}=await import('../../../apps/worker/coordinator/policy.mjs')
+ assert.equal(sponsorFee(462n),509n)
+ assert.equal(sponsorFee(9800n),10000n)
+ assert.throws(()=>sponsorFee(10001n),/FEE_OUT_OF_RANGE/)
+ assert.throws(()=>sponsorFee(0n),/FEE_OUT_OF_RANGE/)
+})

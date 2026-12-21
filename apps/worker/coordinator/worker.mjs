@@ -13,6 +13,13 @@ export class Coordinator extends DurableObject {
   this.tick=coordinator({policy,db:checked(env,false),ledger:this.book,authority:env.SIGNER,
    chain:testnetNode('https://api.testnet.hiro.so',true,transport),key:Buffer.from(env.VAULT,'hex')})
  }
+ async ready(){
+  if(this.until>Date.now())return true
+  const [wallet,watcher,h]=await Promise.all([this.env.SIGNER.ready(),this.env.WATCHER.ready(),checked(this.env,false)('tg_sponsor_head',{})])
+  if(!watcher||wallet!==policy.sponsor||h.sponsor!==wallet||h.merchantId!==policy.merchantId||h.operatorId!==policy.operatorId)return false
+  this.until=Date.now()+60000
+  return true
+ }
  async wake(){
   const s=this.ctx.storage
   if((await s.getAlarm()??Infinity)>Date.now()+500)await s.setAlarm(Date.now()+100)
@@ -22,6 +29,7 @@ export class Coordinator extends DurableObject {
   await s.setAlarm(Date.now()+30000)
   const prior=this.book.active()
   const result=await this.tick()
+  if(/^[A-Z_]+$/.test(result))console.warn('Sponsorship declined',result)
   const row=this.book.active()??prior
   if(row?.tx&&['broadcasting','spent'].includes(row.phase)){
    await s.put('observe',row.id)
@@ -39,6 +47,7 @@ export class Coordinator extends DurableObject {
  }
 }
 export default class Scheduler extends WorkerEntrypoint {
+ ready(){return this.env.JOBS.getByName(policy.network+'/'+policy.sponsor).ready()}
  wake(){return this.env.JOBS.getByName(policy.network+'/'+policy.sponsor).wake()}
  scheduled(){return this.wake()}
 }

@@ -1,24 +1,45 @@
-# Agent Pass · M14.2
+# Agent Pass · Stacks testnet
 
-El dominio [sandbox.tollguard.dev](https://sandbox.tollguard.dev/v1/sandbox) funciona en Cloudflare Workers con la base de tollguard-api en Amplify. Admite consultas y ofertas de prueba. No requiere API key del comprador, saldo, Docker ni un túnel. No firma transacciones, no entrega pases y no consulta compras históricas del piloto local.
+Consultar [la política pública](https://sandbox.tollguard.dev/v1/sandbox) antes de firmar. Una compra requiere `accepting` y `broadcast` en true y una fecha `until` futura. La fecha aplica a nuevas compras. El estado y la recuperación de operaciones previas siguen sujetos a la vigencia del permiso del comercio.
 
-## Ensayo desde el monorepo
+## Demostración sin pago
 
-Con las dependencias instaladas, ejecutar `pnpm build` y `node --use-system-ca apps/signer/check-sandbox.mjs public`. La prueba usa dos direcciones efímeras, permite únicamente la operación de oferta del SDK y bloquea la firma de wallet. Para un cliente ya instalado usar un tope de **124 sats** y no autorizar ninguna transacción. Las versiones anteriores del SDK podrían ignorar la cabecera Tollguard-Quote-Only.
+Desde el monorepo con las dependencias instaladas y la ventana abierta, ejecutar
 
-| Solicitud | Resultado |
-| --- | --- |
-| GET /v1/sandbox | 200 con quoteOnly en true, accepting y broadcast en false |
-| GET /agent-pass | 402 por 125 sats, Standard Managed |
-| Oferta con tope 124 | LIMIT_EXCEEDED |
-| Oferta con tope 125 en el SDK de esta rama | QUOTE_ONLY antes de consultar el nonce |
-| Repetición de la misma prueba HTTP | 409 PROOF_REPLAY |
-| Envío de un pago o reanudación | 503 SANDBOX_PAUSED |
+```sh
+pnpm build
+curl -i https://sandbox.tollguard.dev/agent-pass
+node --use-system-ca apps/signer/check-cloud.mjs public
+```
+
+El primer GET responde 402. El SDK pide ofertas con dos direcciones efímeras y topes inferiores al precio. Debe devolver LIMIT_EXCEEDED y cada repetición de la misma prueba HTTP debe recibir 409. El ensayo desactiva las firmas de wallet.
+
+## Compra del piloto
+
+El comprador usa su propia wallet de Stacks testnet, saldo de sBTC y una clave temporal de entrega por compra. No necesita API key. La política fijada en [cloud.json](../../infra/sandbox/cloud.json) exige 125 sats por Agent Pass, Standard Managed y dos confirmaciones. El comercio conserva su credencial en Cloudflare.
+
+El agente del piloto usa un diario local cifrado y la wallet de pruebas preconfigurada. Solo ejecutar `node --use-system-ca apps/signer/demo-agent.mjs buy 001 cloud` con autorización para gastar y un diario nuevo. Ante cualquier duda sobre la respuesta, conservar el diario y consultar el estado de la misma operación. La demostración ya ejecutada se puede comprobar sin volver a pagar.
+
+```sh
+node --use-system-ca apps/signer/demo-agent.mjs status 002 cloud
+```
+
+La operación 001 se rechazó sin transmisión. La 002 quedó servida. Para cualquier compra futura, una vez confirmada y con entrega pendiente, sustituir `status` por `resume` una sola vez. El agente comprueba los encabezados de caché, el recibo, la entrega y el rechazo de un segundo intento. Guarda el pase fuera de Git. Con una entrega ya servida, usar `verify` para comprobar el rechazo sin firmar otro pago. Los comandos del agente usan la configuración privada del piloto. Para un comprador externo usar el SDK y su propia wallet.
 
 ## Operación
 
-El Worker del comercio llama a la entrada privada Sandbox del Worker de api.tollguard.dev con una credencial de servidor. La entrada pública de la API mantiene la configuración del piloto. No se reenvían IP sin procesar ni credenciales de cliente. La API comprueba la prueba HTTP y Amplify limita las solicitudes por comercio y registra el nonce de la oferta de prueba. La tabla de ofertas pagables no recibe estas solicitudes.
+- El Worker del comercio envía la prueba a la entrada privada Sandbox de la API. La API autentica al comercio y aplica límites por IP seudonimizada y globales en Amplify. La ruta pública del piloto M09 conserva su propia configuración.
+- PostgreSQL mantiene el pedido, la reserva y el permiso único de entrega. El coordinador se asigna por red y wallet. Una alarma procesa la reserva y una tarea por minuto recupera avisos perdidos. La clave de patrocinio reside en el Worker privado del firmante, con copia local protegida del piloto. El observador valida la transacción sBTC y sus bloques antes de conceder la entrega.
+- Cada diario SQLite impone 10.000 microSTX por pago, 50.000 diarios y dos compras por pagador y día UTC. La tarifa incluye un 10 % de margen sobre la estimación, redondeado hacia arriba y limitado a 10.000 microSTX. El 21 de diciembre se descuenta la compra de M13 y su comisión de 479 microSTX. El nonce empieza en cero con la nueva wallet.
+- Si falla el acuse de firma se consulta el diario. Ante un envío incierto se observa el txid. Nunca borrar una reserva ni retransmitir manualmente para despejar una cola. Un caso ambiguo puede requerir conciliación manual.
+- Para pausar, desactivar `accepting` de la fila de sandbox_routes de este comercio. Conservar los diarios, la observación y la ruta de recuperación. El cierre automático de la migración 20261221033000 impide emitir ofertas, admitir, iniciar firma o iniciar transmisión tras 168 horas. No renovar la ventana con un redespliegue.
+- M13 está retirado. Conservar apagados los procesos locales del antiguo sponsor. Sus datos históricos permanecen separados. El Mac solo interviene cuando actúa como comprador del piloto.
 
-La migración 20261221030000 vincula solo sujetos preexistentes por la huella de su ID inmutable. En ramas nuevas sin estos sujetos no concede permisos. provision.mjs crea las identidades sin privilegios. No ejecutarlo para renovar permisos. El alta concede 30 días a cada identidad para operar los contadores, con sponsor_routes.enabled y sandbox_routes.accepting desactivados. Antes del vencimiento revisar y renovar explícitamente la asignación y el permiso comercial. Nunca trasladar el diario del sponsor ni claves de wallet a estos Workers.
+## Guion para grabar el caso real
 
-El conector M13 ya no controla el dominio. No reiniciar el trabajador local para activar pagos. La siguiente fase debe conciliar el presupuesto y el diario, implementar firma y observación y autorizar el corte antes de permitir liquidación. Ver [evidencia](../../evidence/m14/sandbox-merchant.json).
+1. Mostrar el precio con GET /agent-pass y el rechazo de un tope de 124 sats con el ensayo público.
+2. Abrir la [evidencia de la compra](../../evidence/m14/cloud-purchase.json). El SDK del comprador firmó el pago de 125 sats. El sponsor pagó 459 microSTX por la comisión.
+3. Mostrar la [transferencia en el explorador](https://explorer.hiro.so/txid/0xda3eb7cb404cea7c522be138cf24d321d2a606a57ec637aba19e925b91b38d39?chain=testnet) y las dos confirmaciones registradas al conceder el pase. La evidencia es histórica.
+4. En el equipo del piloto ejecutar `node --use-system-ca apps/signer/demo-agent.mjs verify 002 cloud`. La comprobación en vivo debe indicar served y PAYMENT_REPLAY con HTTP 409. Cuando los datos de la cadena tienen más de 30 segundos, el estado puede indicar reconciling durante la actualización. Volver a consultar el estado. Una prueba de entrega caduca siete días después de cerrar la operación.
+
+El agente permite pasar de un intento fallido al siguiente únicamente si la consulta firmada confirma failed sin txid, sin incidente y sin entrega. Conservar el mismo diario. Para grabar esta compra evitar ejecutar buy nuevamente.
