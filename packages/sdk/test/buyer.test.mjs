@@ -422,3 +422,30 @@ for(const mode of ['standard','strict']) test('M11 · isolated status after deli
   assert.equal(state.signs,1)
   assert.equal(state.deliveries,1)
 })
+
+for(const reason of ['PAYER_DAILY_LIMIT','SIGNING_INTERRUPTED','SPONSOR_DENIED','PAYER_NONCE_MISMATCH','FEE_CHANGED',undefined]){
+ test('M14.9 · inspect and resume after 202 then denial · '+reason,async t=>{
+  t.mock.timers.enable({apis:['Date'],now:1800000000000})
+  const {state,make,outcome}=setup(t)
+  state.delayed=true
+  const client=make()
+  assert.equal((await client.get('/daily',options)).status,'pending')
+  Object.assign(outcome,{settlement:'failed',error:reason,canResume:false,txId:undefined,
+   broadcast:reason?false:undefined,confirmations:{observed:0,required:2}})
+  t.mock.timers.tick(2100)
+  const result=await client.inspect(options.operationId)
+  assert.equal(result.error,reason)
+  assert.equal(result.broadcast,reason?false:undefined)
+  assert.equal((await client.resume(options.operationId)).code,reason??'SETTLEMENT_UNCERTAIN')
+  assert.equal(state.signs,1)
+  assert.deepEqual(state.ops,['quote','pay','status','status'])
+ })
+}
+for(const [status,error] of [[422,'PAYER_NONCE_MISMATCH'],[429,'PAYER_DAILY_LIMIT'],[409,'SPONSOR_BUSY'],[422,'FEE_OUT_OF_RANGE']]){
+ test('M14.9 · admission '+error,async t=>{
+  const {state,make}=setup(t)
+  state.error=()=>Response.json({error},{status})
+  assert.equal((await make().get('/daily',options)).code,error)
+  assert.equal(state.signs,1)
+ })
+}

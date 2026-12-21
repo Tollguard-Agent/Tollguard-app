@@ -1,5 +1,12 @@
 # @tollguard-stacks/sdk
 
+## 0.1.2
+
+### Patch Changes
+
+- Expose sandbox denial codes through inspect and resume, distinguish rate and budget limits, and check private Windows journal ACLs without relaxing POSIX file permissions.
+- @tollguard-stacks/protocol@0.1.2
+
 ## 0.1.1
 
 ### Patch Changes

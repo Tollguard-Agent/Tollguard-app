@@ -1,3 +1,4 @@
+import {trace} from '../coordinator/trace.mjs'
 import {preflight,testnetNode} from '@tollguard/sponsorship'
 import {payments} from '../../api/payments.mjs'
 import {validate,sponsorFee} from '../coordinator/policy.mjs'
@@ -37,7 +38,7 @@ export async function cloudApi(req,bindings,ctx,preview=false){
     accepting,quoteOnly:false,broadcast:accepting,payerDaily:2,until:gate.until,maxFeeMicroStx:10000,dailyMicroStx:50000})
    if(opening&&!accepting&&!(preview&&route==='buyer/offers'&&gate.accepting===true))return error(503,'SANDBOX_PAUSED')
   }
-  const handle=payments({target,validate:q=>validate(q,policy),
+  const handle=payments({target,trace,validate:q=>validate(q,policy),
    async fee(env,q,nonce,bytes){
     const [estimate,wallet]=await Promise.all([preflight(chain,q,bytes,nonce),chain.sponsor(sponsor)])
     if(wallet.busy)throw Error('SPONSOR_BUSY')

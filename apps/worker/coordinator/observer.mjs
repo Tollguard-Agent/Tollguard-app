@@ -1,3 +1,4 @@
+import {trace} from './trace.mjs'
 import {WorkerEntrypoint} from 'cloudflare:workers'
 import {observer,hiro} from '../dist/observer.js'
 import {checked,identity} from '../cloudflare/edge.mjs'
@@ -17,7 +18,11 @@ export default class Watcher extends WorkerEntrypoint {
     if(w.terms.payId!==payId||validate(w.terms,policy)!==w.digest)throw Error('POLICY_MISMATCH')
     return w
    },
-   save:(w,e)=>db('tg_observe',{payId,txId:w.txId,commitment:w.digest,started:w.started,revision:w.revision,...e})
+   save:async(w,e)=>{
+    const result=await db('tg_observe',{payId,txId:w.txId,commitment:w.digest,started:w.started,revision:w.revision,...e})
+    trace(payId,e.settlement)
+    return result
+   }
   },hiro('https://api.testnet.hiro.so',transport))(payId)
  }
 }

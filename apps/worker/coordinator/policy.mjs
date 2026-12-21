@@ -9,7 +9,7 @@ export function validate(q,p){
  return commitment(q)
 }
 
-// Cover small changes between admission, preflight and the independent signer check.
+// Quote once at admission. Retain the bounded 10% inclusion margin.
 export function sponsorFee(estimate){
  if(typeof estimate!=='bigint'||estimate<=0n||estimate>10000n)throw Error('FEE_OUT_OF_RANGE')
  const buffered=(estimate*110n+99n)/100n

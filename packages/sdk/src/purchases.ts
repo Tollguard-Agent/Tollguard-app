@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, createSecretKey, hash, randomBytes } from 'node:crypto'
 import { closeSync, lstatSync, openSync } from 'node:fs'
-import { isAbsolute } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { dirname, isAbsolute, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { Quote } from '@tollguard-stacks/protocol'
 
@@ -28,6 +29,54 @@ export function journal(store: PurchaseStore) {
 
 export class ConcurrentUpdate extends Error {}
 
+// SQLite can create sidecars beside the database. Check the private parent
+// before creating the journal, then verify the actual file on every open.
+// Pass the path as data. Never interpolate it into executable PowerShell.
+function checkWindowsACL(path:string) {
+  const root=process.env.SystemRoot
+  if (!root || !/^[a-z]:\\/i.test(path) || path.slice(2).includes(':')) throw Error('UNSAFE_STORE')
+  const command=`
+    $ErrorActionPreference = 'Stop'
+    $path = $env:TG_STORE_PATH
+    $attrs = [IO.File]::GetAttributes($path)
+    if ($attrs -band [IO.FileAttributes]::ReparsePoint) {exit 10}
+    if ($attrs -band [IO.FileAttributes]::Directory) {
+      $acl = [IO.Directory]::GetAccessControl($path)
+    } else {
+      $acl = [IO.File]::GetAccessControl($path)
+    }
+    $sid = [System.Security.Principal.SecurityIdentifier]
+    $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
+    $me = $identity.User.Value
+    $owner = $acl.GetOwner($sid).Value
+    $principal = [System.Security.Principal.WindowsPrincipal]::new($identity)
+    $admin = $principal.IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)
+    if ($owner -ne $me -and !($owner -eq 'S-1-5-32-544' -and $admin)) {exit 11}
+    $allowed = @($me,'S-1-5-18','S-1-5-32-544')
+    $rules = $acl.GetAccessRules($true,$true,$sid)
+    if (!$rules.Count) {exit 12}
+    $personal = $false
+    foreach ($rule in $rules) {
+      if ($rule.AccessControlType -eq 'Allow' -and $rule.IdentityReference.Value -eq $me) { $personal = $true }
+      if ($rule.AccessControlType -eq 'Allow' -and $allowed -notcontains $rule.IdentityReference.Value) {exit 13}
+    }
+    if (!$personal) {exit 14}
+    [Console]::Write('OK')
+  `
+  const result=spawnSync(join(root,'System32','WindowsPowerShell','v1.0','powershell.exe'),
+    ['-NoLogo','-NoProfile','-NonInteractive','-Command',command],{
+      windowsHide:true,timeout:20000,encoding:'utf8',
+      env:{SystemRoot:root,windir:root,TG_STORE_PATH:path,
+        USERPROFILE:process.env.USERPROFILE,LOCALAPPDATA:process.env.LOCALAPPDATA,
+        TEMP:process.env.TEMP,TMP:process.env.TMP,ProgramData:process.env.ProgramData,
+        ProgramFiles:process.env.ProgramFiles,PATH:join(root,'System32')},
+    })
+  if (result.status!==0 || result.stdout!=='OK') {
+    const reasons:Record<number,string>={10:'REPARSE_POINT',11:'OWNER',12:'EMPTY_ACL',13:'SHARED_ACL',14:'NO_PERSONAL_ACCESS'}
+    throw Error('UNSAFE_STORE',{cause:reasons[result.status??-1]??result.error?.name??'ACL_READ_FAILED'})
+  }
+}
+
 // One private file per application/agent. Provision explicitly, never recreate a
 // missing journal on restart. The 32-byte wrapping key is supplied out of band.
 export function openPurchaseStore(options: {
@@ -35,10 +84,13 @@ export function openPurchaseStore(options: {
 }): PurchaseStore {
   const {path, key, agentId, create} = options
   if (!isAbsolute(path) || !agentId || key.byteLength !== 32) throw Error('INVALID_STORE_CONFIG')
+  const windows=process.platform==='win32'
+  if (windows) checkWindowsACL(dirname(path))
   if (create) closeSync(openSync(path, 'wx', 0o600))
   const stat = lstatSync(path)
-  if (!stat.isFile() || stat.nlink !== 1 || (stat.mode & 0o077) ||
+  if (!stat.isFile() || stat.nlink !== 1 || (!windows && (stat.mode & 0o077)) ||
       (process.getuid && stat.uid !== process.getuid())) throw Error('UNSAFE_STORE')
+  if (windows) checkWindowsACL(path)
   const wrappingKey = createSecretKey(key)
   const db = new DatabaseSync(path)
   const address = (id: string) => hash('sha256', JSON.stringify(['tollguard-v1',agentId,id]))

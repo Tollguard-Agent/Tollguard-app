@@ -48,3 +48,18 @@ jobs:
             docs/OSS.md
             docs/OSS.csv
             manifest.json
+
+  windows-journal:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g pnpm@10.14.0 --ignore-scripts
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm --filter "@tollguard-stacks/sdk..." build
+      - run: node --test packages/sdk/test/windows.test.mjs
