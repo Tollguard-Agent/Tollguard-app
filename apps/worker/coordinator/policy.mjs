@@ -1,5 +1,5 @@
 import {hash} from 'node:crypto'
-import {commitment} from '@tollguard/protocol'
+import {commitment} from '@tollguard-stacks/protocol'
 export function validate(q,p){
  if(q.operatorId!==p.operatorId||q.merchantId!==p.merchantId||q.payee!==p.payee||
   q.sponsor!==p.sponsor||q.payer===p.sponsor||q.payer===q.payee||q.sponsorship!=='managed'||

@@ -1,0 +1,64 @@
+{
+  "app": "tollguard-api",
+  "region": "us-east-2",
+  "ci": "https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50714938893",
+  "ciConclusion": "success",
+  "deployments": [
+    {
+      "environment": "preview",
+      "deployment": "qc881jwiq8",
+      "status": "SUCCEEDED",
+      "reason": null,
+      "commit": "c6c3d9933e99c7f42d552ba818eddcc283b607ca",
+      "repository": "https://github.com/Tollguard-Agent/Tollguard-app",
+      "branch": "infra-amplify-testnet",
+      "steps": {
+        "Build": "SUCCEEDED",
+        "Migration": "SUCCEEDED",
+        "Deploy": "SUCCEEDED"
+      },
+      "applied": [],
+      "skipped": [
+        "20261220213000_private_schema",
+        "20261220215000_private_ledger",
+        "20261220215100_workload_reads",
+        "20261220220000_transactional_writes",
+        "20261220222000_service_context",
+        "20261221024500_sandbox"
+      ],
+      "end": "2026-12-21T02:37:15.242000+00:00"
+    },
+    {
+      "environment": "production",
+      "deployment": "46jdojlwtb",
+      "status": "SUCCEEDED",
+      "reason": null,
+      "commit": "c6c3d9933e99c7f42d552ba818eddcc283b607ca",
+      "repository": "https://github.com/Tollguard-Agent/Tollguard-app",
+      "branch": "production",
+      "steps": {
+        "Build": "SUCCEEDED",
+        "Migration": "SUCCEEDED",
+        "Deploy": "SUCCEEDED"
+      },
+      "applied": [
+        "20261221024500_sandbox"
+      ],
+      "skipped": [
+        "20261220213000_private_schema",
+        "20261220215000_private_ledger",
+        "20261220215100_workload_reads",
+        "20261220220000_transactional_writes",
+        "20261220222000_service_context"
+      ],
+      "end": "2026-12-21T02:38:06.783000+00:00"
+    }
+  ],
+  "pilotIdentities": [
+    "api",
+    "observer",
+    "sponsor"
+  ],
+  "sandboxGate": "ACCESS_DENIED for all three pilot identities in preview and production",
+  "productionPilotWrites": false
+}

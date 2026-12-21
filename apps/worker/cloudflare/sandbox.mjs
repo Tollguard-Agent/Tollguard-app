@@ -1,4 +1,4 @@
-import {commitment,deliveryHash,verifyGet} from '@tollguard/protocol'
+import {commitment,deliveryHash,verifyGet} from '@tollguard-stacks/protocol'
 import {authorized,checked} from './edge.mjs'
 import {terms} from './pilot.mjs'
 import policy from '../../../infra/sandbox/public.json' with {type:'json'}
