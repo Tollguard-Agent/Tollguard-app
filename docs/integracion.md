@@ -1,6 +1,6 @@
 # Integrar un informe de 125 sats
 
-La candidata 0.1.0 usa Node 24, ESM y Stacks testnet. Hasta la publicación usar los cuatro tarballs del [ensayo de distribución](M11-release.md). El comercio registra un recurso GET estático y el comprador autoriza como máximo 125 sats de sBTC.
+La [release 0.1.2](M11-release.md) usa Node 24, ESM y Stacks testnet. Instala el cliente con `npm install @tollguard-stacks/sdk@0.1.2`. El comercio registra un recurso GET estático y el comprador autoriza como máximo 125 sats de sBTC.
 
 ## Comercio
 
@@ -32,3 +32,22 @@ Ejecutar las [migraciones](../packages/storage/README.md), aprovisionar credenci
 ## Aceptación
 
 La secuencia pendiente es 402 con oferta, 202 con espera, 200 de estado y 200 de entrega. Una prueba fresca de reanudación tras entregar devuelve 409. Otra persona que solo conoce el payId recibe 404 en estado. Un GET anónimo al recurso devuelve 402. Repetir con `pnpm test:m10` y revisar las [trazas por framework](../evidence/m1/m10/README.md). El [dashboard](../apps/dashboard/README.md) separa las evidencias públicas de una compra privada.
+
+## Recuperación y mensajes de M14.10
+
+Disponible en la rama de desarrollo. La versión 0.1.2 publicada puede devolver SETTLEMENT_UNCERTAIN durante una conciliación. Conserva el diario y consulta la misma operación. En M14.10, `wait` vuelve a consultar si el estado es reconciling, el recurso sigue sin entregar, no hay incidente y canResume es falso. Programa consultas durante dos minutos por llamada, con un mínimo de dos segundos y respetando Retry-After. Si el siguiente control excedería el plazo, devuelve pending con la demora. Cancelar la espera no revierte el pago.
+
+| Señal | Mensaje al comprador y operación segura |
+|---|---|
+| pending, submitted, included, reconciling | Estamos verificando tu pago. Guarda el identificador y espera la siguiente consulta. |
+| LIMIT_EXCEEDED | El precio supera el máximo autorizado. No eleves el límite por tu cuenta. |
+| PAYER_INSUFFICIENT_SBTC | Revisa el sBTC de la wallet del comprador. |
+| SPONSOR_INSUFFICIENT_STX, SPONSOR_BUDGET_EXCEEDED | Debe intervenir el sponsor. No solicites STX al comprador. |
+| RATE_LIMITED | Espera el tiempo indicado por retryAfterMs. Consulta el mismo ID si hay una compra admitida. |
+| SPONSOR_DENIED | Denegación sin causa específica. Solo afirma que no se transmitió si inspect confirma broadcast falso. |
+| SETTLEMENT_UNCERTAIN, SUBMISSION_UNCERTAIN | Consulta la misma operación con inspect. Si persiste, informa al operador. |
+| DELIVERY_UNCERTAIN, incidente | Detén la entrega. Conserva el diario y solicita revisión. |
+| ALREADY_DELIVERED, PAYMENT_REPLAY | La primera respuesta viene del diario local y la segunda del servidor. No repitas el pago. |
+| UNSAFE_STORE | Revisa los permisos del diario original. Conserva la clave y los datos. |
+
+Usa [explainBuyerError](../packages/sdk/README.md#buyer-recovery-and-messages-m1410-after-012) para obtener código, texto y acción. El [catálogo](../packages/sdk/src/buyer-errors.ts) agrupa las acciones inspect, support, wallet, sponsor, policy, store y stop. La acción orienta a una persona. Ningún código permite autorizar otra compra automáticamente. Guarda el payId, hora UTC y versión para soporte. Excluye firmas, respuestas privadas, secretos y datos del diario.

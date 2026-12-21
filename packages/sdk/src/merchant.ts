@@ -1,6 +1,6 @@
 import { hash } from 'node:crypto'
 import { headerSize, paymentOption, testnet } from '@tollguard-stacks/protocol'
-import { deliverPayment } from './delivery.js'
+import { deliverPayment, responseHeaders } from './delivery.js'
 import { paymentHeaders } from './index.js'
 
 export type Backend = { base:string, credential:string, origin:string, transport?:typeof fetch }
@@ -48,12 +48,12 @@ export function paymentEndpoint(config:Backend,route?:PaymentRoute) {
       if (!route) {
         if (op!=='status' || !/^\/v1\/payments\/[a-f0-9]{64}$/.test(req.path)) return error(404,'NOT_FOUND')
         const status=await transport(base+'/buyer'+req.path.slice(3),{headers,redirect:'error',signal:AbortSignal.timeout(5000)})
-        return Response.json(await status.json(),{status:status.status,headers:paymentHeaders()})
+        return Response.json(await status.json(),{status:status.status,headers:responseHeaders(status)})
       }
       if (op==='quote') {
         const response=await transport(base+'/buyer/offers',{method:'POST',headers,redirect:'error',
           body:JSON.stringify({url,resource:route.resource,mode}),signal:AbortSignal.timeout(5000)})
-        if (!response.ok) return Response.json(await response.json(),{status:response.status,headers:paymentHeaders()})
+        if (!response.ok) return Response.json(await response.json(),{status:response.status,headers:responseHeaders(response)})
         const {terms:q,commitment,signature}=await response.json()
         const option=paymentOption(q,signature)
         if (q.mode!==mode || q.resourceHash!==resourceHash || q.amount!==String(route.amountSats) ||

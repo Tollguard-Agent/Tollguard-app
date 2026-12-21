@@ -1,0 +1,40 @@
+M14.10 · pnpm test · extracto de las regresiones y totales de la suite completa
+v24.22.1
+ℹ HTTP fields 3497 bytes
+ℹ proxied HTTP fields 3649 bytes
+ℹ HTTP fields 3489 bytes
+ℹ proxied HTTP fields 3641 bytes
+ℹ HTTP fields 5597 bytes
+ℹ proxied HTTP fields 5749 bytes
+ℹ HTTP fields 5581 bytes
+ℹ proxied HTTP fields 5733 bytes
+✔ M14.10 · wait survives reconciliation and delivers once without another payment (4018.723542ms)
+✔ M14.10 · Strict BYOS persists a retry beyond wait budget across restart (38.1295ms)
+✔ M14.10 · unsafe reconciliation {"incident":true} (9.49725ms)
+✔ M14.10 · unsafe reconciliation {"canResume":true} (8.360375ms)
+✔ M14.10 · unsafe reconciliation {"delivery":"served"} (7.701208ms)
+✔ M14.10 · unsafe reconciliation {"delivery":"reserved"} (7.205958ms)
+✔ M14.10 · unsafe reconciliation {"delivery":"uncertain"} (6.886292ms)
+✔ M14.10 · unsafe reconciliation {"txId":"bad"} (6.836333ms)
+✔ M14.10 · unsafe reconciliation {"confirmations":{"required":2,"observed":-1}} (6.83925ms)
+✔ M14.10 · unsafe reconciliation {"incident":"no"} (6.689625ms)
+✔ M14.10 · allowlisted response 409 PAYMENT_REPLAY (6.397792ms)
+✔ M14.10 · allowlisted response 409 secret-url (6.974959ms)
+✔ M14.10 · allowlisted response 503 PAYMENT_REPLAY (6.364083ms)
+✔ M14.10 · allowlisted response 400 INVALID_PROOF (6.121041ms)
+✔ M14.10 · allowlisted response 429 unknown (6.224125ms)
+✔ M14.10 · UI messages are local, distinct and never authorize another payment (0.422042ms)
+✔ M14.10 · inspect and wait handle throttling without repeating a payment (7.562208ms)
+✔ M14.10 · contradictory broadcast flag never allows a claim (7.59525ms)
+﹣ Windows journal accepts private ACLs and refuses shared files and directories (0.564834ms) # SKIP
+✔ M14.10 · dashboard shows only sanitized guidance and distinguishes missing tx from denial (29.225875ms)
+✔ M14.10 · reconcile pilot and sandbox payments with the public evidence index (4.182875ms)
+✔ M14.10 · the merchant preserves throttle timing but never forwards private headers (3.14575ms)
+ℹ tests 112
+ℹ suites 0
+ℹ pass 111
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 6955.208625

@@ -45,6 +45,9 @@ function detail(row,privateView=false){
   if(row.fee) line('Comisión',fmt(row.fee)+' µSTX')
   if(row.block) line('Bloque',fmt(row.block))
   box.replaceChildren(head,fields)
+  if(row.broadcast===false)line('Transmisión','Rechazada antes de transmitir')
+  if(row.issue)box.append(node('p',row.issue.message+' '+row.issue.guidance,'warn'),node('code',row.issue.code))
+  else if(row.settlement==='reconciling')box.append(node('p','Se está verificando la cadena. Consulta de nuevo esta compra sin repetir el pago.'))
   if(row.txId)box.append(explorer('0x'+row.txId.replace(/^0x/,''),'Ver transacción'))
   for(const b of el('rows').children)b.setAttribute('aria-pressed',String(!privateView&&b.dataset.id===row.payId))
 }
@@ -98,13 +101,21 @@ async function start(){
       if(r.status===404||r.status===405)throw Error('DEMO')
       const row=await r.json()
       if(token!==generation)return
+      if(!r.ok && row.issue){
+        const retry=Number(r.headers.get('Retry-After'))
+        el('notice').textContent='Consulta no disponible'
+        el('detail').replaceChildren(node('p',row.issue.message+' '+row.issue.guidance),
+          node('code',row.issue.code))
+        if(retry>0)el('detail').append(node('p','Espera al menos '+retry+' segundos.'))
+        return
+      }
       if(!r.ok)throw Error(row.error)
       el('notice').textContent='Consulta privada del SDK · Los totales del piloto se mantienen separados.'
       detail(row,true)
     }catch(e){
       if(token!==generation)return
       el('notice').textContent='Consulta no disponible'
-      el('detail').replaceChildren(node('p',messages[e.message]??'No se pudo consultar el estado. Revisa la conexión.'))
+      el('detail').replaceChildren(node('p',Object.hasOwn(messages,e.message)?messages[e.message]:'No se pudo consultar el estado. Revisa la conexión.'))
     }
   }
 }

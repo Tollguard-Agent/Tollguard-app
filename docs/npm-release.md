@@ -1,6 +1,6 @@
 # Publicación coordinada de Tollguard
 
-Los cuatro paquetes comparten una versión estable, una etiqueta `vX.Y.Z` y una GitHub Release. El orden es `@tollguard-stacks/protocol`, `@tollguard-stacks/sdk`, `@tollguard-stacks/express` y `@tollguard-stacks/hono`. Las aplicaciones y bibliotecas privadas quedan fuera. La candidata inicial ya tiene versión y changelogs `0.1.0`.
+Los cuatro paquetes comparten una versión estable, una etiqueta `vX.Y.Z` y una GitHub Release. El orden es `@tollguard-stacks/protocol`, `@tollguard-stacks/sdk`, `@tollguard-stacks/express` y `@tollguard-stacks/hono`. Las aplicaciones y bibliotecas privadas quedan fuera. La [versión de referencia publicada](M11-release.md) es 0.1.2. Los ejemplos de 0.1.0 documentan el primer ensayo y no deben reutilizarse para publicar.
 
 ## Ensayo sin publicar
 

@@ -1,5 +1,15 @@
 import { paymentHeaders } from './index.js'
 
+// Forward only a valid throttle delay. Backend headers may contain credentials.
+export function responseHeaders(response:Response) {
+  const headers:Record<string,string>=paymentHeaders()
+  const delay=response.headers.get('retry-after')
+  if (response.status===429 && delay &&
+      (/^\d{1,10}$/.test(delay) || new Date(delay).toUTCString()===delay && delay.endsWith(' GMT')))
+    headers['Retry-After']=delay
+  return headers
+}
+
 // Server-side only. The backend supplies the canonical URL and trusted facilitator origin.
 export async function deliverPayment(input:{
   transport?:typeof fetch
@@ -27,7 +37,7 @@ export async function deliverPayment(input:{
     return Response.json(pending,{status:202,headers:{...paymentHeaders(),Location:'/v1'+path,'Retry-After':'2'}})
   }
   if (grant.status!==200) return new Response(grant.body,{status:grant.status,
-    headers:{...paymentHeaders(),'content-type':'application/json'}})
+    headers:{...responseHeaders(grant),'content-type':'application/json'}})
   const {token,receipt}=await grant.json()
   if (!/^[a-f0-9]{64}$/.test(token) || receipt?.success!==true) throw Error('INVALID_RESERVATION')
   const finish=async (outcome:string)=>{

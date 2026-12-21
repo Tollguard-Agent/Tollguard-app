@@ -449,3 +449,133 @@ for(const [status,error] of [[422,'PAYER_NONCE_MISMATCH'],[429,'PAYER_DAILY_LIMI
   assert.equal(state.signs,1)
  })
 }
+
+test('M14.10 · wait survives reconciliation and delivers once without another payment',async t=>{
+  const {make,state,outcome,transport}=setup(t)
+  state.delayed=true
+  let polls=0
+  const client=make({transport:async(url,init)=>{
+    const response=await transport(url,init)
+    if(init.headers['tollguard-operation']==='status' && ++polls===1)
+      return Response.json({...outcome,settlement:'reconciling',incident:false,canResume:false})
+    return response
+  }})
+  assert.equal((await client.get('/daily',options)).status,'pending')
+  assert.equal((await client.wait(options.operationId)).status,'delivered')
+  assert.equal((await client.resume(options.operationId)).code,'ALREADY_DELIVERED')
+  assert.deepEqual(state.ops,['quote','pay','status','status','resume'])
+  assert.equal(state.signs,1)
+  assert.equal(state.deliveries,1)
+})
+
+test('M14.10 · Strict BYOS persists a retry beyond wait budget across restart',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:1800000000000})
+  const {config,state,make,open,outcome,transport}=setup(t,'strict','byos')
+  state.delayed=true
+  const client=make({transport:async(url,init)=>{
+    const response=await transport(url,init)
+    if(init.headers['tollguard-operation']!=='status')return response
+    return Response.json({...outcome,settlement:'reconciling',canResume:false,txId:null},
+      {headers:{'retry-after':'150'}})
+  }})
+  await client.get('/daily',options)
+  t.mock.timers.tick(2100)
+  const result=await client.wait(options.operationId)
+  assert.equal(result.status,'pending')
+  assert.equal(result.retryAfterMs,150000)
+  config.store.close()
+  const next=make({store:open()})
+  t.mock.timers.tick(149999)
+  assert.equal((await next.resume(options.operationId)).retryAfterMs,1)
+  assert.deepEqual(state.ops,['quote','pay','status'])
+  t.mock.timers.tick(1)
+  assert.equal((await next.resume(options.operationId)).status,'delivered')
+  assert.equal(state.signs,1)
+  assert.equal(state.deliveries,1)
+})
+
+for (const [change,code] of [
+  [{incident:true},'SETTLEMENT_UNCERTAIN'],[{canResume:true},'SETTLEMENT_UNCERTAIN'],
+  [{delivery:'served'},'DELIVERY_UNCERTAIN'],[{delivery:'reserved'},'DELIVERY_UNCERTAIN'],
+  [{delivery:'uncertain'},'DELIVERY_UNCERTAIN'],[{txId:'bad'},'STATUS_MISMATCH'],
+  [{confirmations:{required:2,observed:-1}},'STATUS_MISMATCH'],[{incident:'no'},'STATUS_MISMATCH']
+]) test('M14.10 · unsafe reconciliation '+JSON.stringify(change),async t=>{
+  t.mock.timers.enable({apis:['Date'],now:1800000000000})
+  const {make,state,outcome}=setup(t)
+  state.delayed=true
+  const client=make()
+  await client.get('/daily',options)
+  Object.assign(outcome,{settlement:'reconciling',canResume:false},change)
+  t.mock.timers.tick(2100)
+  assert.equal((await client.wait(options.operationId)).code,code)
+  assert.deepEqual(state.ops,['quote','pay','status'])
+  assert.equal(state.signs,1)
+  assert.equal(state.deliveries,0)
+})
+
+for(const [status,error,code] of [[409,'PAYMENT_REPLAY','PAYMENT_REPLAY'],
+  [409,'secret-url','DELIVERY_CONFLICT'],[503,'PAYMENT_REPLAY','SUBMISSION_UNCERTAIN'],
+  [400,'INVALID_PROOF','INVALID_PROOF'],[429,'unknown','RATE_LIMITED']])
+test('M14.10 · allowlisted response '+status+' '+error,async t=>{
+  t.mock.timers.enable({apis:['Date'],now:1800000000000})
+  const {state,make}=setup(t)
+  state.error=()=>Response.json({error,message:'secret-url'},{status,headers:{'retry-after':'15'}})
+  const result=await make().get('/daily',options)
+  assert.equal(result.code,code)
+  if(status===429) assert.equal(result.retryAfterMs,15000)
+  assert.equal(JSON.stringify(result).includes('secret-url'),false)
+  assert.equal(state.signs,1)
+  assert.equal(state.deliveries,0)
+})
+
+test('M14.10 · UI messages are local, distinct and never authorize another payment',async()=>{
+  const {explainBuyerError:explain}=await import('@tollguard-stacks/sdk/buyer')
+  for(const input of ['__proto__','constructor',new Error('secret-url'),{code:'secret-url'},null]){
+    assert.equal(explain(input).code,'UNKNOWN_ERROR')
+    assert.equal(JSON.stringify(explain(input)).includes('secret-url'),false)
+  }
+  assert.equal(explain({code:'PAYER_INSUFFICIENT_SBTC'}).action,'wallet')
+  assert.equal(explain({error:'SPONSOR_INSUFFICIENT_STX'}).action,'sponsor')
+  assert.equal(explain(Error('UNSAFE_STORE')).action,'store')
+  assert.notEqual(explain('PAYMENT_REPLAY').message,explain('ALREADY_DELIVERED').message)
+  const source=readFileSync(new URL('../src/buyer.ts',import.meta.url),'utf8')
+  for(const [,code] of source.matchAll(/'([A-Z][A-Z_]+)'/g)){
+    if(['GET','INVALID_HEADER'].includes(code)) continue
+    const info=explain(code)
+    assert.equal(info.code,code)
+    assert.equal(info.automaticRepayment,false)
+    assert.ok(info.message && info.guidance)
+  }
+})
+
+test('M14.10 · inspect and wait handle throttling without repeating a payment',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:1800000000000})
+  const {make,state,transport}=setup(t)
+  state.delayed=true
+  const client=make({transport:async(url,init)=>{
+    const result=await transport(url,init)
+    return init.headers['tollguard-operation']==='status'?
+      Response.json({error:'unknown'},{status:429,headers:{'retry-after':'5'}}):result
+  }})
+  await client.get('/daily',options)
+  t.mock.timers.tick(2100)
+  await assert.rejects(client.inspect(options.operationId),{message:'RATE_LIMITED',retryAfterMs:5000})
+  const result=await client.wait(options.operationId)
+  assert.equal(result.code,'RATE_LIMITED')
+  assert.equal(result.retryAfterMs,5000)
+  assert.equal(state.signs,1)
+  assert.deepEqual(state.ops,['quote','pay','status','status'])
+})
+
+test('M14.10 · contradictory broadcast flag never allows a claim',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:1800000000000})
+  const {make,state,outcome}=setup(t)
+  state.delayed=true
+  outcome.broadcast=false
+  const client=make()
+  await client.get('/daily',options)
+  t.mock.timers.tick(2100)
+  assert.equal((await client.wait(options.operationId)).code,'STATUS_MISMATCH')
+  await assert.rejects(client.inspect(options.operationId),/STATUS_MISMATCH/)
+  assert.equal(state.deliveries,0)
+})

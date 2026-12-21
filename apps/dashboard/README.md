@@ -22,3 +22,7 @@ Usar únicamente en una máquina personal de confianza. El panel valida Host y O
 ## Sitio estático
 
 Distribuir únicamente el contenido de `apps/dashboard/dist`. La compilación se limita a la lista de campos explícitos de los JSON de M09. No copiar el servidor, variables de entorno o almacenes al sitio. La consulta firmada está disponible solo con el agente local conectado. El archivo autónomo `.cache/tollguard-m1.html` permite revisar la demostración sin servidor.
+
+### Mensajes de la consulta privada
+
+M14.10 usa el catálogo del comprador desde Node 24. Muestra un mensaje, un paso seguro y el código local. Un fallo de consulta no implica una liquidación fallida. El panel distingue conciliación, límites de consultas, incidentes y denegación previa a la transmisión. Solo muestra esta última si el estado la confirma explícitamente. Nunca autoriza ni reanuda pagos desde el navegador.

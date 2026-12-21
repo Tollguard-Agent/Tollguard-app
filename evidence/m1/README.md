@@ -84,3 +84,9 @@ La matriz cubre Express y Hono, Managed y BYOS, reanudación tras rotación, rol
 ## M11 · Candidata local
 
 [Dashboard, consulta de compra, distribución, licencia y verificaciones](m11/README.md).
+
+## M14.10 · Conciliación de pagos públicos
+
+[Índice de nueve pagos de testnet](payments.json) con seis pagos del piloto y demo, [M13](../m13/agent-pass.json), [M14](../m14/cloud-purchase.json) y [Lucas](../m14/lucas-0.1.2.json). Los dos débitos que N2.9 no reconoció en el inventario antiguo corresponden a M13 y M14. El pago de Lucas pertenece a otra wallet. El índice enumera los casos documentados, no el historial completo de cada wallet.
+
+Desde la raíz, `node scripts/m1-payments.mjs` comprueba IDs únicos, importe, topes y correspondencia con los archivos. Con `--write` regenera el índice. Con `node --use-system-ca scripts/m1-payments.mjs --hiro` contrasta en modo lectura los nueve registros con la API pública de testnet, sin wallet. El 21 de diciembre de 2026 pasaron los nueve controles de bloque, resultado canónico, comisión, patrocinio y transferencia del activo desde el pagador. Los identificadores de destinatario y sponsor se comparan cuando figuran en el archivo de origen. La comprobación externa requiere red y queda separada del CI local.

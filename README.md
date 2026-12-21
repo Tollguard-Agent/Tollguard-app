@@ -21,7 +21,9 @@ Tollguard se desarrolla desde cero en este monorepo para cobrar acceso a recurso
 | `apps/dashboard/` | Historial de testnet, consulta privada mediante el SDK y exportación JSON. |
 | `infra/` | Diseño de entornos y pruebas de infraestructura. |
 
-## Candidata M1
+## M1 · Testnet y distribución
+
+[Release 0.1.2](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.2) · [Matriz de cumplimiento](docs/M1.md) · [Propuesta MCP](docs/architecture/07-buyer-mcp.md)
 
 [Guía por rol](docs/integracion.md) · [Dashboard](apps/dashboard/README.md) · [Distribución](docs/M11-release.md) · [Licencia Apache-2.0](LICENSE) · [Seguridad](SECURITY.md) · [Contribuir](CONTRIBUTING.md)
 

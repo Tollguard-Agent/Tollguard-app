@@ -20,3 +20,15 @@ El [pago previo de M13](../m13/agent-pass.json) consumió una compra y 479 micro
 La primera solicitud de M14 quedó denegada sin txid ni gasto. El motivo exacto no quedó registrado. La segunda produjo [una transferencia de 125 sats en el bloque 1379177](https://explorer.hiro.so/txid/0xda3eb7cb404cea7c522be138cf24d321d2a606a57ec637aba19e925b91b38d39?chain=testnet). El saldo del pagador pasó de 9.125 a 9.000 sats. Tras un 503 de estado, la actualización asíncrona devolvió 200 con reconciling y después confirmed con 13 confirmaciones. La entrega permaneció en served.
 
 Los registros describen pruebas históricas. El cierre de la ventana impide nuevas compras. Los permisos de servicio tienen su propio vencimiento. Los archivos contienen identificadores públicos y la huella del pase. La clave del comprador, los diarios privados y el contenido del pase quedan fuera de Git.
+
+## M14.9 y M14.10 · Comprador externo
+
+[Resumen de Lucas](lucas-0.1.2.json) · [Transacción](https://explorer.hiro.so/txid/0xadad5403ec320a77cbbacce8d35f2b73fe9beac8bd4ffd2d492ade293783a0d4?chain=testnet) · [Release probada](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.2)
+
+El 21 de diciembre de 2026 la wallet de Lucas pagó 125 sats en testnet. La traza interna por payId y la transacción coinciden en txId, nonce del sponsor 1 y comisión de 946 microSTX. El intento anterior quedó denegado antes de la transmisión. El motivo específico histórico sigue sin conocerse.
+
+El apartado buyerReport resume la sección 8 del informe externo. En Windows con Node 24.12.0 Lucas registró 182 pruebas unitarias aprobadas, 10/10 en nivel 1 y 9/9 en cada uno de los niveles 3 y 4. Observó 200, confirmed y served al recuperar la misma operación. El SDK detuvo un segundo intento local sin HTTP. El servidor rechazó otra solicitud firmada con 409 PAYMENT_REPLAY. La cadena demuestra el movimiento de sBTC. La entrega y el replay se atribuyen al informe del comprador. El original JSON y el video no se incluyen aquí.
+
+La recuperación se hizo con resume en 0.1.2 después de SETTLEMENT_UNCERTAIN. El cambio de espera de M14.10 se prueba en [regresiones locales](../../packages/sdk/test/buyer.test.mjs). Esta compra histórica no certifica la versión en desarrollo.
+
+[Extracto de regresiones M14.10](m14-10-tests.log) ejecutadas con `pnpm test` en macOS. De 112 pruebas, 111 pasaron y se omitió la comprobación nativa de ACL de Windows. No se efectuó otra compra ni se repitió el conjunto externo del comprador. Las pruebas de conciliación y errores usan transporte simulado, con firma de origen y diario local.
