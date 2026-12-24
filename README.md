@@ -1,37 +1,45 @@
 # Tollguard
 
-Tollguard se desarrolla desde cero en este monorepo para cobrar acceso a recursos HTTP con sBTC en Stacks. M1 está en desarrollo. El facilitador local guarda ofertas en PostgreSQL. El simulador en memoria se usa en pruebas. Standard y [Strict](docs/strict-http.md) admiten órdenes de patrocinio Managed y BYOS con configuración explícita. La difusión de prueba pública está desactivada por defecto. El [observador](apps/worker/README.md) verifica pagos y habilita la entrega inmediata o por reanudación.
+Tollguard charges for access to HTTP resources with sBTC on Stacks. A protected route answers `402 Payment Required` with an x402 v2 offer. The buying agent signs the sBTC payment, a sponsor pays the STX fee, and the API delivers the resource once, after the payment confirms on chain. A reused payment gets `409 PAYMENT_REPLAY`. The buyer needs no API key.
 
-[Fase cero · Arquitectura abierta y servicio administrado](docs/architecture/README.md) · [06 · Implementación M1](docs/architecture/06-implementation.md) · [Plan y responsables](docs/M1.md) · [Nombre y redirección](MIGRATION.md) · [Dependencias](docs/OSS.md) · [Evidencias](evidence/m1/README.md)
+Standard and [Strict](docs/strict-http.md) settlement support Managed and BYOS sponsorship with explicit configuration. The local facilitator keeps offers in PostgreSQL; tests use an in-memory simulator. Public test broadcasting is off by default. The [observer](apps/worker/README.md) verifies payments and releases the delivery immediately or on resume.
 
-**Arquitectura elegida para M1** · El [Modelo A](docs/architecture/02-contracts.md) permite sustituir Settlement y conservar el historial en un Replay Guard compartido. El [ensayo M07](contracts/README.md) cubre el cambio de versión, rotación y rollback en Simnet.
+**M1 · Stacks testnet.** [Release v0.1.3](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.3) publishes four packages to npm. The [M1 compliance matrix](docs/M1.md) links each deliverable to its evidence.
 
-| Carpeta | Responsabilidad |
+| Package | Role |
 |---|---|
-| `contracts/` | Replay Guard G1, Settlement V1 y V2, simulación de sucesión y mediciones de coste. |
-| [packages/protocol](packages/protocol/README.md) | Términos Clarity, firma HTTP y transacciones patrocinadas locales. |
-| [packages/sdk](packages/sdk/README.md) | SDK comprador para Node, wallet de solo firma, claves por compra y recuperación con SQLite. |
-| `packages/express/`, `packages/hono/` | [Cobro HTTP Standard](docs/standard-http.md), estado y entrega única con x402 v2. |
-| [packages/storage](packages/storage/README.md) | PostgreSQL local, migraciones y aislamiento por comercio. |
-| [packages/sponsorship](packages/sponsorship/README.md) | Validación de pagos, lecturas de testnet y conexión mTLS al titular. |
-| `apps/api/` | Facilitador interno con ofertas Standard, admisión y consulta autenticada. |
-| `apps/signer/` | Autoridad de firma aislada con control local de STX y nonce. |
-| `apps/worker/` | Coordinación de intentos, difusión, recuperación y observación canónica. |
-| [apps/sandbox](apps/sandbox/README.md) | Agent Pass en Stacks testnet con patrocinio administrado y [evidencias de M14](evidence/m14/README.md). |
-| `apps/dashboard/` | Historial de testnet, consulta privada mediante el SDK y exportación JSON. |
-| `infra/` | Diseño de entornos y pruebas de infraestructura. |
+| [`@tollguard-stacks/sdk`](packages/sdk/README.md) | Buyer SDK for Node: sign-only wallet, per-purchase keys and a private SQLite journal for recovery. |
+| [`@tollguard-stacks/express`](packages/express/README.md), [`@tollguard-stacks/hono`](packages/hono/README.md) | Seller middleware: [Standard HTTP charging](docs/standard-http.md), status and single delivery with x402 v2. |
+| [`@tollguard-stacks/protocol`](packages/protocol/README.md) | Clarity terms, HTTP signing and local sponsored transactions. |
 
-## M1 · Testnet y distribución
+Testnet contracts: Replay Guard G1 `ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.replay-guard` and Settlement V1 `ST3DPMSMFWHG1233S039A2R2JQBJWR6B6455M888B.settlement-v1`. With [Model A](docs/architecture/02-contracts.md) a new Settlement version can replace the old one while the shared Replay Guard keeps the history. The [M07 rehearsal](contracts/README.md) covers the version change, rotation and rollback on Simnet.
 
-[Última release](https://github.com/Tollguard-Agent/Tollguard-app/releases/latest) · [Matriz de cumplimiento](docs/M1.md) · [Propuesta MCP](docs/architecture/07-buyer-mcp.md)
+Run `pnpm dashboard` to browse the four pilot purchases on testnet. Its [private inspection](apps/dashboard/README.md) connects to the agent's SDK. The demo needs no buyer credential. The [public sandbox](apps/sandbox/README.md) sells a test Agent Pass with managed sponsorship during announced windows.
 
-[Guía por rol](docs/integracion.md) · [Dashboard](apps/dashboard/README.md) · [Distribución](docs/M11-release.md) · [Licencia Apache-2.0](LICENSE) · [Seguridad](SECURITY.md) · [Contribuir](CONTRIBUTING.md)
+## Repository
 
-Ejecutar `pnpm dashboard` para ver las cuatro compras del piloto en testnet. La consulta privada se conecta al SDK del agente. No se requiere credencial del comprador para la demostración.
+| Folder | Responsibility |
+|---|---|
+| `contracts/` | Replay Guard G1, Settlement V1 and V2, succession simulation and cost measurements. |
+| [packages/protocol](packages/protocol/README.md) | Clarity terms, HTTP signing and local sponsored transactions. |
+| [packages/sdk](packages/sdk/README.md) | Buyer SDK for Node, sign-only wallet, per-purchase keys and SQLite recovery. |
+| `packages/express/`, `packages/hono/` | [Standard HTTP charging](docs/standard-http.md), status and single delivery with x402 v2. |
+| [packages/storage](packages/storage/README.md) | Local PostgreSQL, migrations and per-merchant isolation. |
+| [packages/sponsorship](packages/sponsorship/README.md) | Payment validation, testnet reads and the mTLS connection to each sponsor's signer. |
+| `apps/api/` | Internal facilitator with Standard offers, admission and authenticated status. |
+| `apps/signer/` | Isolated signing authority with local control of STX and nonces. |
+| `apps/worker/` | Attempt coordination, broadcast, recovery and canonical observation. |
+| [apps/sandbox](apps/sandbox/README.md) | Agent Pass on Stacks testnet with managed sponsorship and [M14 evidence](evidence/m14/README.md). |
+| [apps/dashboard](apps/dashboard/README.md) | Testnet ledger, private inspection through the SDK and JSON export. |
+| `infra/` | Environment design and infrastructure tests. |
 
-## Desarrollo
+[Architecture](docs/architecture/README.md) · [06 · M1 implementation](docs/architecture/06-implementation.md) · [Integration guide](docs/integracion.md) · [npm release process](docs/npm-release.md) · [Evidence](evidence/m1/README.md) · [Dependencies](docs/OSS.md) · [Name and redirect](MIGRATION.md) · [Apache-2.0 license](LICENSE) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
-Usar Node.js 24, pnpm 10.14.0 y Clarinet 4.3.0. Desde la raíz ejecutar:
+This README, the dashboard guide and the four npm package READMEs are in English. The other READMEs and the documents under `docs/` and `evidence/` are in Spanish.
+
+## Development
+
+Use Node.js 24, pnpm 10.14.0 and Clarinet 4.3.0. From the repository root run:
 
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts
@@ -43,6 +51,6 @@ pnpm inventory
 pnpm start
 ```
 
-`pnpm test` compila y ejecuta la suite sin base. `pnpm test:db` requiere Docker y deja la base activa. Para reiniciar el entorno usar `pnpm db:up`. Con la API activa, consultar `http://127.0.0.1:3000/health`. Las rutas de [ofertas y estado](packages/storage/README.md) exigen permisos del backend. La consulta pública del comprador se integrará mediante el adaptador del comercio.
+`pnpm test` builds and runs the suite without a database. `pnpm test:db` needs Docker and leaves the database running; `pnpm db:up` restarts the environment. With the API running, check `http://127.0.0.1:3000/health`. The [offer and status routes](packages/storage/README.md) require backend permissions. The buyer's status check goes through the merchant adapter.
 
-El vector público de Devnet es exclusivo de simulación. Nunca usarlo en una red pública. Mantener secretos y material de firma fuera del repositorio, los artefactos y el navegador del dashboard.
+The public Devnet key vector is for simulation only. Never use it on a public network. Keep secrets and signing material out of the repository, the build artifacts and the dashboard's browser.
