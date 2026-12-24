@@ -353,14 +353,14 @@ function chainFixture(ctx,payId) {
       contract_id:s.guard,topic:'print',value:{hex:'0x'+Cl.serialize(event)}}})
     tx.event_count=2
   }
+  const listed=n=>({height:n,canonical:true,block_time:Math.floor(Date.now()/1000)-(state.delay??0),hash:b(n),
+    index_block_hash:h(b(n)),parent_block_hash:b(n-1),parent_index_block_hash:state.broken?h(-1):h(b(n-1))})
   async function read(path) {
     if (state.offline) throw Error()
     if (path==='/v2/info') return {network_id:testnet.chainId,stacks_tip_height:state.tip,stacks_tip:b(state.tip).slice(2)}
-    if (path.startsWith('/extended/v2/blocks/')) {
-      const n=Number(path.split('/').pop())
-      return {height:n,canonical:true,block_time:Math.floor(Date.now()/1000)-(state.delay??0),hash:b(n),
-        index_block_hash:h(b(n)),parent_block_hash:b(n-1),parent_index_block_hash:state.broken?h(-1):h(b(n-1))}
-    }
+    if (path.startsWith('/extended/v2/blocks/')) return listed(Number(path.split('/').pop()))
+    const page=/^\/extended\/v2\/blocks\?limit=(\d+)&offset=(\d+)$/.exec(path)
+    if (page) return {results:Array.from({length:Number(page[1])},(_,i)=>listed(state.tip-Number(page[2])-i))}
     if (path.endsWith('/raw')) return {raw_tx:state.raw}
     assert.equal(path,'/extended/v1/tx/0x'+data.txId)
     return state.missing?null:tx
@@ -479,6 +479,32 @@ test('M05 · SDK resumes a signed Standard purchase with no second broadcast',as
   assert.equal((await status()).delivery,'served')
   assert.equal(data.broadcasts,1)
   assert.equal(executions(),1)
+})
+
+test('M05 · a delivered purchase observed far behind the tip is re-verified in one observation',async t=>{
+  const {state,tick,resume}=await watching(t)
+  state.tip=101
+  assert.equal((await tick()).canResume,true)
+  await new Promise(resolve=>setTimeout(resolve,2100))
+  const result=await resume()
+  assert.equal(result.status,'delivered',result.code)
+  assert.equal(await result.response.text(),'paid')
+  // Nothing observes a closed purchase: days later the tip is hundreds of blocks ahead.
+  state.tip=400
+  const later=await tick()
+  assert.equal(later.settlement,'confirmed')
+  assert.deepEqual(later.confirmations,{observed:301,required:2})
+  assert.equal(later.delivery,'served')
+  assert.deepEqual((await tick()).confirmations,{observed:301,required:2})
+  // A reorg below the stored last block is still reported, and the next observation catches up
+  // on the new chain without flagging the delivered payment.
+  state.fork=390
+  state.tip=500
+  assert.equal((await tick()).error,'REORG')
+  const recovered=await tick()
+  assert.equal(recovered.settlement,'confirmed')
+  assert.deepEqual(recovered.confirmations,{observed:401,required:2})
+  assert.equal(recovered.incident,false)
 })
 
 test('M05 · lost reservation response, two new replicas and no automatic re-execution',async t=>{
