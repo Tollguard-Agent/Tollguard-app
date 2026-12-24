@@ -1,13 +1,49 @@
-export const page=`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Agent Pass · Tollguard Testnet</title>
+// Obsidian & Signal (landing tokens). Served with default-src 'none'; style-src 'unsafe-inline': no fonts, images or scripts.
+export const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Pass · Tollguard testnet</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0b1719;color:#eff8f3;font:17px/1.55 system-ui,sans-serif}main,header,footer{width:min(1060px,89%);margin:auto}header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}header{padding:32px 0;border-bottom:1px solid #314144}header b{font-size:22px;letter-spacing:-1px}i{display:inline-block;width:13px;height:13px;background:#b5f777;transform:rotate(45deg);margin-right:12px}small,code,.label,footer{font:13px/1.6 ui-monospace,monospace}small,.label{color:#b5f777;letter-spacing:1.6px}main{padding:clamp(48px,10vw,125px) 0;display:grid;grid-template-columns:1.1fr 1fr;gap:8%;align-items:center}h1{font-size:clamp(56px,8vw,100px);letter-spacing:-.075em;line-height:.98;margin:20px 0 25px}p,footer{color:#b6c9c7}p{max-width:440px}.ticket{background:#d1f995;color:#112020;padding:30px;border-radius:18px;position:relative;overflow:hidden;transform:rotate(2deg)}.ticket b{font-size:55px;letter-spacing:-4px;line-height:1.6}.stripe{height:55px;background:repeating-linear-gradient(90deg,#152521 0 3px,transparent 3px 7px,#152521 7px 8px,transparent 8px 11px,#152521 11px 18px,transparent 18px 20px,#152521 20px 21px,transparent 21px 25px)}hr{margin:26px -30px;border:1px dashed #6f9652}a{color:inherit;text-underline-offset:5px}.cta{display:inline-block;margin-top:15px;color:#cbf5a3;font-weight:600}footer{border-top:1px solid #314144;padding:26px 0 40px} @media(max-width:740px){main{grid-template-columns:1fr;gap:46px}.ticket{transform:none;padding:24px}}
-</style><header><b><i></i>Tollguard</b><small>STACKS TESTNET</small></header>
-<main><section><div class="label">COMERCIO DE PRUEBA</div><h1>Agent Pass</h1>
-<p>Un agente compra un pase digital con sBTC de prueba. Tras dos confirmaciones, el comercio entrega un identificador único en JSON.</p>
-<p>La compra está reservada al agente del piloto. Puedes consultar el precio sin conectar una wallet ni hacer un pago.</p>
-<a class="cta" href="/agent-pass">Consultar el precio · HTTP 402 ↗</a></section>
-<article class="ticket"><div class="row"><code>AGENT PASS</code><code>01 / 01</code></div><hr>
-<div><b>125</b> sats de sBTC</div><div class="row"><code>STANDARD</code><code>2 CONFIRMACIONES</code></div><hr>
-<div class="stripe"></div><div class="row"><code>GET /agent-pass</code><code>x402 v2</code></div></article></main>
-<footer><span>Patrocinio administrado · Sin valor monetario</span><a href="https://tollguard.dev">Tollguard ↗</a></footer></html>`
+*{box-sizing:border-box;border-radius:0}
+:root{color-scheme:dark;--base:#0e0f11;--surface:#16171a;--hairline:#27282b;--headline:#ffffff;--text:#f4f3f0;--stone:#dedad4;--muted:#8a8d93;--signal:#fc6432;--ink:#131416;
+--sans:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;--mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+body{margin:0;background:var(--base);color:var(--text);font-family:var(--sans);font-size:16px;line-height:24px}
+h1,p{margin:0}
+header,main,footer{width:min(1200px,100% - 32px);margin-inline:auto}
+header,footer,.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+header{min-height:72px;border-bottom:1px solid var(--hairline)}
+.mark{display:flex;align-items:center;gap:12px;color:var(--headline);font-weight:600}
+.mark::before{content:'';width:2px;height:20px;background:var(--signal)}
+.label,.network,code,.cta,footer{font-family:var(--mono);font-weight:500;font-size:12px;line-height:16px;letter-spacing:.12em}
+.network{display:flex;align-items:center;gap:8px;padding:4px 12px;border:1px solid var(--hairline);color:var(--stone)}
+.network::before{content:'';width:6px;height:6px;background:var(--signal)}
+.label{color:var(--signal)}
+main{display:grid;grid-template-columns:5fr 7fr;gap:64px;align-items:center;padding:96px 0}
+h1{margin:16px 0 24px;color:var(--headline);font-size:40px;line-height:44px;font-weight:600;letter-spacing:-.03em}
+p{max-width:440px;color:var(--stone)}
+p+p{margin-top:16px}
+.cta{display:inline-flex;align-items:center;min-height:44px;margin-top:32px;padding:12px 24px;background:var(--signal);color:var(--ink);text-decoration:none}
+.cta:hover{background:var(--text)}
+a:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.pass{padding:32px;border:1px solid var(--hairline);border-left:2px solid var(--signal);background:var(--surface)}
+.pass .row{padding:16px 0;border-top:1px solid var(--hairline)}
+.pass .row:first-child{padding-top:0;border-top:0}
+code{color:var(--stone)}
+.pass .row code:first-child{color:var(--muted)}
+.price{display:flex;align-items:baseline;gap:12px;padding:24px 0;border-top:1px solid var(--hairline)}
+.price b{color:var(--headline);font-size:40px;line-height:44px;font-weight:600;letter-spacing:-.03em}
+footer{min-height:72px;border-top:1px solid var(--hairline);color:var(--muted)}
+footer a{color:var(--signal);text-decoration:none}
+footer a:hover{text-decoration:underline;text-underline-offset:4px}
+@media (max-width:740px){main{grid-template-columns:1fr;gap:48px;padding:48px 0}.pass{padding:24px}}
+</style>
+<header><span class="mark">Tollguard</span><span class="network">STACKS TESTNET</span></header>
+<main><section><div class="label">REFERENCE MERCHANT // x402</div><h1>Agent Pass</h1>
+<p>An agent buys a digital pass with testnet sBTC. After two confirmations, the merchant delivers a unique pass identifier as JSON.</p>
+<p>Purchases are reserved for the pilot agent. You can check the price without connecting a wallet or making a payment.</p>
+<a class="cta" href="/agent-pass">CHECK THE PRICE · HTTP 402 →</a></section>
+<article class="pass" aria-label="Agent Pass terms"><div class="row"><code>AGENT PASS</code><code>01 / 01</code></div>
+<div class="price"><b>125</b><code>sats · sBTC</code></div>
+<div class="row"><code>MODE</code><code>standard</code></div>
+<div class="row"><code>CONFIRMATIONS</code><code>2</code></div>
+<div class="row"><code>ENDPOINT</code><code>GET /agent-pass</code></div>
+<div class="row"><code>PROTOCOL</code><code>x402 v2</code></div></article></main>
+<footer><span>Managed sponsorship · No monetary value</span><a href="https://tollguard.dev">Tollguard ↗</a></footer></html>`
