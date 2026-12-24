@@ -2,6 +2,8 @@
 
 Consultar [la política pública](https://sandbox.tollguard.dev/v1/sandbox) antes de firmar. Una compra requiere `accepting` y `broadcast` en true y una fecha `until` futura. La fecha aplica a nuevas compras. El estado y la recuperación de operaciones previas siguen sujetos a la vigencia del permiso del comercio.
 
+En la raíz `/`, una solicitud cuyo `Accept` empieza por `text/html` y que no trae cabeceras `tollguard-*` ni `payment-signature` recibe una portada estática en inglés, sin consultar la API. El SDK, `curl` y el resto de las solicitudes reciben las mismas respuestas JSON.
+
 ## Demostración sin pago
 
 Desde el monorepo con las dependencias instaladas y la ventana abierta, ejecutar

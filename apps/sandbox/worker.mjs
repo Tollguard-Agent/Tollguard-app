@@ -2,12 +2,20 @@ import {createHmac} from 'node:crypto'
 import {isIP} from 'node:net'
 import {paymentEndpoint,paymentHeaders} from '../../packages/sdk/dist/index.js'
 import policy from '../../infra/sandbox/public.json' with {type:'json'}
+import {page} from './page.mjs'
 
 const {operatorId,merchantId,origin,path,resource}=policy
 const base='https://api.tollguard.dev/internal/v1/'+operatorId+'/'+merchantId
 function json(status,body){
  return Response.json(body,{status,headers:{...paymentHeaders(),'Tollguard-Quote-Only':'true',...(status===429?{'Retry-After':'60'}:{})}})
 }
+// A person opening / in a browser reads a static page. Agents, curl and any request carrying
+// payment or Tollguard headers keep the JSON responses below, unchanged.
+const browser=headers=>/^\s*text\/html\s*(;|,|$)/i.test(headers.get('accept')??'')&&
+ ![...headers.keys()].some(name=>name.startsWith('tollguard-')||name==='payment-signature')
+const html=()=>new Response(page,{headers:{...paymentHeaders('Accept'),'Content-Type':'text/html; charset=utf-8',
+ 'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+ 'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}})
 export default {async fetch(req,env){
  try{
   const url=new URL(req.url)
@@ -15,6 +23,7 @@ export default {async fetch(req,env){
   const status=live&&/^\/v1\/payments\/[a-f0-9]{64}$/.test(url.pathname)
   if(url.origin!==origin||url.search||!status&&!['/','/v1/sandbox',path].includes(url.pathname))return json(404,{error:'NOT_FOUND'})
   if(req.method!=='GET'||req.body)return json(405,{error:'GET_REQUIRED'})
+  if(url.pathname==='/'&&browser(req.headers))return html()
   const ip=req.headers.get('cf-connecting-ip')
   if(!ip||!isIP(ip)||!env.IP_KEY||!env.CREDENTIAL)throw Error('INVALID_SOURCE')
   const source=createHmac('sha256',env.IP_KEY).update('sandbox-ip/'+ip).digest('hex')
