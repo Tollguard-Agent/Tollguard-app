@@ -32,3 +32,17 @@ El apartado buyerReport resume la sección 8 del informe externo. En Windows con
 La recuperación se hizo con resume en 0.1.2 después de SETTLEMENT_UNCERTAIN. El cambio de espera de M14.10 se prueba en [regresiones locales](../../packages/sdk/test/buyer.test.mjs). Esta compra histórica no certifica la versión en desarrollo.
 
 [Extracto de regresiones M14.10](m14-10-tests.log) ejecutadas con `pnpm test` en macOS. De 112 pruebas, 111 pasaron y se omitió la comprobación nativa de ACL de Windows. No se efectuó otra compra ni se repitió el conjunto externo del comprador. Las pruebas de conciliación y errores usan transporte simulado, con firma de origen y diario local.
+
+## Compra externa con la versión 0.1.3
+
+[Evidencia original de Lucas](lucas-0.1.3.json) · [Transacción](https://explorer.hiro.so/txid/0x5cc30928f9c6b03a8ce1df4f913f1aa51c28b0ed238ba82c463dc02e993bad48?chain=testnet) · [Release probada](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.3)
+
+El 24 de diciembre de 2026 la misma wallet pagó otros 125 sats en testnet, con el SDK 0.1.3 instalado desde npm en Windows y Node 24.12.0. El sponsor pagó 459 microSTX y el saldo STX del comprador no cambió. El comando `npm run demo` del kit del comprador hizo el recorrido completo en una sola ejecución:
+
+1. Un GET anónimo recibió 402 con `private, no-store` y Vary.
+2. Un tope de 124 sats se rechazó con LIMIT_EXCEEDED, sin leer nonces ni firmar.
+3. Con una sola firma de la wallet, el estado pasó por pending, submitted, included con una confirmación y confirmed con dos.
+4. La entrega respondió 200 con `private, no-store` y Vary, y el estado quedó en served.
+5. El SDK detuvo un segundo intento con ALREADY_DELIVERED, sin HTTP. El servidor rechazó otra solicitud firmada con 409 PAYMENT_REPLAY.
+
+El JSON es el archivo que escribió el kit, sin la vista previa del pase. La cadena demuestra el movimiento de sBTC y la comisión. Los estados, la entrega y el replay se atribuyen al informe del comprador. No se incluye traza interna del operador. Según el registro de despliegue del operador, el observador en servicio correspondía al commit [7c28c58](https://github.com/Tollguard-Agent/Tollguard-app/commit/7c28c58), posterior a la release. El kit del comprador no forma parte de este repositorio.
