@@ -6,7 +6,7 @@ const root=new URL('../evidence/',import.meta.url)
 const read=path=>JSON.parse(readFileSync(new URL(path,root),'utf8'))
 const files=['m1/m09-standard-managed','m1/m09-standard-byos','m1/m09-strict-managed',
   'm1/m09-strict-byos','m1/m09-edge-standard-managed','m1/demo-agent-pass',
-  'm13/agent-pass','m14/cloud-purchase','m14/lucas-0.1.2']
+  'm13/agent-pass','m14/cloud-purchase','m14/lucas-0.1.2','m14/lucas-0.1.3']
 const asset='SN3VMHXEN64ZZF71JQ5VESXDWTR301XTTXGF4J8F1.sbtc-token::sbtc-token'
 const payments=[]
 for(const id of files){
@@ -14,7 +14,7 @@ for(const id of files){
   const txId=d.txId.replace(/^0x/,'')
   const row={file,mode:d.mode??d.profile,sponsorship:d.sponsorship,payId:d.payId,txId,
     blockHeight:d.blockHeight??d.block??d.canonicalBlocks[0].height,
-    amountSats:String(d.amountSats??d.sats),feeMicroSTX:String(d.feeMicroSTX)}
+    amountSats:String(d.amountSats??d.sats),feeMicroSTX:String(d.feeMicroSTX??d.feeMicroStx)}
   for(const key of ['payId','txId']){
     assert.match(row[key],/^[a-f0-9]{64}$/)
     assert.ok(!payments.some(p=>p[key]===row[key]),'duplicate '+key)

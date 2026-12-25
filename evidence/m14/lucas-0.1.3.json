@@ -1,0 +1,118 @@
+{
+  "utc": "2026-12-24T23:10:25.367Z",
+  "network": "stacks:2147483648",
+  "origin": "https://sandbox.tollguard.dev",
+  "resource": "/agent-pass",
+  "mode": "standard",
+  "sponsorship": "managed",
+  "payer": "STWJTMZ2G5K1FSEP1ZFJ0T1RGEQF15H0RX1HBCCB",
+  "payee": "ST39FXZ36WQTVSKH6XD03BY1JWE2PEBX34RFNX1VM",
+  "sponsor": "ST1Z7NA08D626FD7CDF5WZ80T6AH4KG5PCBWHE05K",
+  "operationId": "tg-real-20261224230943-e185067f",
+  "payId": "9fd3d8fa3f5551ecf9c4e31cf1ff72d2f8f8ee72379693fbe197269378db7340",
+  "txId": "5cc30928f9c6b03a8ce1df4f913f1aa51c28b0ed238ba82c463dc02e993bad48",
+  "explorerUrl": "https://explorer.hiro.so/txid/5cc30928f9c6b03a8ce1df4f913f1aa51c28b0ed238ba82c463dc02e993bad48?chain=testnet",
+  "amountSats": "125",
+  "feeMicroStx": "459",
+  "blockHeight": 1418616,
+  "confirmations": 3,
+  "balancesBefore": {
+    "sbtcSats": "9750",
+    "stxMicro": "500000000"
+  },
+  "balancesAfter": {
+    "sbtcSats": "9625",
+    "stxMicro": "500000000"
+  },
+  "walletSignaturesInRealRun": 1,
+  "anonymous402": {
+    "status": 402,
+    "cacheControl": "private, no-store",
+    "vary": "Payment-Signature, Tollguard-Purchase-Id, Tollguard-Resume, Tollguard-Payer, Tollguard-Delivery-Key, Tollguard-Merchant, Tollguard-Operation, Authorization, Cookie",
+    "amount": "125",
+    "instructions": "Use @tollguard-stacks/sdk/buyer to request a signed quote."
+  },
+  "lowCapRehearsal": {
+    "operationId": "tg-tope-bajo-20261224230939-b14ddc0f",
+    "maxSats": "124",
+    "status": "rejected",
+    "code": "LIMIT_EXCEEDED",
+    "nonceCalls": 0,
+    "signatures": 0
+  },
+  "inspectTimeline": [
+    {
+      "utc": "2026-12-24T23:09:49.510Z",
+      "payId": "9fd3d8fa3f5551ecf9c4e31cf1ff72d2f8f8ee72379693fbe197269378db7340",
+      "txId": null,
+      "settlement": "pending",
+      "delivery": "ungranted",
+      "observed": 0,
+      "required": 2,
+      "incident": false
+    },
+    {
+      "utc": "2026-12-24T23:09:56.507Z",
+      "payId": "9fd3d8fa3f5551ecf9c4e31cf1ff72d2f8f8ee72379693fbe197269378db7340",
+      "txId": null,
+      "settlement": "pending",
+      "delivery": "ungranted",
+      "observed": 0,
+      "required": 2,
+      "incident": false
+    },
+    {
+      "utc": "2026-12-24T23:10:03.528Z",
+      "payId": "9fd3d8fa3f5551ecf9c4e31cf1ff72d2f8f8ee72379693fbe197269378db7340",
+      "txId": "5cc30928f9c6b03a8ce1df4f913f1aa51c28b0ed238ba82c463dc02e993bad48",
+      "settlement": "submitted",
+      "delivery": "ungranted",
+      "observed": 0,
+      "required": 2,
+      "incident": false
+    },
+    {
+      "utc": "2026-12-24T23:10:10.802Z",
+      "payId": "9fd3d8fa3f5551ecf9c4e31cf1ff72d2f8f8ee72379693fbe197269378db7340",
+      "txId": "5cc30928f9c6b03a8ce1df4f913f1aa51c28b0ed238ba82c463dc02e993bad48",
+      "settlement": "included",
+      "delivery": "ungranted",
+      "observed": 1,
+      "required": 2,
+      "incident": false
+    },
+    {
+      "utc": "2026-12-24T23:10:17.839Z",
+      "payId": "9fd3d8fa3f5551ecf9c4e31cf1ff72d2f8f8ee72379693fbe197269378db7340",
+      "txId": "5cc30928f9c6b03a8ce1df4f913f1aa51c28b0ed238ba82c463dc02e993bad48",
+      "settlement": "confirmed",
+      "delivery": "ungranted",
+      "observed": 2,
+      "required": 2,
+      "incident": false
+    }
+  ],
+  "deliveryCheck": {
+    "status": 200,
+    "cacheControl": "private, no-store",
+    "vary": "Payment-Signature, Tollguard-Purchase-Id, Tollguard-Resume, Tollguard-Payer, Tollguard-Delivery-Key, Tollguard-Merchant, Tollguard-Operation, Authorization, Cookie",
+    "product": "agent-pass",
+    "passSha256": "7a4abaee6e48afe4563596a33a3b56212225107ed3b98e06d9e924179a4bfd4b",
+    "finalSettlement": "confirmed",
+    "finalDelivery": "served",
+    "finalConfirmations": "2/2"
+  },
+  "secondAttemptSdk": {
+    "layer": "client-sdk-local-journal",
+    "status": "review",
+    "code": "ALREADY_DELIVERED",
+    "httpRequests": 0
+  },
+  "secondAttemptServer": {
+    "layer": "server-signed-resume",
+    "status": 409,
+    "errorCode": "PAYMENT_REPLAY",
+    "cacheControl": "private, no-store",
+    "deliveredAgain": false
+  }
+}

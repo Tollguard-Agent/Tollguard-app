@@ -1,0 +1,150 @@
+2026-12-24T23:52:49.9301067Z ##[group]Run docker build -f infra/Dockerfile -t tollguard-candidate .
+2026-12-24T23:52:49.9301897Z docker build -f infra/Dockerfile -t tollguard-candidate .
+2026-12-24T23:52:49.9335696Z shell: /usr/bin/bash -e {0}
+2026-12-24T23:52:49.9336168Z ##[endgroup]
+2026-12-24T23:52:50.4603208Z #0 building with "default" instance using docker driver
+2026-12-24T23:52:50.4603832Z 
+2026-12-24T23:52:50.4604284Z #1 [internal] load build definition from Dockerfile
+2026-12-24T23:52:50.4604969Z #1 transferring dockerfile: 854B 0.0s done
+2026-12-24T23:52:50.4605574Z #1 DONE 0.0s
+2026-12-24T23:52:50.4605797Z 
+2026-12-24T23:52:50.4606169Z #2 [auth] library/node:pull token for registry-1.docker.io
+2026-12-24T23:52:50.6108128Z #2 DONE 0.0s
+2026-12-24T23:52:50.6108437Z 
+2026-12-24T23:52:50.6109185Z #3 [internal] load metadata for docker.io/library/node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+2026-12-24T23:52:50.9878025Z #3 DONE 0.6s
+2026-12-24T23:52:51.1020048Z 
+2026-12-24T23:52:51.1021082Z #4 [internal] load build context
+2026-12-24T23:52:51.1022386Z #4 transferring context: 238.68kB 0.0s done
+2026-12-24T23:52:51.1022775Z #4 DONE 0.0s
+2026-12-24T23:52:51.1022951Z 
+2026-12-24T23:52:51.1024017Z #5 [base 1/2] FROM docker.io/library/node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+2026-12-24T23:52:51.1024882Z #5 resolve docker.io/library/node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 done
+2026-12-24T23:52:51.1025802Z #5 sha256:21ff4e041fa993ea35ea558c0d0783fb437633975d687cb2d714d11efeb38169 3.31kB / 3.31kB 0.0s done
+2026-12-24T23:52:51.1026487Z #5 sha256:cc47635974ae4b586f273eb7cc56676c81b742cc6d2bec0e1e69496749c9847b 0B / 51.31MB 0.1s
+2026-12-24T23:52:51.1027122Z #5 sha256:6f708f0e62c1c673baa71af0a1dca281e4132ffe0a54caf100c31fd5b2f92389 0B / 1.71MB 0.1s
+2026-12-24T23:52:51.1027740Z #5 sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 3.93kB / 3.93kB done
+2026-12-24T23:52:51.1029042Z #5 sha256:1e2a191da7ef812346099744c3eabe9206ad21fdde53e9c2f5d2eaa76aeb60e0 1.93kB / 1.93kB done
+2026-12-24T23:52:51.1029687Z #5 sha256:98f9bb5782a822b7a796239bc6f7d3d649566e92eaa07bdd0ba0abbd7539b634 6.71kB / 6.71kB done
+2026-12-24T23:52:51.1030331Z #5 sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 0B / 28.25MB 0.1s
+2026-12-24T23:52:51.2025290Z #5 sha256:cc47635974ae4b586f273eb7cc56676c81b742cc6d2bec0e1e69496749c9847b 35.65MB / 51.31MB 0.2s
+2026-12-24T23:52:51.4024883Z #5 sha256:cc47635974ae4b586f273eb7cc56676c81b742cc6d2bec0e1e69496749c9847b 51.31MB / 51.31MB 0.4s
+2026-12-24T23:52:51.4025872Z #5 sha256:6f708f0e62c1c673baa71af0a1dca281e4132ffe0a54caf100c31fd5b2f92389 1.71MB / 1.71MB 0.2s done
+2026-12-24T23:52:51.4027062Z #5 sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 28.25MB / 28.25MB 0.4s
+2026-12-24T23:52:51.4027788Z #5 sha256:a2d57af1fc400d862562c5903536c9449853363937c899bd13d7e7730fb61a0c 447B / 447B 0.4s
+2026-12-24T23:52:51.6027904Z #5 sha256:cc47635974ae4b586f273eb7cc56676c81b742cc6d2bec0e1e69496749c9847b 51.31MB / 51.31MB 0.6s done
+2026-12-24T23:52:51.7720007Z #5 sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 28.25MB / 28.25MB 0.6s done
+2026-12-24T23:52:51.7733635Z #5 sha256:a2d57af1fc400d862562c5903536c9449853363937c899bd13d7e7730fb61a0c 447B / 447B 0.6s done
+2026-12-24T23:52:51.7734539Z #5 extracting sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 0.1s
+2026-12-24T23:52:52.5883873Z #5 extracting sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 0.7s done
+2026-12-24T23:52:52.5884562Z #5 extracting sha256:21ff4e041fa993ea35ea558c0d0783fb437633975d687cb2d714d11efeb38169 done
+2026-12-24T23:52:53.6846530Z #5 extracting sha256:cc47635974ae4b586f273eb7cc56676c81b742cc6d2bec0e1e69496749c9847b
+2026-12-24T23:52:54.7050470Z #5 extracting sha256:cc47635974ae4b586f273eb7cc56676c81b742cc6d2bec0e1e69496749c9847b 0.9s done
+2026-12-24T23:52:55.4237925Z #5 extracting sha256:6f708f0e62c1c673baa71af0a1dca281e4132ffe0a54caf100c31fd5b2f92389
+2026-12-24T23:52:55.5324658Z #5 extracting sha256:6f708f0e62c1c673baa71af0a1dca281e4132ffe0a54caf100c31fd5b2f92389 0.0s done
+2026-12-24T23:52:55.5325810Z #5 extracting sha256:a2d57af1fc400d862562c5903536c9449853363937c899bd13d7e7730fb61a0c done
+2026-12-24T23:52:55.5326323Z #5 DONE 4.5s
+2026-12-24T23:52:55.5326502Z 
+2026-12-24T23:52:55.5326674Z #6 [base 2/2] WORKDIR /opt/tollguard
+2026-12-24T23:52:55.5327053Z #6 DONE 0.0s
+2026-12-24T23:52:55.6836559Z 
+2026-12-24T23:52:55.6837376Z #7 [build 1/5] RUN npm install --global --ignore-scripts --no-audit --no-fund pnpm@10.14.0
+2026-12-24T23:52:56.6061480Z #7 1.073 
+2026-12-24T23:52:56.6062043Z #7 1.073 added 1 package in 917ms
+2026-12-24T23:52:56.7577107Z #7 1.074 npm notice
+2026-12-24T23:52:56.7577688Z #7 1.074 npm notice New major version of npm available! 11.21.3 -> 12.2.3
+2026-12-24T23:52:56.7578328Z #7 1.074 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+2026-12-24T23:52:56.7578747Z #7 1.074 npm notice To update run: npm install -g npm@12.2.3
+2026-12-24T23:52:56.7579079Z #7 1.074 npm notice
+2026-12-24T23:52:56.8244654Z #7 DONE 1.3s
+2026-12-24T23:52:56.9887182Z 
+2026-12-24T23:52:56.9888309Z #8 [build 2/5] COPY . .
+2026-12-24T23:52:56.9888933Z #8 DONE 0.0s
+2026-12-24T23:52:56.9889210Z 
+2026-12-24T23:52:56.9889752Z #9 [build 3/5] RUN pnpm install --frozen-lockfile --ignore-scripts
+2026-12-24T23:52:57.1852072Z #9 0.347 Scope: all 10 workspace projects
+2026-12-24T23:52:57.3313711Z #9 0.377 Lockfile is up to date, resolution step is skipped
+2026-12-24T23:52:57.3314282Z #9 0.388 Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-24T23:52:57.3314686Z #9 0.402 Packages: +91
+2026-12-24T23:52:57.3315035Z #9 0.402 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+2026-12-24T23:52:57.3315476Z #9 0.493 
+2026-12-24T23:52:57.3316125Z #9 0.493    ╭──────────────────────────────────────────╮
+2026-12-24T23:52:57.3316545Z #9 0.493    │                                          │
+2026-12-24T23:52:57.3316929Z #9 0.493    │   Update available! 10.14.0 → 12.30.1.   │
+2026-12-24T23:52:57.3317313Z #9 0.493    │   Changelog: https://pnpm.io/v/12.30.1   │
+2026-12-24T23:52:57.3317679Z #9 0.493    │     To update, run: pnpm add -g pnpm     │
+2026-12-24T23:52:57.3318063Z #9 0.493    │                                          │
+2026-12-24T23:52:57.3318493Z #9 0.493    ╰──────────────────────────────────────────╯
+2026-12-24T23:52:57.3318751Z #9 0.493 
+2026-12-24T23:52:57.6696144Z #9 0.831 Progress: resolved 91, reused 0, downloaded 91, added 91, done
+2026-12-24T23:52:57.8684325Z #9 0.875 
+2026-12-24T23:52:57.8685026Z #9 0.875 devDependencies:
+2026-12-24T23:52:57.8685638Z #9 0.875 + @hono/node-server 1.19.9
+2026-12-24T23:52:57.8685934Z #9 0.875 + @types/express 5.0.6
+2026-12-24T23:52:57.8686201Z #9 0.875 + @types/node 24.19.5
+2026-12-24T23:52:57.8686480Z #9 0.875 + @x402/core 2.34.0
+2026-12-24T23:52:57.8686738Z #9 0.875 + express 5.3.0
+2026-12-24T23:52:57.8686992Z #9 0.875 + hono 4.13.27
+2026-12-24T23:52:57.8687251Z #9 0.875 + typescript 5.9.3
+2026-12-24T23:52:57.8687480Z #9 0.875 
+2026-12-24T23:52:57.8687763Z #9 0.880 Done in 777ms using pnpm v10.14.0
+2026-12-24T23:52:58.0842936Z #9 DONE 1.2s
+2026-12-24T23:52:58.2352712Z 
+2026-12-24T23:52:58.2353420Z #10 [build 4/5] RUN --network=none pnpm build
+2026-12-24T23:52:58.3034601Z #10 0.218 
+2026-12-24T23:52:58.3035290Z #10 0.218 > tollguard@ build /opt/tollguard
+2026-12-24T23:52:58.3035749Z #10 0.218 > pnpm -r run build
+2026-12-24T23:52:58.3036118Z #10 0.218 
+2026-12-24T23:52:58.4997075Z #10 0.415 Scope: 9 of 10 workspace projects
+2026-12-24T23:52:58.6522100Z #10 0.417 packages/protocol build$ tsc -p .
+2026-12-24T23:52:59.2828580Z #10 1.198 packages/protocol build: Done
+2026-12-24T23:52:59.4355635Z #10 1.199 packages/sponsorship build$ tsc -p .
+2026-12-24T23:52:59.4356699Z #10 1.200 packages/sdk build$ tsc -p .
+2026-12-24T23:53:00.3677784Z #10 2.283 packages/sponsorship build: Done
+2026-12-24T23:53:00.4809267Z #10 2.396 packages/sdk build: Done
+2026-12-24T23:53:00.6331041Z #10 2.397 apps/signer build$ tsc -p .
+2026-12-24T23:53:00.6334150Z #10 2.397 packages/express build$ tsc -p .
+2026-12-24T23:53:00.6335684Z #10 2.397 packages/hono build$ tsc -p .
+2026-12-24T23:53:00.6336245Z #10 2.397 packages/storage build$ tsc -p .
+2026-12-24T23:53:01.9246680Z #10 3.840 packages/hono build: Done
+2026-12-24T23:53:02.1031374Z #10 3.867 packages/express build: Done
+2026-12-24T23:53:02.1799377Z #10 4.095 apps/signer build: Done
+2026-12-24T23:53:02.4224452Z #10 4.337 packages/storage build: Done
+2026-12-24T23:53:02.5736065Z #10 4.338 apps/api build$ tsc -p .
+2026-12-24T23:53:02.5737104Z #10 4.338 apps/worker build$ tsc -p .
+2026-12-24T23:53:03.4813646Z #10 5.396 apps/worker build: Done
+2026-12-24T23:53:03.7059218Z #10 5.438 apps/api build: Done
+2026-12-24T23:53:03.7059846Z #10 DONE 5.5s
+2026-12-24T23:53:03.7060199Z 
+2026-12-24T23:53:03.7060825Z #11 [build 5/5] RUN --network=none CI=true pnpm install --prod --offline --frozen-lockfile --ignore-scripts
+2026-12-24T23:53:03.8069619Z #11 0.252 Scope: all 10 workspace projects
+2026-12-24T23:53:03.9366263Z #11 0.288 Lockfile is up to date, resolution step is skipped
+2026-12-24T23:53:03.9367126Z #11 0.310 Packages: -4
+2026-12-24T23:53:03.9367656Z #11 0.310 ----
+2026-12-24T23:53:03.9367999Z #11 0.381 
+2026-12-24T23:53:03.9368354Z #11 0.381 devDependencies:
+2026-12-24T23:53:03.9368935Z #11 0.381 - @hono/node-server 1.19.9
+2026-12-24T23:53:03.9369519Z #11 0.381 - @types/express 5.0.6
+2026-12-24T23:53:03.9369956Z #11 0.381 - @types/node 24.19.5
+2026-12-24T23:53:03.9370318Z #11 0.381 - @x402/core 2.34.0
+2026-12-24T23:53:03.9370660Z #11 0.381 - express 5.3.0
+2026-12-24T23:53:03.9371091Z #11 0.381 - hono 4.13.27
+2026-12-24T23:53:03.9371528Z #11 0.381 - typescript 5.9.3
+2026-12-24T23:53:03.9371886Z #11 0.381 
+2026-12-24T23:53:04.1065293Z #11 0.385 Done in 332ms using pnpm v10.14.0
+2026-12-24T23:53:04.1066004Z #11 DONE 0.4s
+2026-12-24T23:53:04.1188618Z 
+2026-12-24T23:53:04.1189459Z #12 [stage-2 1/1] COPY --from=build /opt/tollguard/ ./
+2026-12-24T23:53:04.5536197Z #12 DONE 0.4s
+2026-12-24T23:53:04.7054066Z 
+2026-12-24T23:53:04.7054953Z #13 exporting to image
+2026-12-24T23:53:04.7055804Z #13 exporting layers
+2026-12-24T23:53:05.0370081Z #13 exporting layers 0.5s done
+2026-12-24T23:53:05.0586969Z #13 writing image sha256:2f09b11c9b46318b5d1a35468e0299f9677af06725c2e61df9601897b316be1b done
+2026-12-24T23:53:05.0587966Z #13 naming to docker.io/library/tollguard-candidate done
+2026-12-24T23:53:05.0588573Z #13 DONE 0.5s
+2026-12-24T23:53:05.0680286Z ##[group]Run docker run --rm --network=none tollguard-candidate node --input-type=module -e "for (const role of ['api','worker','signer']) await import('./apps/'+role+'/dist/index.js')"
+2026-12-24T23:53:05.0681535Z docker run --rm --network=none tollguard-candidate node --input-type=module -e "for (const role of ['api','worker','signer']) await import('./apps/'+role+'/dist/index.js')"
+2026-12-24T23:53:05.0709293Z shell: /usr/bin/bash -e {0}
+2026-12-24T23:53:05.0709650Z ##[endgroup]
+2026-12-24T23:53:05.3842444Z ##[group]Run mkdir -p candidate/npm
