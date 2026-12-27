@@ -1,53 +1,53 @@
-# M07 · Modelo A en Simnet
+# M07 · Model A on Simnet
 
-[Replay Guard G1](contracts/replay-guard.clar) conserva los consumos de [Settlement V1](contracts/settlement-v1.clar) y [Settlement V2](contracts/settlement-v2.clar). Cambiar de escritor conserva la historia y permite ejecutar una oferta pendiente en su contrato original. V2 es una segunda implementación de ensayo con la misma ABI y otra versión firmada. El emisor selecciona el destino cuando crea la oferta.
+[Replay Guard G1](contracts/replay-guard.clar) keeps the consumptions of [Settlement V1](contracts/settlement-v1.clar) and [Settlement V2](contracts/settlement-v2.clar). Changing the writer keeps the history and lets a pending offer run on its original contract. V2 is a second rehearsal implementation with the same ABI and another signed version. The issuer selects the destination when it creates the offer.
 
-**Solo Simnet.** Las direcciones del consejo, guardián y despliegue corresponden a claves públicas de prueba conocidas. G1 exige el desplegador local. Antes de preparar un despliegue se deben sustituir la configuración de prueba y el dominio, verificar los custodios y revisar los hashes. Nunca financiar estas direcciones ni publicar los contratos auxiliares.
+**Simnet only.** The council, guardian and deployment addresses correspond to known public test keys. G1 requires the local deployer. Before preparing a deployment, the test configuration and the domain must be replaced, the custodians verified and the hashes reviewed. Never fund these addresses or publish the auxiliary contracts.
 
-## Reproducción
+## Reproduction
 
-Desde la raíz con Clarinet 4.3.0, Node 24 y las dependencias del monorepo instaladas, ejecutar `pnpm contracts`. El comando comprueba los contratos originales con `clarinet check -d`, compila el protocolo, ejecuta [la matriz](../scripts/simnet.mjs) y coteja la serialización TypeScript–Clarity. Para abrir el proyecto original usar `cd contracts` y `clarinet console -d`. Conservar el [plan local](deployments/default.simnet-plan.yaml) que carga un token de prueba en el principal esperado por el protocolo.
+From the root, with Clarinet 4.3.0, Node 24 and the monorepo dependencies installed, run `pnpm contracts`. The command checks the original contracts with `clarinet check -d`, builds the protocol, runs [the matrix](../scripts/simnet.mjs) and compares the TypeScript–Clarity serialization. To open the original project, use `cd contracts` and `clarinet console -d`. Keep the [local plan](deployments/default.simnet-plan.yaml) that loads a test token at the principal the protocol expects.
 
-El [manifiesto](simnet.json) fija fuentes, red simulada, actores, emisores, generaciones y hashes. El control falla si cambian. Tras revisar los cambios y compilar el protocolo, regenerarlo deliberadamente con `node scripts/simnet.mjs --write-manifest` y revisar el diff. Los hashes de las copias de prueba son distintos de los originales.
+The [manifest](simnet.json) pins sources, simulated network, actors, issuers, generations and hashes. The check fails if they change. After reviewing the changes and building the protocol, regenerate it deliberately with `node scripts/simnet.mjs --write-manifest` and review the diff. The hashes of the test copies differ from the originals.
 
-## Liquidación
+## Settlement
 
-1. El pagador llama a `settle(q, signature)` con la [tupla del SDK](../packages/protocol/src/index.ts) y la firma RSV del emisor sobre Q. El contrato exige cuenta directa, sponsor efectivo, red, activo, destino, versión, G1, monto y términos válidos. Q es SHA-256 de la serialización de consenso. El emisor se identifica por el hash de su clave pública comprimida.
-2. G1 usa `contract-caller` como escritor. Verifica el dominio, la generación, el emisor, el estado y los límites de altura. Inserta una sola vez K = (operador, comercio, payId), con Q, escritor, generación y altura. El pagador y el sponsor no forman parte de K.
-3. Settlement llama al token con el pagador como origen y Q como memo. Un error del guard, del token o una respuesta `(ok false)` del token aborta la operación. El observador de M08 deberá correlacionar consumo, transferencia y estado canónico antes de autorizar la entrega.
-4. Consultar `get-consumption(key)`, `get-status`, `get-writer(writer, generation)`, `issuer-blocked(issuer)` y `check-writer(writer, generation, issuer, expiry)`. Las lecturas históricas siguen disponibles tras una pausa o un sellado.
+1. The payer calls `settle(q, signature)` with the [SDK tuple](../packages/protocol/src/index.ts) and the issuer's RSV signature over Q. The contract requires a direct account, an effective sponsor, and valid network, asset, destination, version, G1, amount and terms. Q is SHA-256 of the consensus serialization. The issuer is identified by the hash of its compressed public key.
+2. G1 uses `contract-caller` as the writer. It verifies the domain, the generation, the issuer, the state and the height limits. It inserts K = (operator, merchant, payId) only once, with Q, writer, generation and height. The payer and the sponsor are not part of K.
+3. Settlement calls the token with the payer as origin and Q as memo. An error from the guard or the token, or an `(ok false)` response from the token, aborts the operation. The M08 observer will have to correlate consumption, transfer and canonical state before authorizing the delivery.
+4. Query `get-consumption(key)`, `get-status`, `get-writer(writer, generation)`, `issuer-blocked(issuer)` and `check-writer(writer, generation, issuer, expiry)`. Historical reads stay available after a pause or a seal.
 
-El servidor controla la caducidad UTC de admisión. La ejecución usa altura de Stacks con inicio inclusivo A y límite exclusivo E. Se exige E ≤ retiro R y altura < R. El límite de 24 bloques desde emisión y el margen de patrocinio se aplican fuera del contrato. El guard confía en escritores revisados. Un contrato arbitrario aprobado por el consejo podría registrar un consumo sin efectuar la transferencia.
+The server controls the UTC expiry of admission. Execution uses the Stacks height with an inclusive start A and an exclusive limit E. It requires E ≤ retirement R and height < R. The limit of 24 blocks from issuance and the sponsorship margin are applied outside the contract. The guard trusts reviewed writers. An arbitrary contract approved by the council could record a consumption without making the transfer.
 
-## Administración y recuperación
+## Administration and recovery
 
-Las operaciones administrativas salvo pausa necesitan dos aprobaciones directas de tres miembros. Son dos llamadas de Clarity independientes con los mismos argumentos y revisión, cada una firmada por un miembro distinto. La primera devuelve `(ok false)` y la segunda `(ok true)`. Consultar el estado final. El voto vence al alcanzar 24 bloques. Cada cambio ejecutado o pausa invalida los votos pendientes al incrementar la revisión.
+Administrative operations, except pause, need two direct approvals out of three members. They are two independent Clarity calls with the same arguments and revision, each signed by a different member. The first one returns `(ok false)` and the second one `(ok true)`. Query the final state. The vote expires after 24 blocks. Each executed change or pause invalidates the pending votes by increasing the revision.
 
-| Operación | Efecto |
+| Operation | Effect |
 |---|---|
-| `schedule(rev, writer, generation, issuer, activation, retirement)` | Habilitación única por escritor y generación. Al alcanzar el quórum deben faltar al menos 12 bloques para la activación. |
-| `retire(rev, writer, generation, height)` | Adelanta el retiro. Con altura cero revoca inmediatamente al completar el quórum. Una generación registrada nunca se vuelve a programar. |
-| `pause()` | El guardián detiene consumos inmediatamente. Conserva historial y vencimientos. |
-| `resume(rev)` | El consejo reabre el guard mientras continúe sin sellar. |
-| `revoke-issuer(rev, issuer)` | Bloqueo permanente del emisor en todas sus generaciones. |
-| `seal(rev, target)` | Solo en pausa. Cierra las escrituras y fija un único sucesor de forma irreversible. Reservado para la sucesión aislada. |
+| `schedule(rev, writer, generation, issuer, activation, retirement)` | One-time enablement per writer and generation. When the quorum is reached, at least 12 blocks must remain before activation. |
+| `retire(rev, writer, generation, height)` | Brings the retirement forward. With height zero it revokes immediately once the quorum is complete. A registered generation is never scheduled again. |
+| `pause()` | The guardian stops consumptions immediately. It keeps the history and the expiries. |
+| `resume(rev)` | The council reopens the guard as long as it is not sealed. |
+| `revoke-issuer(rev, issuer)` | Permanent block of the issuer in all its generations. |
+| `seal(rev, target)` | Only while paused. It closes writes and sets a single successor irreversibly. Reserved for the isolated succession. |
 
-**Rotación programada.** Registrar el nuevo escritor o clave con generación nueva. Esperar activación y confirmaciones administrativas. Cambiar la emisión, mantener la ruta antigua y fijar su retiro después de cubrir todos los E pendientes. El consejo puede acortar la ventana en emergencia. El guard desconoce las ofertas privadas pendientes, por lo que el operador debe comprobar sus vencimientos.
+**Scheduled rotation.** Register the new writer or key with a new generation. Wait for activation and the administrative confirmations. Switch issuance, keep the old route and set its retirement after covering every pending E. The council can shorten the window in an emergency. The guard does not know about pending private offers, so the operator must check their expiries.
 
-**Rollback.** Detener nuevas ofertas V2. Si V1 sigue habilitada, usarla para las compras nuevas. Si se retiró, autorizar una generación diferente y obtener nuevas firmas. No modificar ofertas en curso ni borrar K. Ante un compromiso, pausar y revocar antes de reanudar. Leer el historial para conciliar los pagos incluidos antes de la intervención.
+**Rollback.** Stop new V2 offers. If V1 is still enabled, use it for new purchases. If it was retired, authorize a different generation and get new signatures. Do not modify offers in progress or delete K. After a compromise, pause and revoke before resuming. Read the history to reconcile the payments included before the intervention.
 
-**Sucesión excepcional.** La matriz crea una copia temporal G2 con [lectura previa obligatoria](fixtures/predecessor.clar). G2 exige que G1 lo identifique como sucesor y comparte el dominio. Verifica también los emisores bloqueados en G1. La [inyección de fallo](fixtures/history.clar) prueba que una lectura fallida no habilita otra escritura. El ensayo abarca un solo salto. Tras sellar G1 toda recuperación debe avanzar sobre G2.
+**Exceptional succession.** The matrix creates a temporary G2 copy with a [mandatory prior read](fixtures/predecessor.clar). G2 requires G1 to identify it as its successor, and it shares the domain. It also verifies the issuers blocked in G1. The [fault injection](fixtures/history.clar) proves that a failed read does not enable another write. The rehearsal covers a single hop. After G1 is sealed, every recovery must move forward on G2.
 
-## Costes y alcance
+## Costs and scope
 
-[Resultados reproducibles](../evidence/m1/m07-simnet.log) con Clarity 3 y epoch 3.1. Los límites se leen de Clarinet. El umbral local de regresión se fijó en menos de 5 % por dimensión y llamada medida, sujeto a revisión antes de testnet.
+[Reproducible results](../evidence/m1/m07-simnet.log) with Clarity 3 and epoch 3.1. The limits are read from Clarinet. The local regression threshold was set at less than 5% per dimension and measured call, subject to review before testnet.
 
-| Operación | Runtime | Lecturas | Bytes leídos | Escrituras | Bytes escritos |
+| Operation | Runtime | Reads | Bytes read | Writes | Bytes written |
 |---|---:|---:|---:|---:|---:|
-| Pago V1 sobre G1 | 370932 | 21 | 10706 | 3 | 285 |
-| Pago V2 sobre G1 | 377529 | 21 | 10706 | 3 | 285 |
-| Pago V2 sobre G2 con consulta histórica | 416610 | 39 | 31989 | 3 | 290 |
+| V1 payment on G1 | 370932 | 21 | 10706 | 3 | 285 |
+| V2 payment on G1 | 377529 | 21 | 10706 | 3 | 285 |
+| V2 payment on G2 with historical query | 416610 | 39 | 31989 | 3 | 290 |
 
-La consola local no expone un sponsor configurable. Se prueba que ambos originales rechazan la ausencia de [tx-sponsor?](https://docs.stacks.co/reference/clarity/keywords). Para los ensayos de éxito, una copia temporal sustituye únicamente esa lectura por un principal fijo. El [token simulado](fixtures/sbtc-token.clar) usa transferencias fungibles reales de la VM y fallos inducidos. Los costes corresponden a este entorno y no permiten calcular la comisión final en STX.
+The local console does not expose a configurable sponsor. The test proves that both originals reject a missing [tx-sponsor?](https://docs.stacks.co/reference/clarity/keywords). For the success tests, a temporary copy replaces only that read with a fixed principal. The [simulated token](fixtures/sbtc-token.clar) uses real fungible transfers of the VM and induced failures. The costs correspond to this environment and cannot be used to calculate the final fee in STX.
 
-Se firman transacciones completas fuera de línea con Stacks.js y se rechaza una postcondición alterada en el verificador. Los txIds registrados son locales. Falta ejecutar una transacción patrocinada nativa con el token real y comprobar una reversión por postcondición en un nodo. La [integración local de M08](../docs/strict-http.md) cubre SDK, patrocinador, observador y entrega.
+Full transactions are signed offline with Stacks.js, and an altered postcondition is rejected in the verifier. The recorded txIds are local. Still pending: running a native sponsored transaction with the real token and checking a postcondition reversion on a node. The [local M08 integration](../docs/strict-http.md) covers the SDK, the sponsor, the observer and the delivery.

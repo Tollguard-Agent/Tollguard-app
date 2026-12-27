@@ -1,12 +1,12 @@
 # Agent Pass · Stacks testnet
 
-Consultar [la política pública](https://sandbox.tollguard.dev/v1/sandbox) antes de firmar. Una compra requiere `accepting` y `broadcast` en true y una fecha `until` futura. La fecha aplica a nuevas compras. El estado y la recuperación de operaciones previas siguen sujetos a la vigencia del permiso del comercio.
+Check [the public policy](https://sandbox.tollguard.dev/v1/sandbox) before signing. A purchase requires `accepting` and `broadcast` to be true and an `until` date in the future. The date applies to new purchases. The status and the recovery of earlier operations remain subject to the validity of the merchant's permission.
 
-En la raíz `/`, una solicitud cuyo `Accept` empieza por `text/html` y que no trae cabeceras `tollguard-*` ni `payment-signature` recibe una portada estática en inglés, sin consultar la API. El SDK, `curl` y el resto de las solicitudes reciben las mismas respuestas JSON.
+At the root `/`, a request whose `Accept` starts with `text/html` and that carries no `tollguard-*` or `payment-signature` headers receives a static cover page in English, without querying the API. The SDK, `curl` and every other request receive the same JSON responses.
 
-## Demostración sin pago
+## Demonstration without payment
 
-Desde el monorepo con las dependencias instaladas y la ventana abierta, ejecutar
+From the monorepo, with the dependencies installed and the window open, run
 
 ```sh
 pnpm build
@@ -14,44 +14,44 @@ curl -i https://sandbox.tollguard.dev/agent-pass
 node --use-system-ca apps/signer/check-cloud.mjs public
 ```
 
-El primer GET responde 402. El SDK pide ofertas con dos direcciones efímeras y topes inferiores al precio. Debe devolver LIMIT_EXCEEDED y cada repetición de la misma prueba HTTP debe recibir 409. El ensayo desactiva las firmas de wallet.
+The first GET answers 402. The SDK requests offers with two ephemeral addresses and caps below the price. It must return LIMIT_EXCEEDED, and each repetition of the same HTTP proof must receive 409. The rehearsal disables wallet signatures.
 
-## Compra del piloto
+## Pilot purchase
 
-El comprador usa su propia wallet de Stacks testnet, saldo de sBTC y una clave temporal de entrega por compra. No necesita API key. La política fijada en [cloud.json](../../infra/sandbox/cloud.json) exige 125 sats por Agent Pass, Standard Managed y dos confirmaciones. El comercio conserva su credencial en Cloudflare.
+The buyer uses their own Stacks testnet wallet, an sBTC balance and one temporary delivery key per purchase. No API key is needed. The policy set in [cloud.json](../../infra/sandbox/cloud.json) requires 125 sats per Agent Pass, Standard Managed and two confirmations. The merchant keeps its credential in Cloudflare.
 
-El agente del piloto usa un diario local cifrado y la wallet de pruebas preconfigurada. Solo ejecutar `node --use-system-ca apps/signer/demo-agent.mjs buy 001 cloud` con autorización para gastar y un diario nuevo. Ante cualquier duda sobre la respuesta, conservar el diario y consultar el estado de la misma operación. La demostración ya ejecutada se puede comprobar sin volver a pagar.
+The pilot agent uses an encrypted local journal and the preconfigured test wallet. Only run `node --use-system-ca apps/signer/demo-agent.mjs buy 001 cloud` with authorization to spend and a new journal. If there is any doubt about the response, keep the journal and query the status of the same operation. The demonstration that was already run can be checked without paying again.
 
 ```sh
 node --use-system-ca apps/signer/demo-agent.mjs status 002 cloud
 ```
 
-La operación 001 se rechazó sin transmisión. La 002 quedó servida. Para cualquier compra futura, una vez confirmada y con entrega pendiente, sustituir `status` por `resume` una sola vez. El agente comprueba los encabezados de caché, el recibo, la entrega y el rechazo de un segundo intento. Guarda el pase fuera de Git. Con una entrega ya servida, usar `verify` para comprobar el rechazo sin firmar otro pago. Los comandos del agente usan la configuración privada del piloto. Para un comprador externo usar el SDK y su propia wallet.
+Operation 001 was rejected without broadcast. Operation 002 ended as served. For any future purchase, once it is confirmed and its delivery is pending, replace `status` with `resume` only once. The agent checks the cache headers, the receipt, the delivery and the refusal of a second attempt. It stores the pass outside Git. With a delivery already served, use `verify` to check the refusal without signing another payment. The agent commands use the private configuration of the pilot. An external buyer should use the SDK and their own wallet.
 
-## Operación
+## Operation
 
-- El Worker del comercio envía la prueba a la entrada privada Sandbox de la API. La API autentica al comercio y aplica límites por IP seudonimizada y globales en Amplify. La ruta pública del piloto M09 conserva su propia configuración.
-- PostgreSQL mantiene el pedido, la reserva y el permiso único de entrega. El coordinador se asigna por red y wallet. Una alarma procesa la reserva y una tarea por minuto recupera avisos perdidos. La clave de patrocinio reside en el Worker privado del firmante, con copia local protegida del piloto. El observador valida la transacción sBTC y sus bloques antes de conceder la entrega.
-- Cada diario SQLite impone 10.000 microSTX por pago, 50.000 diarios y dos compras por pagador y día UTC. La tarifa incluye un 10 % de margen sobre la estimación, redondeado hacia arriba y limitado a 10.000 microSTX. El 21 de diciembre se descuenta la compra de M13 y su comisión de 479 microSTX. El nonce empieza en cero con la nueva wallet.
-- Si falla el acuse de firma se consulta el diario. Ante un envío incierto se observa el txid. Nunca borrar una reserva ni retransmitir manualmente para despejar una cola. Un caso ambiguo puede requerir conciliación manual.
-- Para pausar, desactivar `accepting` de la fila de sandbox_routes de este comercio. Conservar los diarios, la observación y la ruta de recuperación. El cierre automático de la migración 20261221033000 impide emitir ofertas, admitir, iniciar firma o iniciar transmisión tras 168 horas. No renovar la ventana con un redespliegue.
-- M13 está retirado. Conservar apagados los procesos locales del antiguo sponsor. Sus datos históricos permanecen separados. El Mac solo interviene cuando actúa como comprador del piloto.
+- The merchant Worker sends the proof to the private Sandbox entry of the API. The API authenticates the merchant and applies limits per pseudonymized IP and global limits in Amplify. The public route of the M09 pilot keeps its own configuration.
+- PostgreSQL keeps the order, the reservation and the single delivery permission. The coordinator is assigned per network and wallet. An alarm processes the reservation, and a task every minute recovers lost notices. The sponsorship key lives in the signer's private Worker, with a protected local copy from the pilot. The observer validates the sBTC transaction and its blocks before granting the delivery.
+- Each SQLite journal enforces 10,000 microSTX per payment, 50,000 per day and two purchases per payer and UTC day. The fee includes a 10% margin over the estimate, rounded up and limited to 10,000 microSTX. On December 21 the M13 purchase and its fee of 479 microSTX are deducted. The nonce starts at zero with the new wallet.
+- If the signing acknowledgment fails, the journal is queried. For an uncertain submission, the txid is observed. Never delete a reservation or rebroadcast by hand to clear a queue. An ambiguous case may require manual reconciliation.
+- To pause, disable `accepting` in this merchant's sandbox_routes row. Keep the journals, the observation and the recovery route. The automatic closing in migration 20261221033000 prevents issuing offers, admitting, starting a signature or starting a broadcast after 168 hours. Do not renew the window with a redeployment.
+- M13 is retired. Keep the local processes of the old sponsor turned off. Its historical data stays separate. The Mac only takes part when it acts as the pilot buyer.
 
-## Guion para grabar el caso real
+## Script for recording the real case
 
-1. Mostrar el precio con GET /agent-pass y el rechazo de un tope de 124 sats con el ensayo público.
-2. Abrir la [evidencia de la compra](../../evidence/m14/cloud-purchase.json). El SDK del comprador firmó el pago de 125 sats. El sponsor pagó 459 microSTX por la comisión.
-3. Mostrar la [transferencia en el explorador](https://explorer.hiro.so/txid/0xda3eb7cb404cea7c522be138cf24d321d2a606a57ec637aba19e925b91b38d39?chain=testnet) y las dos confirmaciones registradas al conceder el pase. La evidencia es histórica.
-4. En el equipo del piloto ejecutar `node --use-system-ca apps/signer/demo-agent.mjs verify 002 cloud`. La comprobación en vivo debe indicar served y PAYMENT_REPLAY con HTTP 409. Cuando los datos de la cadena tienen más de 30 segundos, el estado puede indicar reconciling durante la actualización. Volver a consultar el estado. Una prueba de entrega caduca siete días después de cerrar la operación.
+1. Show the price with GET /agent-pass and the refusal of a cap of 124 sats with the public rehearsal.
+2. Open the [purchase evidence](../../evidence/m14/cloud-purchase.json). The buyer's SDK signed the payment of 125 sats. The sponsor paid 459 microSTX for the fee.
+3. Show the [transfer in the explorer](https://explorer.hiro.so/txid/0xda3eb7cb404cea7c522be138cf24d321d2a606a57ec637aba19e925b91b38d39?chain=testnet) and the two confirmations recorded when the pass was granted. The evidence is historical.
+4. On the pilot machine, run `node --use-system-ca apps/signer/demo-agent.mjs verify 002 cloud`. The live check must show served and PAYMENT_REPLAY with HTTP 409. When the chain data is more than 30 seconds old, the status may show reconciling during the update. Query the status again. A delivery proof expires seven days after the operation closes.
 
-El agente permite pasar de un intento fallido al siguiente únicamente si la consulta firmada confirma failed sin txid, sin incidente y sin entrega. Conservar el mismo diario. Para grabar esta compra evitar ejecutar buy nuevamente.
+The agent allows moving from a failed attempt to the next one only if the signed query confirms failed with no txid, no incident and no delivery. Keep the same journal. To record this purchase, avoid running buy again.
 
-## M14.9 · Diagnóstico sin retransmisión
+## M14.9 · Diagnosis without rebroadcast
 
-Desde el equipo de operación con las credenciales del sponsor del entorno, ejecutar `node --use-system-ca apps/sandbox/trace.mjs production <payId>` o sustituir production por preview. El comando consulta el intento del sandbox sin firmar, reservar ni transmitir. Los eventos de PostgreSQL comienzan con la migración 20261221043000. Para los intentos anteriores puede no existir historial.
+From the operations machine, with the sponsor credentials of the environment, run `node --use-system-ca apps/sandbox/trace.mjs production <payId>` or replace production with preview. The command queries the sandbox attempt without signing, reserving or broadcasting. The PostgreSQL events start with migration 20261221043000. Earlier attempts may have no history.
 
-En Cloudflare Workers Logs buscar el payId en la API, el coordinador, el firmante y el observador. Los eventos de aplicación incluyen etapa, código permitido y, cuando corresponde, comisión. Los logs automáticos por invocación permanecen apagados para evitar registrar solicitudes. Las comprobaciones que preceden a la creación de un payId no generan historial de intento.
+In Cloudflare Workers Logs, search for the payId in the API, the coordinator, the signer and the observer. The application events include the stage, an allowed code and, when it applies, the fee. The automatic logs per invocation stay off to avoid recording requests. The checks that come before a payId is created do not generate an attempt history.
 
-La API cotiza una vez por admisión. PostgreSQL fija la comisión con un margen del 10 % y tope de 10.000 microSTX. El coordinador y el firmante comprueban de nuevo los saldos, los nonces y los límites sin recotizar. Si se requiere un nuevo precio, no se modifica una operación firmada.
+The API quotes once per admission. PostgreSQL sets the fee with a 10% margin and a cap of 10,000 microSTX. The coordinator and the signer check the balances, the nonces and the limits again without a new quote. If a new price is required, a signed operation is not modified.
 
-Una denegación previa a la difusión devuelve failed, error y broadcast en false en el estado autenticado. SPONSOR_DENIED conserva la incertidumbre sobre el motivo histórico. Tras una firma o transmisión incierta se mantiene la reserva hasta conciliar. No deducir el rechazo a partir de la ausencia de txId. Un error no autoriza otra compra.
+A denial before broadcast returns failed, error and broadcast set to false in the authenticated status. SPONSOR_DENIED keeps the uncertainty about the historical reason. After an uncertain signature or broadcast, the reservation is kept until it is reconciled. Do not infer a rejection from a missing txId. An error does not authorize another purchase.

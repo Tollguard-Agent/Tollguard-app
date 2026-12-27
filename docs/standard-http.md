@@ -1,10 +1,10 @@
-# Cobro HTTP Standard · M06
+# Standard HTTP payments · M06
 
-El servidor usa Node 24, una política Standard ya registrada en PostgreSQL y un backend de comercio autorizado. El pagador solo necesita la [wallet y el almacén del SDK](../packages/sdk/README.md). Las pruebas de este monorepo usan los paquetes locales. La publicación en npm sigue pendiente.
+The server uses Node 24, a Standard policy already registered in PostgreSQL and an authorized merchant backend. The payer only needs the [SDK wallet and store](../packages/sdk/README.md). The tests in this monorepo use the local packages. Publication on npm is still pending.
 
-## Servidor
+## Server
 
-Montar las rutas en el origen público configurado. El backend se conecta al facilitador mediante HTTPS o HTTP de loopback. Guardar la credencial solo en el servidor y resolver el comercio desde configuración de confianza. El precio, el nombre y la versión deben coincidir con la política. La política fija receptor, sponsor y profundidad.
+Mount the routes on the configured public origin. The backend connects to the facilitator over HTTPS or loopback HTTP. Keep the credential only on the server and resolve the merchant from trusted configuration. The price, name and version must match the policy. The policy sets the recipient, sponsor and depth.
 
 ```ts
 import express from 'express'
@@ -24,7 +24,7 @@ app.get(route.path, protect(route, async () => Response.json(await dailyReport()
 app.get('/v1/payments/:payId', paymentStatus(backend))
 ```
 
-En Hono usar los mismos objetos de configuración.
+In Hono, use the same configuration objects.
 
 ```ts
 import { Hono } from 'hono'
@@ -35,15 +35,15 @@ app.get(route.path, protect(route, async c => c.json(await dailyReport())))
 app.get('/v1/payments/:payId', paymentStatus(backend))
 ```
 
-El middleware es terminal. El callback devuelve una Response 200 y se ejecuta únicamente tras reservar. Evitar escrituras directas al socket y limitar el tamaño de la respuesta porque se almacena en memoria. Aplicar autenticación propia antes del middleware cuando corresponda. M06 cubre GET sin cuerpo en rutas estáticas de letras, cifras, guiones y barras, sin parámetros ni dimensiones de contenido seleccionadas por el cliente. Mantener la versión vendida disponible para compras en curso.
+The middleware is terminal. The callback returns a Response 200 and runs only after the reservation. Avoid writing directly to the socket, and limit the response size because it is held in memory. Apply your own authentication before the middleware when it applies. M06 covers GET without a body on static routes made of letters, digits, hyphens and slashes, with no parameters and no content dimensions selected by the client. Keep the sold version available for purchases in progress.
 
-## Comprador con rutas x402 existentes
+## Buyer with existing x402 routes
 
 ```ts
 import { routeX402 } from '@tollguard-stacks/sdk/x402'
 
-// buyerConfig usa la misma configuración de createTollguardClient.
-// El transporte de Tollguard es fetch sin interceptores automáticos de pago.
+// buyerConfig uses the same configuration as createTollguardClient.
+// The Tollguard transport is fetch without automatic payment interceptors.
 const client = routeX402(buyerConfig, {
   urls: ['https://other.example/data'],
   fetch: url => existingX402Fetch(url),
@@ -53,25 +53,25 @@ const purchase = await client.get('https://reports.example/daily', {
 })
 if (!(purchase instanceof Response) && purchase.status === 'pending') {
   const result = await client.wait(purchase.operationId)
-  // Procesar delivered, pending, rejected o review.
+  // Handle delivered, pending, rejected or review.
 }
 ```
 
-Las rutas externas declaradas reciben solo la URL y devuelven su Response original. Las rutas de Tollguard devuelven BuyerResult. Una compra rechazada o incierta nunca pasa al otro cliente. Se excluyen destinos ambiguos y solapados.
+The declared external routes receive only the URL and return their original Response. The Tollguard routes return BuyerResult. A rejected or uncertain purchase never passes to the other client. Ambiguous and overlapping destinations are excluded.
 
-## Secuencia y garantías
+## Sequence and guarantees
 
-| Solicitud al comercio | Resultado |
+| Request to the merchant | Result |
 |---|---|
-| GET público | 402 informativo sin oferta ejecutable. |
-| GET con prueba quote | 402 con PAYMENT-REQUIRED v2, exact, upfront, una opción Standard y Q. El facilitador valida la firma y confirma el nonce antes de emitir la oferta. Un reintento requiere una firma HTTP nueva para la misma compra. |
-| GET con PAYMENT-SIGNATURE y prueba pay | El facilitador valida la orden y confirma su admisión antes de esperar. Si el [observador](../apps/worker/README.md) confirma a tiempo, reserva y el comercio devuelve 200 con PAYMENT-RESPONSE. |
-| Si sigue pendiente | 202 con Location relativa y Retry-After. La espera se configura entre 0 y 8000 ms, por defecto 1500 ms. |
-| GET firmado al estado | Estado sin contenido protegido. Una prueba ausente o ajena recibe 404. |
-| GET original con prueba resume | Misma reserva que la rama inmediata. Los competidores con prueba fresca reciben 409 sin recurso. Una firma HTTP ya usada se rechaza. |
+| Public GET | Informative 402 without an executable offer. |
+| GET with a quote proof | 402 with PAYMENT-REQUIRED v2, exact, upfront, one Standard option and Q. The facilitator validates the signature and commits the nonce before issuing the offer. A retry requires a new HTTP signature for the same purchase. |
+| GET with PAYMENT-SIGNATURE and a pay proof | The facilitator validates the order and commits its admission before waiting. If the [observer](../apps/worker/README.md) confirms in time, it reserves and the merchant returns 200 with PAYMENT-RESPONSE. |
+| If it is still pending | 202 with a relative Location and Retry-After. The wait can be set between 0 and 8000 ms, 1500 ms by default. |
+| Signed GET to the status | Status without protected content. A missing proof, or someone else's, receives 404. |
+| Original GET with a resume proof | Same reservation as the immediate branch. Competitors with a fresh proof receive 409 without the resource. An HTTP signature that was already used is rejected. |
 
-Las respuestas aplican `Cache-Control: private, no-store` y conservan las dimensiones de `Vary` junto con los campos de pago y autorización del [protocolo](architecture/01-protocol.md), incluido `Cookie`. No configurar capas posteriores que sustituyan estas políticas. El token de cierre y las credenciales quedan en el backend. Una reserva incierta bloquea nuevas ejecuciones. La garantía cubre como máximo una ejecución del recurso, incluso si se pierde la respuesta HTTP.
+The responses apply `Cache-Control: private, no-store` and keep the `Vary` dimensions together with the payment and authorization fields of the [protocol](architecture/01-protocol.md), including `Cookie`. Do not configure later layers that replace these policies. The closing token and the credentials stay in the backend. An uncertain reservation blocks new executions. The guarantee covers at most one execution of the resource, even if the HTTP response is lost.
 
-## Interoperabilidad comprobable
+## Verifiable interoperability
 
-Ejecutar `pnpm test` y `pnpm test:db` con Docker. La [suite de integración](../apps/signer/test/sponsorship.test.mjs) levanta Express y Hono, facilitador, firma mTLS y PostgreSQL. Adapta la URL HTTPS de prueba a servidores locales y simula la cadena. Usa `@x402/core` 2.34.0 para validar esquemas y codificación de los mensajes. El perfil `tollguard-stacks-standard-v1` y la red de testnet `stacks:2147483648` requieren el adaptador y una wallet Stacks compatible. La prueba de los sobres no demuestra que un interceptor genérico sepa firmar el memo Q o reanudar la compra. Consultar el [perfil de integración](architecture/05-integration.md) y las [salidas locales](../evidence/m1/README.md).
+Run `pnpm test` and `pnpm test:db` with Docker. The [integration suite](../apps/signer/test/sponsorship.test.mjs) starts Express and Hono, the facilitator, mTLS signing and PostgreSQL. It maps the test HTTPS URL to local servers and simulates the chain. It uses `@x402/core` 2.34.0 to validate the schemas and the encoding of the messages. The `tollguard-stacks-standard-v1` profile and the `stacks:2147483648` testnet network require the adapter and a compatible Stacks wallet. The envelope test does not prove that a generic interceptor can sign memo Q or resume the purchase. See the [integration profile](architecture/05-integration.md) and the [local outputs](../evidence/m1/README.md).

@@ -1,5 +1,5 @@
-# Contribuir a Tollguard
+# Contributing to Tollguard
 
-Usar una rama de trabajo y un PR con alcance, riesgos, pasos para verificar y pruebas de regresión. Las contribuciones propias se presentan bajo Apache-2.0. Declarar código de terceros y preservar sus avisos. No incluir secretos, wallets reales, bases de datos ni copias del tráfico. Para vulnerabilidades consultar [SECURITY.md](SECURITY.md).
+Use a working branch and a PR with its scope, risks, verification steps and regression tests. You submit your own contributions under Apache-2.0. Declare third-party code and preserve its notices. Do not include secrets, real wallets, databases or copies of traffic. For vulnerabilities, see [SECURITY.md](SECURITY.md).
 
-Instalar con Node 24, pnpm 10.14.0 y el lockfile. Usar Clarinet 4.3.0, Docker y OpenSSL. Ejecutar los controles de [M11](docs/M11-release.md). Si cambia la interfaz pública, ejecutar `pnpm changeset add` y describir el impacto en compradores y comercios. El responsable de la release ejecuta `pnpm changeset version` una vez y revisa versiones, lockfile y changelogs antes de empaquetar. Evitar cambios independientes de versión dentro del grupo fijo.
+Install with Node 24, pnpm 10.14.0 and the lockfile. Use Clarinet 4.3.0, Docker and OpenSSL. Run the [M11](docs/M11-release.md) checks. If the public interface changes, run `pnpm changeset add` and describe the impact on buyers and merchants. The release owner runs `pnpm changeset version` once and reviews versions, lockfile and changelogs before packing. Avoid independent version changes inside the fixed group.

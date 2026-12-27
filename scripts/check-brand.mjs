@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 
 // Keep the previous name in the migration document only.
 const title = readFileSync('MIGRATION.md', 'utf8').split('\n')[0]
-const previous = /^# De (\S+) a Tollguard$/.exec(title)?.[1]
+const previous = /^# From (\S+) to Tollguard$/.exec(title)?.[1]
 if (!previous) throw new Error('Revisar el título de MIGRATION.md antes de validar la marca')
 
 const result = spawnSync('git', [

@@ -14,7 +14,7 @@ assert.match(version,/^\d+\.\d+\.\d+$/)
 const names=['protocol','sdk','express','hono']
 const manifest={version,license:'Apache-2.0',node:process.version,lockSha256:hash('sha256',read('pnpm-lock.yaml')),packages:[]}
 const files=[]
-const previous=/^# De (\S+) a Tollguard/.exec(read('MIGRATION.md'))[1].toLowerCase()
+const previous=/^# From (\S+) to Tollguard/.exec(read('MIGRATION.md'))[1].toLowerCase()
 function check(content){
   assert.ok(!content.includes('@tollguard/'), 'Private or obsolete scope in public package')
   assert.ok(!content.toLowerCase().includes(previous),'previous product name')

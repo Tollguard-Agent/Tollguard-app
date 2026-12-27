@@ -1,62 +1,62 @@
-# M04 · Patrocinio Standard en Stacks testnet
+# M04 · Standard sponsorship on Stacks testnet
 
-El pagador autoriza la transferencia íntegra de sBTC y una wallet independiente cubre la comisión STX. Managed usa el firmante de Tollguard. BYOS usa el del titular, incluso en una instalación sin servicios administrados. Ambos ejecutan el mismo software abierto. La oferta fija el principal, la modalidad, el receptor y los términos. No hay sustitución automática ni soporte para Self-Paid en M1.
+The payer authorizes the full sBTC transfer and an independent wallet covers the STX fee. Managed uses Tollguard's signer. BYOS uses the owner's signer, even in an installation without managed services. Both run the same open software. The offer fixes the principal, the mode, the recipient and the terms. There is no automatic substitution and no support for Self-Paid in M1.
 
-## Ensayo local
+## Local rehearsal
 
-Con Docker, OpenSSL, Node 24 y el monorepo instalado, ejecutar `pnpm test:db`. La prueba inicia el SDK, una API interna, PostgreSQL, el trabajador y un servidor de firma HTTPS con certificados y wallets efímeros. El nodo se simula y los fallos son deterministas. La prueba elimina solo sus filas y archivos temporales. El volumen local sigue activo.
+With Docker, OpenSSL, Node 24 and the monorepo installed, run `pnpm test:db`. The test starts the SDK, an internal API, PostgreSQL, the worker and an HTTPS signing server with ephemeral certificates and wallets. The node is simulated and the failures are deterministic. The test removes only its own rows and temporary files. The local volume stays active.
 
-Para contrastar el proveedor, después de compilar ejecutar `node --use-system-ca apps/signer/test/testnet.mjs`. Hace lecturas de datos públicos y estima una comisión con una llamada sintética sin firma. La difusión está bloqueada. No exige una wallet financiada.
+To check against the provider, after building run `node --use-system-ca apps/signer/test/testnet.mjs`. It reads public data and estimates a fee with a synthetic unsigned call. Broadcast is blocked. It does not require a funded wallet.
 
-## Fronteras y permisos
+## Boundaries and permissions
 
-1. El comercio reenvía la prueba de compra al [facilitador](../../apps/api/src/facilitator.ts) usando POST sobre `/internal/v1/{operatorId}/{merchantId}/buyer/payments/{payId}`. El cuerpo JSON contiene únicamente `url`, la URL HTTPS pública exacta del recurso. Pasar la credencial de servidor en Authorization y preservar los headers de la solicitud GET firmada. La API verifica comercio, URL, clave temporal, nonce HTTP, oferta recuperada de PostgreSQL y transacción patrocinable del pagador.
-2. [Admisión](../storage/src/admission.ts) comprueba sBTC líquido del pagador, STX del sponsor, disponibilidad de nonces y comisión estimada. Responde 202 solo tras persistir intento, autorización cifrada y reserva. El SDK consulta el estado con prueba nueva. Un 202 todavía puede terminar en denegación del firmante.
-3. El [trabajador](../../apps/worker/src/index.ts) reclama un intento con generación y plazo de 60 segundos, comprueba permisos vigentes y resuelve la ruta por operador, modalidad y sponsor. El comercio jamás suministra una URL de firma. La conexión usa mTLS, CA de confianza y huella del certificado de cliente fijada en el firmante.
-4. El [firmante](../../apps/signer/src/index.ts) valida los bytes otra vez, limita el receptor por comercio, comprueba ambos saldos, comisión y nonces, y reserva su nonce en SQLite antes de firmar. Solo el firmante recibe la clave del sponsor. Mantener una única base durable por wallet dedicada. No compartir esa dirección con otros emisores. Una sola operación económica puede permanecer abierta por sponsor.
-5. El trabajador verifica la firma final y compara los bytes de origen con los originales. Persiste txId y bytes finales cifrados antes de transmitir. Solo el trabajador dispone de la opción de difusión. La observación de inclusión en M04 sirve para contabilizar STX. [M05](../../apps/worker/README.md) valida la transferencia, ascendencia, confirmaciones y reorganizaciones antes de entregar contenido.
+1. The merchant forwards the purchase proof to the [facilitator](../../apps/api/src/facilitator.ts) using POST on `/internal/v1/{operatorId}/{merchantId}/buyer/payments/{payId}`. The JSON body contains only `url`, the exact public HTTPS URL of the resource. Pass the server credential in Authorization and preserve the headers of the signed GET request. The API verifies the merchant, the URL, the temporary key, the HTTP nonce, the offer retrieved from PostgreSQL and the payer's sponsorable transaction.
+2. [Admission](../storage/src/admission.ts) checks the payer's liquid sBTC, the sponsor's STX, nonce availability and the estimated fee. It answers 202 only after persisting the attempt, the encrypted authorization and the reservation. The SDK queries the status with a new proof. A 202 can still end in a denial by the signer.
+3. The [worker](../../apps/worker/src/index.ts) claims an attempt with a generation and a 60-second deadline, checks the permissions in force and resolves the route by operator, mode and sponsor. The merchant never supplies a signing URL. The connection uses mTLS, a trusted CA and the client certificate fingerprint pinned in the signer.
+4. The [signer](../../apps/signer/src/index.ts) validates the bytes again, limits the recipient per merchant, checks both balances, the fee and the nonces, and reserves its nonce in SQLite before signing. Only the signer receives the sponsor's key. Keep a single durable database per dedicated wallet. Do not share that address with other senders. Only one economic operation can stay open per sponsor.
+5. The worker verifies the final signature and compares the origin bytes with the original ones. It persists the txId and the encrypted final bytes before broadcasting. Only the worker has the broadcast option. Observing inclusion in M04 serves to account for STX. [M05](../../apps/worker/README.md) validates the transfer, ancestry, confirmations and reorganizations before delivering content.
 
-## Presupuestos
+## Budgets
 
-La [migración 004](../storage/migrations/004_sponsorship.sql) exige una fila habilitada en sponsor_routes para la credencial vigente, operador, comercio, dirección y modalidad. Definir max_fee en microSTX y mantener delegation_id estable durante rotaciones. El permiso de lectura o de emisión de ofertas por sí solo no autoriza pagar comisiones.
+[Migration 004](../storage/migrations/004_sponsorship.sql) requires an enabled row in sponsor_routes for the credential in force, operator, merchant, address and mode. Set max_fee in microSTX and keep delegation_id stable during rotations. The permission to read or to issue offers does not, by itself, authorize paying fees.
 
-Configurar en sponsor_limits un máximo diario positivo por cada fila siguiente. La ausencia de un límite impide admitir.
+Configure in sponsor_limits a positive daily maximum for each of the following rows. A missing limit prevents admission.
 
 | kind | subject |
 |---|---|
-| wallet | Principal exacto de la wallet patrocinadora |
-| merchant | operatorId seguido de dos puntos y merchantId |
-| delegation | operatorId seguido de dos puntos y delegation_id |
+| wallet | Exact principal of the sponsor wallet |
+| merchant | operatorId followed by a colon and merchantId |
+| delegation | operatorId followed by a colon and delegation_id |
 
-El facilitador bloquea los tres ámbitos en orden, reserva la comisión exacta propuesta para la firma y exige que no exceda el máximo de la ruta. Si sube la estimación antes de firmar, el firmante rechaza la orden. Un presupuesto contabiliza las comisiones del día UTC de reserva y todas las reservas abiertas, incluso de días anteriores. La wallet mantiene su propio límite en la fecha UTC de firma. Las transacciones abortadas que consumen una comisión también cuentan. No sumar los tres límites como si fueran tres pagos.
+The facilitator locks the three scopes in order, reserves the exact fee proposed for the signature and requires that it does not exceed the route maximum. If the estimate goes up before signing, the signer rejects the order. A budget counts the fees of the UTC day of the reservation and every open reservation, including those from earlier days. The wallet keeps its own limit on the UTC date of the signature. Aborted transactions that consume a fee also count. Do not add up the three limits as if they were three payments.
 
-## Operación de referencia
+## Reference operation
 
-El entorno de desarrollo usa las credenciales creadas por `pnpm db:up` en .secrets. Separar el rol pg-worker del rol pg-app. La API y el trabajador usan sponsorship-key para las autorizaciones cifradas. El firmante tiene su propio secreto de cifrado, directorio privado y archivo SQLite. Usar gestores de secretos y procesos separados antes de un piloto público.
+The development environment uses the credentials created by `pnpm db:up` in .secrets. Separate the pg-worker role from the pg-app role. The API and the worker use sponsorship-key for the encrypted authorizations. The signer has its own encryption secret, private directory and SQLite file. Use secret managers and separate processes before a public pilot.
 
-| Proceso | Configuración inicial |
+| Process | Initial configuration |
 |---|---|
-| API · `pnpm start` | Sin TOLLGUARD_TESTNET_NODE la admisión está deshabilitada. Para lecturas usar un origen HTTPS de testnet compatible con las API del nodo y de Hiro. |
-| Firmante · `pnpm start:signer` | TOLLGUARD_SIGNER_CONFIG apunta al JSON del titular. Solo para inicialización explícita añadir `--initialize`. Reabrir sin esa opción tras reiniciar. |
-| Trabajador · `pnpm start:worker` | TOLLGUARD_WORKER_CONFIG apunta al JSON del facilitador. Requiere habilitación explícita con TOLLGUARD_ENABLE_TESTNET_BROADCAST igual a yes. No habilitar sin autorización, revisión de la red, financiación y límites aprobados. |
+| API · `pnpm start` | Without TOLLGUARD_TESTNET_NODE, admission is disabled. For reads, use an HTTPS testnet origin compatible with the node and Hiro APIs. |
+| Signer · `pnpm start:signer` | TOLLGUARD_SIGNER_CONFIG points to the owner's JSON. Add `--initialize` only for explicit initialization. Reopen without that option after a restart. |
+| Worker · `pnpm start:worker` | TOLLGUARD_WORKER_CONFIG points to the facilitator's JSON. It requires explicit enablement with TOLLGUARD_ENABLE_TESTNET_BROADCAST equal to yes. Do not enable it without authorization, a network review, funding and approved limits. |
 
-El JSON del firmante contiene node, host, port, clientCA, cert, key, clientFingerprint, journal, journalKeyFile, walletKeyFile y policy. Los campos de certificados y claves son rutas privadas. La huella es SHA-256 hexadecimal en mayúsculas con separadores de dos puntos. journal es una ruta absoluta. journalKeyFile contiene 32 bytes en hexadecimal y walletKeyFile contiene una clave de testnet compatible con Stacks.js. La política lleva mode, operatorId, merchants (mapa de merchantId a lista de payees), maxFee y daily (cadenas decimales en microSTX).
+The signer JSON contains node, host, port, clientCA, cert, key, clientFingerprint, journal, journalKeyFile, walletKeyFile and policy. The certificate and key fields are private paths. The fingerprint is uppercase hexadecimal SHA-256 with colon separators. journal is an absolute path. journalKeyFile contains 32 bytes in hexadecimal and walletKeyFile contains a testnet key compatible with Stacks.js. The policy carries mode, operatorId, merchants (a map from merchantId to a list of payees), maxFee and daily (decimal strings in microSTX).
 
-El JSON del trabajador contiene node y routes. Cada ruta contiene mode, operatorId, sponsor, endpoint, ca, cert y key. Distribuir el material de cada titular únicamente al firmante que controla. El trabajador necesita sus propios certificados de cliente. El [ensayo mTLS](../../apps/signer/test/sponsorship.test.mjs) muestra cómo enlazar componentes sin claves persistentes de gasto.
+The worker JSON contains node and routes. Each route contains mode, operatorId, sponsor, endpoint, ca, cert and key. Give each owner's material only to the signer they control. The worker needs its own client certificates. The [mTLS rehearsal](../../apps/signer/test/sponsorship.test.mjs) shows how to connect components without persistent spending keys.
 
-## Recuperación
+## Recovery
 
-| Estado durable | Conducta |
+| Durable state | Behavior |
 |---|---|
-| queued | Aún no se solicitó firma. Revocación o expiración libera la reserva sin enviar la orden. |
-| signing | Consultar el mismo intento y huella. Si el resultado se perdió después de persistir la firma, recuperarlo. Si la firma es incierta o no consta el intento en el titular, mantener el bloqueo y conciliar. |
-| signed | Verificar autorización, vigencia, nonce, coste y bytes guardados. Si el permiso cambió, conservar en review. |
-| broadcasting | Consultar txId. Ante ausencia de evidencia mantener la reserva. No generar otra transacción ni retransmitir automáticamente. |
-| submitted | Esperar evidencia de inclusión y avance de nonce verificados también por el firmante. |
-| spent | Comisión contabilizada. Esta marca nunca concede acceso al recurso. |
-| denied | Rechazo definitivo antes de firmar, sin gasto. El payId conserva su historial. |
-| review | Requiere revisión humana. No borrar la cola ni liberar la reserva por tiempo transcurrido. |
+| queued | The signature has not been requested yet. Revocation or expiry releases the reservation without sending the order. |
+| signing | Query the same attempt and digest. If the result was lost after the signature was persisted, recover it. If the signature is uncertain or the owner has no record of the attempt, keep the block and reconcile. |
+| signed | Verify authorization, validity, nonce, cost and stored bytes. If the permission changed, keep it in review. |
+| broadcasting | Query the txId. If there is no evidence, keep the reservation. Do not generate another transaction or rebroadcast automatically. |
+| submitted | Wait for evidence of inclusion and nonce advance, also verified by the signer. |
+| spent | Fee accounted for. This mark never grants access to the resource. |
+| denied | Final rejection before signing, with no spend. The payId keeps its history. |
+| review | Requires human review. Do not delete the queue or release the reservation because time has passed. |
 
-Antes de admitir, el facilitador responde 422 PAYER_INSUFFICIENT_SBTC o 503 SPONSOR_INSUFFICIENT_STX sin crear un intento. El firmante repite las comprobaciones y puede denegar después del 202 si el saldo cambió. Para conciliar un intento incierto consultar [M09.1](../../docs/M09.1.md). Distinguirlos de límites agotados, proveedor inaccesible, comisión modificada o nonce ocupado. Nunca registrar cuerpos, firmas utilizables o secretos.
+Before admitting, the facilitator answers 422 PAYER_INSUFFICIENT_SBTC or 503 SPONSOR_INSUFFICIENT_STX without creating an attempt. The signer repeats the checks and can deny after the 202 if the balance changed. To reconcile an uncertain attempt, see [M09.1](../../docs/M09.1.md). Tell these cases apart from exhausted limits, an unreachable provider, a changed fee or a nonce in use. Never record bodies, usable signatures or secrets.
 
-Referencias técnicas de [saldo sBTC disponible](https://docs.stacks.co/learn/sbtc/clarity-contracts/sbtc-token), [nonces de Hiro](https://docs.hiro.so/en/apis/stacks-blockchain-api/v1-to-v3-migration) y [RPC de Stacks](https://github.com/stacks-network/stacks-core/blob/main/docs/rpc-endpoints.md).
+Technical references for the [available sBTC balance](https://docs.stacks.co/learn/sbtc/clarity-contracts/sbtc-token), [Hiro nonces](https://docs.hiro.so/en/apis/stacks-blockchain-api/v1-to-v3-migration) and the [Stacks RPC](https://github.com/stacks-network/stacks-core/blob/main/docs/rpc-endpoints.md).

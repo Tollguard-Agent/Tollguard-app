@@ -1,48 +1,48 @@
-# M14 · Cierre del sandbox público en Stacks testnet
+# M14 · Closing the public sandbox on Stacks testnet
 
-El piloto completó una compra Standard con patrocinio administrado y entrega única el 21 de diciembre de 2026. La ventana autorizada de 168 horas termina el 28 de diciembre a las 03:14:22 UTC. Para conocer el estado actual consultar [la política del comercio](https://sandbox.tollguard.dev/v1/sandbox). La [guía de la demo](../../apps/sandbox/README.md) incluye una comprobación sin gasto.
+The pilot completed a Standard purchase with managed sponsorship and a single delivery on December 21, 2026. The authorized window of 168 hours ends on December 28 at 03:14:22 UTC. For the current state, see [the merchant policy](https://sandbox.tollguard.dev/v1/sandbox). The [demo guide](../../apps/sandbox/README.md) includes a check that spends nothing.
 
-| Hito | Resultado y evidencia |
+| Milestone | Result and evidence |
 | --- | --- |
-| M14.1 | [Migración de PostgreSQL](amplify-m14-1.json) en us-east-2. Las tres identidades del piloto anterior recibieron ACCESS_DENIED en ambos entornos. |
-| M14.2 | [Comercio independiente](sandbox-merchant.json) con ofertas de prueba y admisión cerrada. Los valores quoteOnly y broadcast de ese archivo corresponden a esa etapa. |
-| M14.3 | [Coordinador](../../apps/worker/coordinator/worker.mjs) con reservas SQLite por wallet, alarmas y recuperación de respuestas perdidas. |
-| M14.4 | [Firmante privado](../../apps/signer/cloud-authority.mjs) con wallet dedicada y diario independiente. El sponsor pagó 459 microSTX con nonce 0. |
-| M14.5 | [Observador](../../apps/worker/coordinator/observer.mjs) con validación de la transferencia canónica y dos confirmaciones antes de entregar. |
-| M14.6 | [API del comercio](../../apps/worker/cloudflare/cloud-api.mjs) y [Worker público](../../apps/sandbox/worker.mjs). El comprador usa el SDK y una clave temporal sin API key. |
-| M14.7 | [Pruebas de fallos y límites](../../packages/protocol/test/cloud.test.mjs), [aislamiento por comercio](../../infra/amplify-api/test-sandbox.mjs) y [CI del piloto](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50720469502). |
-| M14.8 | [Compra, recibo resumido y retirada del túnel](cloud-purchase.json). La entrega devolvió 200 y el intento repetido devolvió 409 PAYMENT_REPLAY. |
+| M14.1 | [PostgreSQL migration](amplify-m14-1.json) in us-east-2. The three identities of the previous pilot received ACCESS_DENIED in both environments. |
+| M14.2 | [Independent merchant](sandbox-merchant.json) with test offers and closed admission. The quoteOnly and broadcast values in that file belong to that stage. |
+| M14.3 | [Coordinator](../../apps/worker/coordinator/worker.mjs) with SQLite reservations per wallet, alarms and recovery of lost responses. |
+| M14.4 | [Private signer](../../apps/signer/cloud-authority.mjs) with a dedicated wallet and an independent journal. The sponsor paid 459 microSTX with nonce 0. |
+| M14.5 | [Observer](../../apps/worker/coordinator/observer.mjs) with validation of the canonical transfer and two confirmations before delivering. |
+| M14.6 | [Merchant API](../../apps/worker/cloudflare/cloud-api.mjs) and [public Worker](../../apps/sandbox/worker.mjs). The buyer uses the SDK and a temporary key, without an API key. |
+| M14.7 | [Failure and limit tests](../../packages/protocol/test/cloud.test.mjs), [isolation per merchant](../../infra/amplify-api/test-sandbox.mjs) and [pilot CI](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50720469502). |
+| M14.8 | [Purchase, summarized receipt and tunnel removal](cloud-purchase.json). The delivery returned 200 and the repeated attempt returned 409 PAYMENT_REPLAY. |
 
-## Conciliación
+## Reconciliation
 
-El [pago previo de M13](../m13/agent-pass.json) consumió una compra y 479 microSTX el mismo día UTC. Ambos diarios de M14 contabilizan ese uso durante el día de transición. Con el pago nuevo suman 938 de 50.000 microSTX y dos compras para el pagador del piloto. Las dos wallets de patrocinio mantienen nonces independientes.
+The [earlier M13 payment](../m13/agent-pass.json) consumed one purchase and 479 microSTX on the same UTC day. Both M14 journals count that use during the transition day. With the new payment they add up to 938 of 50,000 microSTX and two purchases for the pilot payer. The two sponsorship wallets keep independent nonces.
 
-La primera solicitud de M14 quedó denegada sin txid ni gasto. El motivo exacto no quedó registrado. La segunda produjo [una transferencia de 125 sats en el bloque 1379177](https://explorer.hiro.so/txid/0xda3eb7cb404cea7c522be138cf24d321d2a606a57ec637aba19e925b91b38d39?chain=testnet). El saldo del pagador pasó de 9.125 a 9.000 sats. Tras un 503 de estado, la actualización asíncrona devolvió 200 con reconciling y después confirmed con 13 confirmaciones. La entrega permaneció en served.
+The first M14 request was denied with no txid and no spend. The exact reason was not recorded. The second one produced [a transfer of 125 sats in block 1379177](https://explorer.hiro.so/txid/0xda3eb7cb404cea7c522be138cf24d321d2a606a57ec637aba19e925b91b38d39?chain=testnet). The payer's balance went from 9,125 to 9,000 sats. After a 503 on status, the asynchronous update returned 200 with reconciling and later confirmed with 13 confirmations. The delivery stayed at served.
 
-Los registros describen pruebas históricas. El cierre de la ventana impide nuevas compras. Los permisos de servicio tienen su propio vencimiento. Los archivos contienen identificadores públicos y la huella del pase. La clave del comprador, los diarios privados y el contenido del pase quedan fuera de Git.
+The records describe historical tests. Closing the window prevents new purchases. The service permissions have their own expiry. The files contain public identifiers and the digest of the pass. The buyer's key, the private journals and the content of the pass stay out of Git.
 
-## M14.9 y M14.10 · Comprador del equipo
+## M14.9 and M14.10 · Team buyer
 
-[Resumen de Lucas](lucas-0.1.2.json) · [Transacción](https://explorer.hiro.so/txid/0xadad5403ec320a77cbbacce8d35f2b73fe9beac8bd4ffd2d492ade293783a0d4?chain=testnet) · [Release probada](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.2)
+[Lucas summary](lucas-0.1.2.json) · [Transaction](https://explorer.hiro.so/txid/0xadad5403ec320a77cbbacce8d35f2b73fe9beac8bd4ffd2d492ade293783a0d4?chain=testnet) · [Release tested](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.2)
 
-El 21 de diciembre de 2026 la wallet de Lucas pagó 125 sats en testnet. La traza interna por payId y la transacción coinciden en txId, nonce del sponsor 1 y comisión de 946 microSTX. El intento anterior quedó denegado antes de la transmisión. El motivo específico histórico sigue sin conocerse.
+On December 21, 2026 Lucas's wallet paid 125 sats on testnet. The internal trace by payId and the transaction agree on the txId, the sponsor nonce 1 and the fee of 946 microSTX. The previous attempt was denied before broadcast. Its specific reason is still unknown.
 
-El apartado buyerReport resume la sección 8 del informe del comprador. En Windows con Node 24.12.0 Lucas registró 182 pruebas unitarias aprobadas, 10/10 en nivel 1 y 9/9 en cada uno de los niveles 3 y 4. Observó 200, confirmed y served al recuperar la misma operación. El SDK detuvo un segundo intento local sin HTTP. El servidor rechazó otra solicitud firmada con 409 PAYMENT_REPLAY. La cadena demuestra el movimiento de sBTC. La entrega y el replay se atribuyen al informe del comprador. El original JSON y el video no se incluyen aquí.
+The buyerReport section summarizes section 8 of the buyer report. On Windows with Node 24.12.0, Lucas recorded 182 unit tests passed, 10/10 at level 1 and 9/9 at each of levels 3 and 4. Lucas observed 200, confirmed and served when recovering the same operation. The SDK stopped a second local attempt without HTTP. The server refused another signed request with 409 PAYMENT_REPLAY. The chain proves the sBTC movement. The delivery and the replay are attributed to the buyer report. The original JSON and the video are not included here.
 
-La recuperación se hizo con resume en 0.1.2 después de SETTLEMENT_UNCERTAIN. El cambio de espera de M14.10 se prueba en [regresiones locales](../../packages/sdk/test/buyer.test.mjs). Esta compra histórica no certifica la versión en desarrollo.
+The recovery was done with resume in 0.1.2 after SETTLEMENT_UNCERTAIN. The M14.10 change to waiting is tested in [local regressions](../../packages/sdk/test/buyer.test.mjs). This historical purchase does not certify the version in development.
 
-[Extracto de regresiones M14.10](m14-10-tests.log) ejecutadas con `pnpm test` en macOS. De 112 pruebas, 111 pasaron y se omitió la comprobación nativa de ACL de Windows. No se efectuó otra compra ni se repitió el conjunto de pruebas del comprador. Las pruebas de conciliación y errores usan transporte simulado, con firma de origen y diario local.
+[Extract of the M14.10 regressions](m14-10-tests.log), run with `pnpm test` on macOS. Of 112 tests, 111 passed and the native Windows ACL check was skipped. No other purchase was made and the buyer's test set was not repeated. The reconciliation and error tests use a simulated transport, with an origin signature and a local journal.
 
-## Compra del equipo con la versión 0.1.3
+## Team purchase with version 0.1.3
 
-[Evidencia original de Lucas](lucas-0.1.3.json) · [Transacción](https://explorer.hiro.so/txid/0x5cc30928f9c6b03a8ce1df4f913f1aa51c28b0ed238ba82c463dc02e993bad48?chain=testnet) · [Release probada](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.3)
+[Lucas's original evidence](lucas-0.1.3.json) · [Transaction](https://explorer.hiro.so/txid/0x5cc30928f9c6b03a8ce1df4f913f1aa51c28b0ed238ba82c463dc02e993bad48?chain=testnet) · [Release tested](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.3)
 
-El 24 de diciembre de 2026 la misma wallet pagó otros 125 sats en testnet, con el SDK 0.1.3 instalado desde npm en Windows y Node 24.12.0. El sponsor pagó 459 microSTX y el saldo STX del comprador no cambió. El comando `npm run demo` del kit del comprador hizo el recorrido completo en una sola ejecución:
+On December 24, 2026 the same wallet paid another 125 sats on testnet, with SDK 0.1.3 installed from npm on Windows and Node 24.12.0. The sponsor paid 459 microSTX and the buyer's STX balance did not change. The `npm run demo` command of the buyer kit did the whole path in a single run:
 
-1. Un GET anónimo recibió 402 con `private, no-store` y Vary.
-2. Un tope de 124 sats se rechazó con LIMIT_EXCEEDED, sin leer nonces ni firmar.
-3. Con una sola firma de la wallet, el estado pasó por pending, submitted, included con una confirmación y confirmed con dos.
-4. La entrega respondió 200 con `private, no-store` y Vary, y el estado quedó en served.
-5. El SDK detuvo un segundo intento con ALREADY_DELIVERED, sin HTTP. El servidor rechazó otra solicitud firmada con 409 PAYMENT_REPLAY.
+1. An anonymous GET received 402 with `private, no-store` and Vary.
+2. A cap of 124 sats was refused with LIMIT_EXCEEDED, without reading nonces or signing.
+3. With a single wallet signature, the status went through pending, submitted, included with one confirmation and confirmed with two.
+4. The delivery answered 200 with `private, no-store` and Vary, and the status ended at served.
+5. The SDK stopped a second attempt with ALREADY_DELIVERED, without HTTP. The server refused another signed request with 409 PAYMENT_REPLAY.
 
-El JSON es el archivo que escribió el kit, sin la vista previa del pase. La cadena demuestra el movimiento de sBTC y la comisión. Los estados, la entrega y el replay se atribuyen al informe del comprador. No se incluye traza interna del operador. Según el registro de despliegue del operador, el observador en servicio correspondía al commit [7c28c58](https://github.com/Tollguard-Agent/Tollguard-app/commit/7c28c58), posterior a la release. El kit del comprador no forma parte de este repositorio.
+The JSON is the file written by the kit, without the preview of the pass. The chain proves the sBTC movement and the fee. The states, the delivery and the replay are attributed to the buyer report. No internal operator trace is included. According to the operator's deployment record, the observer in service matched commit [7c28c58](https://github.com/Tollguard-Agent/Tollguard-app/commit/7c28c58), later than the release. The buyer kit is not part of this repository.

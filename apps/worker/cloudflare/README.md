@@ -1,20 +1,20 @@
-# Workers privados de testnet
+# Private testnet Workers
 
-Desde la raíz, compilar con `pnpm build` y probar con
+From the root, build with `pnpm build` and test with
 `node --test tests/cloudflare-private.test.mjs`.
-Con Wrangler 4 ejecutar `wrangler deploy --dry-run -c apps/worker/cloudflare/observer.jsonc`
-y repetir para `sponsor.jsonc`. El despliegue en Cloudflare se hace por separado del de Amplify.
+With Wrangler 4, run `wrangler deploy --dry-run -c apps/worker/cloudflare/observer.jsonc`
+and repeat for `sponsor.jsonc`. The Cloudflare deployment is done separately from the Amplify one.
 
-Los dos servicios carecen de entrada HTTP, URL de preview y cron. Antes de
-activar eventos, implementar y validar los enlaces privados de servicio RPC.
+Both services have no HTTP entry, preview URL or cron. Before
+enabling events, implement and validate the private RPC service bindings.
 
-* El observador procesa una compra por evento. OBSERVATIONS proporciona
-  due, read y save con las revisiones y fechas del almacén de PostgreSQL.
-* El procesador solo concilia un intento previo. JOBS proporciona nextRecovery,
-  claim, update y retry. nextRecovery debe filtrar por operador, sponsor y modalidad
-  y elegir solo trabajos pendientes de conciliación. AUTHORITY proporciona
-  lookup y reconcile. El despliegue debe fijar OPERATOR_ID, MODE y SPONSOR
-  e inyectar VAULT_KEY como secreto. No admite firma ni transmisión.
+* The observer processes one purchase per event. OBSERVATIONS provides
+  due, read and save with the revisions and dates of the PostgreSQL store.
+* The processor only reconciles an earlier attempt. JOBS provides nextRecovery,
+  claim, update and retry. nextRecovery must filter by operator, sponsor and mode
+  and pick only jobs pending reconciliation. AUTHORITY provides
+  lookup and reconcile. The deployment must set OPERATOR_ID, MODE and SPONSOR
+  and inject VAULT_KEY as a secret. It does not allow signing or broadcasting.
 
-No usar el token administrativo de Amplify en los Workers. Probar el aislamiento
-por comercio, caducidad de leases y reintentos antes de programar los eventos.
+Do not use the Amplify administrative token in the Workers. Test the isolation
+per merchant, lease expiry and retries before scheduling the events.

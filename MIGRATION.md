@@ -1,17 +1,17 @@
-# De StacksAgent a Tollguard
+# From StacksAgent to Tollguard
 
-Tollguard se construye desde cero en `Tollguard-Agent/Tollguard-app`. El equipo definirá la primera versión del SDK, la API y los contratos Clarity sin importar código previo. El desarrollo puede avanzar mientras se resuelve la redirección de M1.
+Tollguard is built from scratch in `Tollguard-Agent/Tollguard-app`. The team will define the first version of the SDK, the API and the Clarity contracts without importing earlier code. Development can move forward while the M1 redirect is being resolved.
 
-## Redirección contractual · Lucas
+## Contractual redirect · Lucas
 
-1. El [repositorio histórico](https://github.com/zzzbedream/stacksagent-pay/tree/f62caede21884a8eb3211b6b21ca591f64b586ef) ya está identificado. Tratar `zzzbedream/stacksagent-pay` como candidato principal a la redirección hacia `zzzbedream/tollguard`. Confirmar con Lucas antes de ocupar el destino.
-2. Si se confirma la ruta histórica, renombrar ese repositorio en GitHub, preservar su historial y preparar una PR para incorporar el árbol nuevo sin arrastrar dependencias del anterior. Revisar archivos residuales, integraciones y permisos antes de publicar. Mantener el repositorio de trabajo separado hasta acordar el traslado.
-3. Verificar la URL acordada con `curl -IL` y comprobar que `git ls-remote` resuelve el mismo SHA en ambas rutas. Adjuntar resultados a la release. Mantener libre el nombre anterior.
+1. The [historical repository](https://github.com/zzzbedream/stacksagent-pay/tree/f62caede21884a8eb3211b6b21ca591f64b586ef) is already identified. Treat `zzzbedream/stacksagent-pay` as the main candidate for the redirect to `zzzbedream/tollguard`. Confirm with Lucas before taking the destination.
+2. If the historical path is confirmed, rename that repository on GitHub, preserve its history and prepare a PR that brings in the new tree without carrying over dependencies from the old one. Review leftover files, integrations and permissions before publishing. Keep the working repository separate until the move is agreed.
+3. Check the agreed URL with `curl -IL` and confirm that `git ls-remote` resolves the same SHA on both paths. Attach the results to the release. Keep the previous name free.
 
-## Marca y distribución · Cristian
+## Brand and distribution · Cristian
 
-- Usar Tollguard y el scope `@tollguard-stacks` desde la primera versión. Actualizar origin, enlaces e integraciones cuando Lucas confirme el destino.
-- Ejecutar `pnpm check:brand` en local y CI. El control revisa archivos de texto del repositorio, incluidos los nuevos sin seguimiento. Este documento es la única excepción.
-- Verificar por separado los tarballs, los metadatos npm, la documentación publicada y el dashboard.
+- Use Tollguard and the `@tollguard-stacks` scope from the first version. Update origin, links and integrations when Lucas confirms the destination.
+- Run `pnpm check:brand` locally and in CI. The check reviews the text files in the repository, including new untracked ones. This document is the only exception.
+- Verify the tarballs, the npm metadata, the published documentation and the dashboard separately.
 
-[Guía de GitHub para renombrar repositorios](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository)
+[GitHub guide to renaming repositories](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository)

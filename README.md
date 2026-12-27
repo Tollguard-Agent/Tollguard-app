@@ -35,7 +35,7 @@ Run `pnpm dashboard` to browse the four pilot purchases on testnet. Its [private
 
 [Architecture](docs/architecture/README.md) · [06 · M1 implementation](docs/architecture/06-implementation.md) · [Integration guide](docs/integracion.md) · [npm release process](docs/npm-release.md) · [Evidence](evidence/m1/README.md) · [Dependencies](docs/OSS.md) · [Name and redirect](MIGRATION.md) · [Apache-2.0 license](LICENSE) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
-This README, the dashboard guide and the four npm package READMEs are in English. The other READMEs and the documents under `docs/` and `evidence/` are in Spanish.
+The READMEs, the M1 matrix, the evidence guides and the integration guides are in English. The architecture documents and the milestone reports under `docs/` are still in Spanish.
 
 ## Development
 

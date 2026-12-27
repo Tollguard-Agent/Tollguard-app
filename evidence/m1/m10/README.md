@@ -1,44 +1,44 @@
-# M10 · Entregable 9 de M1
+# M10 · M1 deliverable 9
 
-Ejecución del 20 de diciembre de 2026. Cada log incluye la revisión base y huellas SHA-256 de los archivos de prueba y configuración locales. La revisión base por sí sola no incluye estos cambios. Se usaron firmas efímeras, PostgreSQL local, servicios reales del monorepo y un nodo Stacks simulado. Las respuestas HTTP de nginx y Cloudflare se midieron en sus respectivos proxies. No hubo pagos nuevos en testnet.
+Run of December 20, 2026. Each log includes the base revision and SHA-256 digests of the local test and configuration files. The base revision alone does not include these changes. The run used ephemeral signatures, local PostgreSQL, real services from the monorepo and a simulated Stacks node. The nginx and Cloudflare HTTP responses were measured at their respective proxies. There were no new payments on testnet.
 
-| Salida | Casos | Comprobación |
+| Output | Cases | Check |
 | --- | ---: | --- |
-| [Origen](origin.log) | 8 | Dos lecturas del control generan trazas distintas |
-| [nginx 1.30.9](nginx.log) | 8 | 8 MISS y 8 HIT de control, 120 BYPASS protegidos |
-| [Cloudflare](cloudflare.log) | 8 | 8 MISS y 8 HIT de control, 120 DYNAMIC protegidos con CF-Ray |
-| [Replay y fallas](resilience.log) | 17 | Concurrencia, firmas, transmisión, observación, entrega y restauración |
+| [Origin](origin.log) | 8 | Two reads of the control produce different traces |
+| [nginx 1.30.9](nginx.log) | 8 | 8 MISS and 8 HIT on the control, 120 protected BYPASS |
+| [Cloudflare](cloudflare.log) | 8 | 8 MISS and 8 HIT on the control, 120 protected DYNAMIC with CF-Ray |
+| [Replay and failures](resilience.log) | 17 | Concurrency, signatures, broadcast, observation, delivery and restoration |
 
-## Cómo leer las trazas
+## How to read the traces
 
-Cada combinación de Express o Hono, Standard o Strict y Managed o BYOS inicia una compra nueva. El SDK firma para el origen lógico de prueba `https://merchant.example`. El transporte usa el destino de cada ensayo. El control CSS aleatorio se solicita dos veces. Para los proxies se exige que ambas respuestas compartan la traza del origen y que la segunda sea HIT. En las rutas protegidas cada traza debe ser nueva, con `private, no-store`, Vary previo y dimensiones de pago.
+Each combination of Express or Hono, Standard or Strict, and Managed or BYOS starts a new purchase. The SDK signs for the logical test origin `https://merchant.example`. The transport uses the destination of each rehearsal. The random CSS control is requested twice. For the proxies, both responses must share the origin trace and the second one must be a HIT. On protected routes every trace must be new, with `private, no-store`, the earlier Vary and the payment dimensions.
 
-Se verifica descubrimiento 402, oferta 402, admisión 202, estado autenticado 200, entrega 200 y cuatro replays concurrentes 409 con pruebas frescas. Después de la entrega se comprueban otro cliente, GET condicional, query y estado privado sin prueba. El marcador de contenido y el recibo solo pueden aparecer en la entrega. La última línea JSON de cada caso exige una firma por parte, una transmisión simulada y una ejecución. La prueba de tamaño usa una cabecera sintética inválida de 12 KiB (400) y otra de un byte más (431). Los tamaños de firmas válidas se registran por separado.
+The run checks the discovery 402, the offer 402, the admission 202, the authenticated status 200, the delivery 200 and four concurrent 409 replays with fresh proofs. After the delivery it checks another client, a conditional GET, a query and the private status without a proof. The content marker and the receipt may only appear in the delivery. The last JSON line of each case requires one signature per party, one simulated broadcast and one execution. The size test uses an invalid synthetic header of 12 KiB (400) and another one byte longer (431). The sizes of valid signatures are recorded separately.
 
-Las carreras locales de 32 solicitudes entre Express y Hono producen un éxito y 31 conflictos. La prueba de 100 solicitudes entre dos réplicas del facilitador produce una ejecución y 99 conflictos. Los fallos incluyen respuesta de firma perdida, reinicio del firmante, difusión incierta, nodo caído, reorganización y reserva perdida.
+The local races of 32 requests between Express and Hono produce one success and 31 conflicts. The test of 100 requests between two facilitator replicas produces one execution and 99 conflicts. The failures include a lost signing response, a signer restart, an uncertain broadcast, a node that is down, a reorganization and a lost reservation.
 
-La restauración copia únicamente las filas necesarias de una operación sintética antes de la entrega. El servicio recibe 503 mientras PostgreSQL niega la conexión. Se recupera la fila de entrega desde la fuente sobreviviente y se verifica su vínculo con la transacción antes de habilitar la réplica. La misma compra devuelve 409. El log registra la ventana de pérdida simulada y el tiempo de recuperación en milisegundos. Este ensayo depende de evidencia externa disponible y no demuestra una recuperación completa ante pérdida de ambas copias.
+The restoration copies only the rows needed for one synthetic operation before the delivery. The service receives 503 while PostgreSQL refuses the connection. The delivery row is recovered from the surviving source, and its link to the transaction is verified before the replica is enabled. The same purchase returns 409. The log records the simulated loss window and the recovery time in milliseconds. This rehearsal depends on external evidence being available. It does not demonstrate a full recovery if both copies are lost.
 
-## Reproducción
+## Reproduction
 
-Con Node 24, pnpm, Docker Desktop, OpenSSL y los puertos locales 18931 y 18932 libres, ejecutar desde la raíz:
+With Node 24, pnpm, Docker Desktop, OpenSSL and the local ports 18931 and 18932 free, run from the root:
 
 ```sh
 pnpm test:m10
 ```
 
-El comando prepara PostgreSQL, compila, ejecuta las pruebas locales y retira el [proxy Docker](../../../infra/nginx/compose.yaml) al finalizar. La [configuración nginx](../../../infra/nginx/nginx.conf) permite caché únicamente en el control. PostgreSQL de desarrollo permanece activo. La base aislada se elimina en el bloque de limpieza del ensayo.
+The command prepares PostgreSQL, builds, runs the local tests and removes the [Docker proxy](../../../infra/nginx/compose.yaml) at the end. The [nginx configuration](../../../infra/nginx/nginx.conf) allows caching only on the control. The development PostgreSQL stays active. The isolated database is removed in the cleanup block of the rehearsal.
 
-Para repetir el CDN se requiere autorización y un túnel activo exclusivo de pruebas con [estas rutas](../../../infra/cloudflare/m10.yml). No apuntar un dominio productivo. Ejecutar por separado, sin otra suite ocupando el puerto del comercio.
+Repeating the CDN test requires authorization and an active tunnel used only for tests, with [these routes](../../../infra/cloudflare/m10.yml). Do not point a production domain at it. Run it separately, with no other suite using the merchant port.
 
 ```sh
 pnpm test:m10 cloudflare
 ```
 
-En esta ejecución el DNS local conservaba NXDOMAIN. Se resolvió únicamente dev-app.tollguard.dev con 1.1.1.1 dentro del proceso de prueba, manteniendo HTTPS y validación del certificado. Se usó el comportamiento observado de la zona, sin instalar reglas de caché personalizadas. Al terminar, la consulta DNS de gestión confirmó cero registros para el nombre y cloudflared confirmó la eliminación del túnel temporal. Se eliminaron el certificado y las credenciales locales del túnel.
+In this run the local DNS kept an NXDOMAIN. Only dev-app.tollguard.dev was resolved with 1.1.1.1 inside the test process, keeping HTTPS and certificate validation. The run used the observed behavior of the zone, without installing custom cache rules. At the end, the management DNS query confirmed zero records for the name, and cloudflared confirmed that the temporary tunnel was deleted. The certificate and the local tunnel credentials were deleted.
 
-Los logs registran estados y tamaños sin incluir firmas, tokens ni cuerpos. Una ejecución fallida no sustituye la última salida aprobada del grupo. Verificar la fecha antes de adjuntar las evidencias a una release.
+The logs record states and sizes without signatures, tokens or bodies. A failed run does not replace the last approved output of the group. Check the date before attaching the evidence to a release.
 
-## Independencia y migración
+## Independence and migration
 
-La [ejecución complementaria](independence.log) incluye 13 pruebas, con casos compartidos con las suites anteriores. No sumar los recuentos como casos únicos. Se instaló una copia limpia del código sin metadatos Git mediante `pnpm install --offline --ignore-scripts --frozen-lockfile` con dependencias disponibles en la caché local y se compiló con `pnpm build`. Se reutilizó PostgreSQL de pruebas y se generaron bases temporales para los destinos. El campo base es nulo por la ausencia de Git. Las huellas identifican los archivos comprobados. Ver [procedimiento y límites](../../../docs/M10-independencia.md).
+The [complementary run](independence.log) includes 13 tests, with cases shared with the earlier suites. Do not add up the counts as unique cases. A clean copy of the code without Git metadata was installed with `pnpm install --offline --ignore-scripts --frozen-lockfile`, using dependencies available in the local cache, and built with `pnpm build`. The test PostgreSQL was reused and temporary databases were generated for the destinations. The base field is null because there is no Git. The digests identify the files that were checked. See [procedure and limits](../../../docs/M10-independencia.md).
