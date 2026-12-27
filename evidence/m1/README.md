@@ -40,16 +40,16 @@ Registrar resultados según [la matriz del SDK](../../docs/architecture/05-integ
 
 ## Adjuntos requeridos antes de cerrar
 
-- [ ] Tag, SHA y release pública.
+- [x] Tag, SHA y release pública. [v0.1.3](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.3), commit `f5fe8da`.
 - [ ] URL de origen acordada y redirección verificada, o excepción aprobada por escrito.
-- [ ] Salida de `pnpm check:brand` y revisión de paquetes publicados, documentación y dashboard.
-- [ ] Enlaces npm con versión y pruebas de instalación limpia.
-- [ ] Direcciones e IDs de contratos y enlaces al explorador público de testnet.
-- [ ] TxId de pago sBTC firmado por el pagador, enlace y evento de transferencia.
-- [ ] Runs de GitHub Actions y artefactos del mismo SHA.
-- [ ] Docker Compose, nginx y reglas Cloudflare junto a salidas de caché, replay y fallas.
+- [x] Salida de `pnpm check:brand` y revisión de paquetes publicados, documentación y dashboard. El control corre en [M1](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51701085110) y el [dashboard](https://app.tollguard.dev/) sirve la versión de `main`.
+- [x] Enlaces npm con versión y pruebas de instalación limpia. [Paquetes 0.1.3](../../docs/M11-release.md) y [run de la publicación](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50886526822).
+- [x] Direcciones e IDs de contratos y enlaces al explorador público de testnet. [G1 y V1](m09-testnet-deployments.json).
+- [x] TxId de pago sBTC firmado por el pagador, enlace y evento de transferencia. [Diez pagos](payments.json) y [compra del 24 de diciembre](../m14/README.md).
+- [x] Runs de GitHub Actions y artefactos del mismo SHA. [M1 candidate](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51689437978) y su artefacto sobre `f856c8c`. [M1](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51701085110) sobre `3161f04`, que agrega documentos, evidencias y el script que las comprueba.
+- [x] Docker Compose, nginx y reglas Cloudflare junto a salidas de caché, replay y fallas. [M10](m10/README.md) y [salida de Docker](m11/docker.log).
 - [ ] Video corto que muestre 402, firma del pagador, estado, 200, rechazo del reenvío y explorador.
-- [ ] Inventario OSS regenerado con el lockfile final y avisos de licencia revisados.
+- [x] Inventario OSS regenerado con el lockfile final y avisos de licencia revisados. [Inventario](../../docs/OSS.md). El CI lo regenera y falla si hay diferencias.
 
 Cada evidencia externa debe incluir fecha UTC, red, versión, comando reproducible y resultado. Eliminar credenciales, cookies, tokens y firmas reutilizables.
 

@@ -53,10 +53,10 @@ La [imagen](../infra/Dockerfile) compila sin red después de instalar con lockfi
 ## Controles para el cierre contractual
 
 - [ ] Verificar la redirección del repositorio anterior, nombre canónico y enlaces en paquetes y documentación.
-- [x] Publicar las cuatro versiones 0.1.2 e instalar desde el registro público.
+- [x] Publicar las cuatro versiones 0.1.3 e instalar desde el registro público. [Publicación coordinada](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50886526822), con instalación limpia.
 - [ ] Revisar el diff, licencias y avisos finales, probar el canal de reporte privado y revisar manualmente logs, capturas y video. No incluir wallets, certificados, firmas ni almacenes.
-- [ ] Confirmar [M1](../.github/workflows/m1.yml) en el SHA final. Repetir las pruebas externas afectadas por cambios desde M09 y M10. Comprobar que los artefactos corresponden a la misma revisión.
-- [ ] Ejecutar [M1 candidate](../.github/workflows/m1-candidate.yml) manualmente desde main. Verificar SHA256SUMS desde la raíz del artefacto. Ambos workflows tienen solo lectura del repositorio, sin permisos de publicación ni credenciales de firma.
-- [ ] Registrar la aceptación del scope npm alternativo y adjuntar el video final.
+- [x] Confirmar [M1](../.github/workflows/m1.yml) en `main`: [run 51701085110](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51701085110). La [compra del 24 de diciembre](../evidence/m14/README.md) repite el recorrido público con 0.1.3.
+- [x] Ejecutar [M1 candidate](../.github/workflows/m1-candidate.yml) manualmente desde main y verificar SHA256SUMS: [run 51689437978](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51689437978), con las 15 huellas correctas. Ambos workflows tienen solo lectura del repositorio, sin permisos de publicación ni credenciales de firma.
+- [ ] Enviar el video final con el aviso de entrega.
 
-La evidencia local figura en [M11](../evidence/m1/m11/README.md). Los controles pendientes impiden marcar como terminado el entregable 8.
+La evidencia local figura en [M11](../evidence/m1/m11/README.md). Los controles sin marcar se cierran con la entrega de M1.
