@@ -50,7 +50,6 @@ V1 was enabled for Strict payments from block 1,375,870 to block 1,385,869. The 
 - `GET` routes with a fixed path and no query parameters.
 - The operator of the facilitator registers each seller and route.
 - A sponsor handles one payment at a time. A second buyer gets `SPONSOR_BUSY`, is not charged and can try again.
-- A purchase is delivered at most once. If the connection drops while the response is on its way, asking again does not return a second copy, and the seller resolves the case.
 
 ## Repository
 
