@@ -33,7 +33,7 @@ Run `pnpm dashboard` to browse the four pilot purchases on testnet. Its [private
 | [apps/dashboard](apps/dashboard/README.md) | Testnet ledger, private inspection through the SDK and JSON export. |
 | `infra/` | Environment design and infrastructure tests. |
 
-[Architecture](docs/architecture/README.md) · [06 · M1 implementation](docs/architecture/06-implementation.md) · [Integration guide](docs/integracion.md) · [npm release process](docs/npm-release.md) · [Evidence](evidence/m1/README.md) · [Dependencies](docs/OSS.md) · [Name and redirect](MIGRATION.md) · [Apache-2.0 license](LICENSE) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+[Architecture](docs/architecture/README.md) · [06 · M1 technical decisions](docs/architecture/06-implementation.md) · [Integration guide](docs/integracion.md) · [npm release process](docs/npm-release.md) · [Evidence](evidence/m1/README.md) · [Dependencies](docs/OSS.md) · [Name and redirect](MIGRATION.md) · [Apache-2.0 license](LICENSE) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
 The READMEs, the M1 matrix, the dependency inventory, the evidence guides and the integration guides are in English. The other documents under `docs/`, including the architecture and the milestone reports, are still in Spanish.
 

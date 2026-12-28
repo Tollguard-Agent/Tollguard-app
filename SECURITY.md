@@ -4,7 +4,7 @@ M1 is an experimental candidate for Stacks testnet. Do not use production keys, 
 
 ## Private report
 
-Use the repository's Security tab and its private reporting option, if it is enabled. If it does not appear, ask the maintainer for a private channel through a means you have already verified before you send technical details. Do not open a public issue with the reproduction. Before the release, check that the channel is enabled and attended.
+Open the repository's **Security** tab and choose [Report a vulnerability](https://github.com/Tollguard-Agent/Tollguard-app/security/advisories/new). Only the maintainers can read the report. Do not open a public issue with the reproduction. If the option does not appear, ask the maintainers for a private channel before you send technical details.
 
 State the version or commit, the component, the impact, the minimal steps with synthetic data, and the expected and observed results. Leave out keys, SQLite files, tokens, signatures, certificates, cookies, attachments with secrets and full HTTP traces. Replace private identifiers with made-up values.
 

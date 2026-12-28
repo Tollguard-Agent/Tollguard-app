@@ -1,5 +1,7 @@
 # 07 · Compras de agentes mediante MCP
 
+> **Design document, written before the implementation (December 2026), in Spanish.** For the current status see the [M1 matrix](../M1.md). El estado actual está en la [matriz de M1](../M1.md).
+
 **Decisión propuesta para M2.** Probar un servidor local de herramientas sobre el SDK de Node 24 con Stacks testnet. La primera versión solo consultaría el catálogo y el estado. Este documento evalúa el diseño. Todavía no hay servidor, paquete npm ni herramientas instalables.
 
 ## Cuándo aporta valor
@@ -7,7 +9,7 @@
 | Integración | Elegirla cuando | Coste específico |
 |---|---|---|
 | SDK directo | El equipo controla el código Node y la wallet del agente | Cada cliente implementa su interfaz de compra |
-| MCP local por stdio | Lucas o un comercio quieren que distintos asistentes usen el mismo comprador y diario | Distribución local, control del proceso, compatibilidad con cada cliente y aprobación externa |
+| MCP local por stdio | Un equipo o un comercio quieren que distintos asistentes usen el mismo comprador y diario | Distribución local, control del proceso, compatibilidad con cada cliente y aprobación externa |
 | MCP remoto por Streamable HTTP | Un integrador necesita compartir herramientas alojadas | Aislamiento por cliente, autorización, continuidad de sesión y un firmante externo. Posponer hasta resolver estos requisitos |
 
 El comercio conserva Express o Hono, su API y el flujo HTTP de Tollguard. El adaptador vive junto al comprador. Reutiliza el SDK, el diario SQLite cifrado y una wallet que solo firma el origen. El sponsor conserva su rol. El operador no recibe la clave de gasto. La ausencia de API key del comprador no concede acceso al diario. Un servicio remoto necesitaría su propia autorización.

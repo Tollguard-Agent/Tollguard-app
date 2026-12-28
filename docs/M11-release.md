@@ -1,6 +1,6 @@
 # M11 · Testnet distribution
 
-[Release v0.1.2](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.2) matches commit `642cb9e55e766aa32e8be44357d968a4ba5aa6de`. The [CI on main](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50728821197) and the [coordinated publication with a clean install](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50729232774) passed. The M11 evidence for 0.1.0 is kept as background. Version 0.1.3 adds the M14.10 reconciliation and messages. See the [coordinated release](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.3) to check its availability. The [integration guide](integracion.md) explains the roles of agent, merchant, operator and sponsor.
+The current release is [v0.1.3](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.3), on commit `f5fe8da4eb8251a6ddea7c4885a71832a039cac2`. Its [coordinated publication with a clean install](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50886526822) passed. It adds the M14.10 reconciliation and messages. The previous one, [v0.1.2](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.2), matches commit `642cb9e55e766aa32e8be44357d968a4ba5aa6de`, with its [CI](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50728821197) and its [publication](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50729232774). The M11 evidence for 0.1.0 is kept as background. The [integration guide](integracion.md) explains the roles of agent, merchant, operator and sponsor.
 
 The [publication guide](npm-release.md) explains the rehearsals, the approval and the update process for the four packages.
 
@@ -13,7 +13,7 @@ The [publication guide](npm-release.md) explains the rehearsals, the approval an
 | [@tollguard-stacks/express](https://www.npmjs.com/package/@tollguard-stacks/express/v/0.1.3) | Adapter for Express 5. |
 | [@tollguard-stacks/hono](https://www.npmjs.com/package/@tollguard-stacks/hono/v/0.1.3) | Adapter for Hono 4. |
 
-Changesets keeps the four versions together. The rest of the monorepo stays private on npm. The development name of the repository stays in the metadata until the rename is verified. The owners approved [Apache-2.0](../LICENSE) for their own code, contracts and documentation. Each package keeps the full license text. External dependencies keep their own licenses and notices. The inventory in [Markdown](OSS.md) and [CSV](OSS.csv) is generated from the installed tree of the lockfile. The inventory of a base image, or of a consumer with other versions, may differ.
+Changesets keeps the four versions together. The rest of the monorepo stays private on npm. The package metadata points to this repository. The owners approved [Apache-2.0](../LICENSE) for their own code, contracts and documentation. Each package keeps the full license text. External dependencies keep their own licenses and notices. The inventory in [Markdown](OSS.md) and [CSV](OSS.csv) is generated from the installed tree of the lockfile. The inventory of a base image, or of a consumer with other versions, may differ.
 
 ## Verify the public version
 
@@ -50,13 +50,12 @@ npm install --ignore-scripts "$TG"/*.tgz express@5 hono@4
 
 The [image](../infra/Dockerfile) builds without network access after installing from the lockfile. It includes migrations and production dependencies. It starts the API by default. For the separate processes, choose the commands `node apps/worker/dist/main.js`, `node apps/worker/dist/observe-main.js` and `node apps/signer/dist/main.js`. Provision the secrets of each role outside the image. An isolated module import does not certify a production deployment.
 
-## Checks for the contractual closing
+## M1 closing checks
 
-- [ ] Verify the redirect of the previous repository, the canonical name and the links in packages and documentation.
+- [ ] Redirect of the previous repository URL. Row 1 of the [M1 matrix](M1.md) keeps its status.
 - [x] Publish the four 0.1.3 versions and install them from the public registry. [Coordinated publication](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50886526822), with a clean install.
-- [ ] Review the diff, the licenses and the final notices, test the private report channel, and manually review logs, screenshots and video. Do not include wallets, certificates, signatures or stores.
+- [x] Enable the [private report channel](../SECURITY.md) of the repository, and check the links, the package metadata and the full history for secrets.
 - [x] Confirm [M1](../.github/workflows/m1.yml) on `main`: [run 51701085110](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51701085110). The [December 24 purchase](../evidence/m14/README.md) repeats the public path with 0.1.3.
 - [x] Run [M1 candidate](../.github/workflows/m1-candidate.yml) manually from main and verify SHA256SUMS: [run 51689437978](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51689437978), with all 15 digests correct. Both workflows only have read access to the repository, with no publication permissions or signing credentials.
-- [ ] Send the final video with the delivery notice.
 
-The local evidence is in [M11](../evidence/m1/m11/README.md). The unchecked items close with the M1 delivery.
+The local evidence is in [M11](../evidence/m1/m11/README.md). The short video goes with the delivery notice.

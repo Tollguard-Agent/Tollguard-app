@@ -1,4 +1,4 @@
-# Proposed infrastructure for M1
+# Infrastructure for M1
 
 The [M10 rehearsal](../evidence/m1/m10/README.md) used a temporary Cloudflare tunnel that has since been retired. Keep the public site separate from the API test traffic.
 
@@ -6,7 +6,7 @@ The [M10 rehearsal](../evidence/m1/m10/README.md) used a temporary Cloudflare tu
 |---|---|---|
 | GitHub | PRs, CI without signing secrets, artifacts by SHA and a tagged release | Run M1 on the integration branch and link the run |
 | AWS Amplify Gen 3 | Preview of the dashboard and documentation in the `tollguard-dev` project, selected region `us-east-2` | Check availability and plan before creating resources. Promote only after validating the preview |
-| Cloudflare | Lucas enables the domain and the test subdomain. Apply a cache bypass on payment, status and protected resource routes | Keep the exported rules, the headers and the origin counter |
+| Cloudflare | Domain and test subdomain, with a cache bypass on payment, status and protected resource routes | Keep the exported rules, the headers and the origin counter |
 | nginx + Docker | Local proxy in front of Express and Hono, with caching enabled on a control route | Store the compose file, configuration, versions, requests, states and logs |
 
 ## Validation matrix

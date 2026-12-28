@@ -35,16 +35,15 @@ Operation 001 was rejected without broadcast. Operation 002 ended as served. For
 - Each SQLite journal enforces 10,000 microSTX per payment, 50,000 per day and two purchases per payer and UTC day. The fee includes a 10% margin over the estimate, rounded up and limited to 10,000 microSTX. On December 21 the M13 purchase and its fee of 479 microSTX are deducted. The nonce starts at zero with the new wallet.
 - If the signing acknowledgment fails, the journal is queried. For an uncertain submission, the txid is observed. Never delete a reservation or rebroadcast by hand to clear a queue. An ambiguous case may require manual reconciliation.
 - To pause, disable `accepting` in this merchant's sandbox_routes row. Keep the journals, the observation and the recovery route. The automatic closing in migration 20261221033000 prevents issuing offers, admitting, starting a signature or starting a broadcast after 168 hours. Do not renew the window with a redeployment.
-- M13 is retired. Keep the local processes of the old sponsor turned off. Its historical data stays separate. The Mac only takes part when it acts as the pilot buyer.
 
-## Script for recording the real case
+## Walk through a recorded purchase
 
 1. Show the price with GET /agent-pass and the refusal of a cap of 124 sats with the public rehearsal.
 2. Open the [purchase evidence](../../evidence/m14/cloud-purchase.json). The buyer's SDK signed the payment of 125 sats. The sponsor paid 459 microSTX for the fee.
 3. Show the [transfer in the explorer](https://explorer.hiro.so/txid/0xda3eb7cb404cea7c522be138cf24d321d2a606a57ec637aba19e925b91b38d39?chain=testnet) and the two confirmations recorded when the pass was granted. The evidence is historical.
 4. On the pilot machine, run `node --use-system-ca apps/signer/demo-agent.mjs verify 002 cloud`. The live check must show served and PAYMENT_REPLAY with HTTP 409. When the chain data is more than 30 seconds old, the status may show reconciling during the update. Query the status again. A delivery proof expires seven days after the operation closes.
 
-The agent allows moving from a failed attempt to the next one only if the signed query confirms failed with no txid, no incident and no delivery. Keep the same journal. To record this purchase, avoid running buy again.
+The agent allows moving from a failed attempt to the next one only if the signed query confirms failed with no txid, no incident and no delivery. Keep the same journal.
 
 ## M14.9 · Diagnosis without rebroadcast
 

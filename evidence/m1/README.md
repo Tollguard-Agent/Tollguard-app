@@ -32,24 +32,25 @@
 
 ## Execution record
 
-Follow [06 · Implementation plan](../../docs/architecture/06-implementation.md). Keep the 78 design rehearsals, the 16 integration combinations and the four planned public runs separate. For each case, note the ID, environment, UTC date, SHA, versions, command, expected and observed results, verdict and attachment hash. The preliminary logs do not prove these tests.
+The parameters of the pilot come from [06 · M1 technical decisions](../../docs/architecture/06-implementation.md). The design rehearsals, the integration combinations and the public runs are kept separate. A new record notes the ID, environment, UTC date, SHA, versions, command, expected and observed results, verdict and attachment hash. The preliminary logs do not prove these tests.
 
 ## Sponsorship coverage
 
 Record results following [the SDK matrix](../../docs/architecture/05-integration.md) by settlement mode, fee arrangement, framework and immediate or 202 response. Tell local evidence apart from public evidence. Identify the payer, the effective sponsor, the STX cost and the proof txId for Managed and BYOS. Include the rejection of Self-Paid without asking for a signature. Remove internal identifiers, credentials and delivery proofs.
 
-## Attachments required before closing
+## M1 attachments
 
 - [x] Public tag, SHA and release. [v0.1.3](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.3), commit `f5fe8da`.
-- [ ] Agreed origin URL and verified redirect, or an exception approved in writing.
+- [ ] Redirect of the previous repository URL. Row 1 of the [M1 matrix](../../docs/M1.md) keeps its status.
 - [x] Output of `pnpm check:brand` and review of the published packages, documentation and dashboard. The check runs in [M1](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51701085110) and the [dashboard](https://app.tollguard.dev/) serves the `main` version.
 - [x] npm links with version and clean install tests. [0.1.3 packages](../../docs/M11-release.md) and [publication run](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50886526822).
 - [x] Contract addresses and IDs, and links to the public testnet explorer. [G1 and V1](m09-testnet-deployments.json).
 - [x] TxId of an sBTC payment signed by the payer, with its link and transfer event. [Ten payments](payments.json) and [December 24 purchase](../m14/README.md).
 - [x] GitHub Actions runs and artifacts from the same SHA. [M1 candidate](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51689437978) and its artifact on `f856c8c`. [M1](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51701085110) on `3161f04`, which adds documents, evidence and the script that checks them.
 - [x] Docker Compose, nginx and Cloudflare rules, with cache, replay and failure outputs. [M10](m10/README.md) and [Docker output](m11/docker.log).
-- [ ] Short video showing the 402, the payer's signature, the status, the 200, the refused replay and the explorer.
 - [x] OSS inventory regenerated with the final lockfile, and license notices reviewed. [Inventory](../../docs/OSS.md). CI regenerates it and fails if there are differences.
+
+The short video goes with the delivery notice. It shows the 402, the payer's signature, the status, the 200, the refused replay and the explorer.
 
 Each piece of external evidence must include the UTC date, the network, the version, a reproducible command and the result. Remove credentials, cookies, tokens and reusable signatures.
 
@@ -57,7 +58,7 @@ Each piece of external evidence must include the UTC date, the network, the vers
 
 [General tests](m05-tests.log) and [PostgreSQL](m05-postgres.log) with `pnpm test` and `pnpm test:db`. With real local signatures and a simulated chain, they check depths 1 and 2, invalid receipts, unavailability, expiry, forks, SDK recovery and a lost response. The race on two replicas produces one execution and 99 conflicts. A lost reservation prevents running the resource again.
 
-[Testnet read](m05-testnet.log) with the [M05](../../apps/worker/README.md) adapter. It compared two contiguous blocks and the format of a public event from outside the project. The evidence of our own sponsored payment is still pending.
+[Testnet read](m05-testnet.log) with the [M05](../../apps/worker/README.md) adapter. It compared two contiguous blocks and the format of a public event from outside the project. The evidence of our own sponsored payments came later, in the [payment index](payments.json).
 
 ## M06 · Express, Hono and x402 v2
 
@@ -69,7 +70,7 @@ The tests cover immediate payment with Managed and BYOS, the 202 with a signed q
 
 [Simnet](m07-simnet.log) · `pnpm contracts`. It includes 125 checks of the matrix, measurements per call, local Stacks.js signatures and the comparison of Q between TypeScript and Clarity. [Protocol](m07-protocol.log) · `node --test packages/protocol/test/*.test.mjs` after building the monorepo.
 
-Both versions share G1. The tests cover replays in both orders, token failures, pause, exclusive retirement, rotation, revocation, rollback, sealing and an isolated G2 succession with a read failure. The positive results use a simulated sponsor and a test token. The transaction identifiers come from signatures that were not broadcast. Native reversion by the U05 postconditions and public settlement are still pending. See [scope and costs](../../contracts/README.md) and the [local manifest](../../contracts/simnet.json).
+Both versions share G1. The tests cover replays in both orders, token failures, pause, exclusive retirement, rotation, revocation, rollback, sealing and an isolated G2 succession with a read failure. The positive results use a simulated sponsor and a test token. The transaction identifiers come from signatures that were not broadcast. Public settlement came later, with the Strict payments [Managed](m09-strict-managed.json) and [BYOS](m09-strict-byos.json). Native reversion by the U05 postconditions has not been tested on a node. See [scope and costs](../../contracts/README.md) and the [local manifest](../../contracts/simnet.json).
 
 ## M08 · Strict end to end
 

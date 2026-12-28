@@ -1,8 +1,10 @@
 # 01 · Protocolo de pagos v1
 
+> **Design document, written before the implementation (December 2026), in Spanish.** For the current status see the [M1 matrix](../M1.md). El estado actual está en la [matriz de M1](../M1.md).
+
 [Índice](README.md) · Revisión 0.6 · Diseño para M1 · [Modelo A aprobado](02-contracts.md)
 
-[06 · Plan de implementación](06-implementation.md) fija las decisiones técnicas y los valores iniciales de testnet para M1.
+[06 · Decisiones técnicas](06-implementation.md) fija los valores iniciales de testnet para M1.
 
 **Regla central.** La versión activa se consulta al emitir la oferta. Desde entonces la billetera, el sponsor, el observador y el comercio siguen los términos de esa oferta. Una actualización cambia el destino de las compras nuevas. Cambiar de destino exige una nueva autorización tras conciliar el intento anterior.
 
@@ -102,7 +104,7 @@ El comprador no recibe un secreto de acceso de Tollguard. El SDK crea un par de 
 | Operador y sponsor | El operador verifica la autorización de origen y la oferta original. El sponsor comprueba la misma transacción, su propia identidad, comisión máxima, reservas y nonce antes de añadir su firma. | Financia la comisión STX. Conserva la llamada y autorización del pagador. |
 | Observador | Verifica txId final, red, éxito canónico, transferencia del activo real y política de confirmación. En Strict correlaciona además el consumo de K y Q por el escritor correcto. | Habilita la decisión de entrega, sin capacidad de firmar. |
 
-La separación entre origen y sponsor sigue [SIP-005](https://github.com/stacksgov/sips/blob/main/sips/sip-005-blocks-and-transactions.md) y el [firmante de Stacks.js](https://docs.stacks.co/reference/stacks.js/stacks-transactions/signing/transactionsigner). La billetera restringe el gasto con [postcondiciones](https://docs.stacks.co/learn/transactions/post-conditions). Comprobar explícitamente el receptor y la transferencia efectiva.
+La separación entre origen y sponsor sigue [SIP-005](https://github.com/stacksgov/sips/blob/main/sips/sip-005/sip-005-blocks-and-transactions.md) y el [firmante de Stacks.js](https://docs.stacks.co/reference/stacks.js/stacks-transactions/signing/transactionsigner). La billetera restringe el gasto con [postcondiciones](https://docs.stacks.co/learn/transactions/post-conditions). Comprobar explícitamente el receptor y la transferencia efectiva.
 
 ### Quién paga la comisión de red
 

@@ -1,8 +1,10 @@
 # 02 · Contratos Clarity y continuidad de pagos
 
+> **Design document, written before the implementation (December 2026), in Spanish.** For the current status see the [M1 matrix](../M1.md). El estado actual está en la [matriz de M1](../M1.md).
+
 [Índice](README.md) · Revisión 0.6 · Modelo A aprobado para Strict en Stacks testnet · Sin despliegue
 
-[06 · Plan de implementación](06-implementation.md) fija las decisiones técnicas y los valores iniciales de testnet para M1.
+[06 · Decisiones técnicas](06-implementation.md) fija los valores iniciales de testnet para M1.
 
 **Modelo A aprobado para M1 · Settlement intercambiable con Replay Guard compartido.** Desplegar una versión nueva de Settlement por cada cambio de lógica. Conservar un único registro de consumos por dominio, llamado guard. Durante la transición, V1 y V2 pueden liquidar autorizaciones distintas contra ese mismo registro. Cada pago conserva el destino que firmó el pagador.
 

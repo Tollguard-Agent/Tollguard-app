@@ -1,6 +1,6 @@
 # M14 · Closing the public sandbox on Stacks testnet
 
-The pilot completed a Standard purchase with managed sponsorship and a single delivery on December 21, 2026. The authorized window of 168 hours ends on December 28 at 03:14:22 UTC. For the current state, see [the merchant policy](https://sandbox.tollguard.dev/v1/sandbox). The [demo guide](../../apps/sandbox/README.md) includes a check that spends nothing.
+The pilot completed a Standard purchase with managed sponsorship and a single delivery on December 21, 2026. New purchases were open for 168 hours, until December 28 at 03:14:22 UTC. For the current state, see [the merchant policy](https://sandbox.tollguard.dev/v1/sandbox). The [demo guide](../../apps/sandbox/README.md) includes a check that spends nothing.
 
 | Milestone | Result and evidence |
 | --- | --- |

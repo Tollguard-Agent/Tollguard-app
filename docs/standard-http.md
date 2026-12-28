@@ -1,6 +1,6 @@
 # Standard HTTP payments · M06
 
-The server uses Node 24, a Standard policy already registered in PostgreSQL and an authorized merchant backend. The payer only needs the [SDK wallet and store](../packages/sdk/README.md). The tests in this monorepo use the local packages. Publication on npm is still pending.
+The server uses Node 24, a Standard policy already registered in PostgreSQL and an authorized merchant backend. The payer only needs the [SDK wallet and store](../packages/sdk/README.md). The tests in this monorepo use the local packages. The same packages are [published on npm](M11-release.md).
 
 ## Server
 
