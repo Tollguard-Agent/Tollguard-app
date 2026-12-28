@@ -1,92 +1,93 @@
-# Evidencia M1
+# M1 evidence
 
-## Verificación local preliminar
+## Preliminary local verification
 
-- [SDK, API, Express y Hono](tests.log) · `pnpm test`.
-- [Clarinet y Simnet](simnet.log) · `pnpm contracts`.
-- [Inventario para Andrea](../../docs/OSS.md) · `pnpm inventory`.
+- [SDK, API, Express and Hono](tests.log) · `pnpm test`.
+- [Clarinet and Simnet](simnet.log) · `pnpm contracts`.
+- [Dependency inventory for the grant review](../../docs/OSS.md) · `pnpm inventory`.
 
-## M01 · Resultados previos a la integración
+## M01 · Results before the integration
 
-- [Suite del monorepo](m01-tests.log) · 24 pruebas, incluidas cuatro combinaciones de firma sin difusión y medición con proxy de loopback.
-- [Comparación Clarity y TypeScript](m01-clarity.log) · bytes de consenso y hash en los dos modos.
-- [Consulta pública del token](m01-token.log) · red, altura y hash del código consultado mediante `pnpm check:testnet`. Sin transferencia.
-- [Alcance y reproducción](../../packages/protocol/README.md). Evidencia de desarrollo local anterior al SHA de release.
+- [Monorepo suite](m01-tests.log) · 24 tests, including four signing combinations without broadcast and a measurement with a loopback proxy.
+- [Clarity and TypeScript comparison](m01-clarity.log) · consensus bytes and hash in both modes.
+- [Public token query](m01-token.log) · network, height and hash of the code queried with `pnpm check:testnet`. No transfer.
+- [Scope and reproduction](../../packages/protocol/README.md). Evidence from local development, before the release SHA.
 
-## M02 · Prueba local de persistencia
+## M02 · Local persistence test
 
-[Salida de PostgreSQL](m02-postgres.log) obtenida con `pnpm test:db`. Dos instancias HTTP en el mismo proceso, pools independientes, 32 solicitudes simultáneas y una oferta persistida. Incluye reinicio de las instancias, cambio de precio, revocación y reasignación de evento. La prueba deja la exclusión de pagos y entregas para M04–M06.
+[PostgreSQL output](m02-postgres.log) from `pnpm test:db`. Two HTTP instances in the same process, independent pools, 32 simultaneous requests and one persisted offer. It includes restarting the instances, a price change, a revocation and an event reassignment. The test leaves payment and delivery exclusion for M04–M06.
 
-## M03 · Comprador y recuperación
+## M03 · Buyer and recovery
 
-- [Suite del monorepo](m03-tests.log) · 43 pruebas, incluidas 19 del comprador. Firma local con Stacks.js, dos procesos sobre SQLite, reanudación con 202, cambio de política, pérdida de clave y rechazo de respuestas ambiguas.
-- [Integración PostgreSQL](m03-postgres.log) · Oferta y consulta firmada con dos réplicas. Rechazo de nonce repetido y clave ajena. La simulación de comercio detiene el pago antes de admitirlo.
-- [Reproducción y límites](../../packages/sdk/README.md). Las pruebas no acreditan liquidación de testnet ni publicación de paquetes.
+- [Monorepo suite](m03-tests.log) · 43 tests, 19 of them for the buyer. Local signing with Stacks.js, two processes on SQLite, resuming after a 202, a policy change, a lost key and rejection of ambiguous responses.
+- [PostgreSQL integration](m03-postgres.log) · Signed offer and query with two replicas. Rejection of a repeated nonce and of a foreign key. The merchant simulation stops the payment before admitting it.
+- [Reproduction and limits](../../packages/sdk/README.md). The tests do not prove testnet settlement or package publication.
 
-## M04 · Patrocinio Standard
+## M04 · Standard sponsorship
 
-- [Pruebas de Docker y mTLS](m04-postgres.log) · Ocho escenarios del patrocinador y una integración de almacenamiento. Managed y BYOS con claves efímeras, saldos deterministas, concurrencia, reinicio de la autoridad y pérdida de respuestas. Sin difusión pública.
-- [Suite general](m04-tests.log) · 44 pruebas, incluido el tratamiento del error de saldo STX del sponsor por el SDK.
-- [Lecturas de testnet](m04-testnet.log) · Comprobación de tipos de saldo disponible del pagador y del sponsor, nonces, mempool y estimación de una llamada sin firmar. El valor de la comisión es una muestra variable. La prueba exige que la difusión esté deshabilitada.
-- [Operación y límites](../../packages/sponsorship/README.md) · Evidencia de desarrollo anterior a la release. No acredita la inclusión de un pago sBTC ni la entrega del recurso.
+- [Docker and mTLS tests](m04-postgres.log) · Eight sponsor scenarios and one storage integration. Managed and BYOS with ephemeral keys, deterministic balances, concurrency, an authority restart and lost responses. No public broadcast.
+- [General suite](m04-tests.log) · 44 tests, including how the SDK handles the sponsor's STX balance error.
+- [Testnet reads](m04-testnet.log) · Check of the available balance types for the payer and the sponsor, nonces, the mempool and the estimate for an unsigned call. The fee value is a sample and varies. The test requires broadcasting to be disabled.
+- [Operation and limits](../../packages/sponsorship/README.md) · Development evidence from before the release. It does not prove that an sBTC payment was included or that the resource was delivered.
 
-## Registro de ejecución
+## Execution record
 
-Seguir [06 · Plan de implementación](../../docs/architecture/06-implementation.md). Separar los 78 ensayos de diseño, las 16 combinaciones de integración y los cuatro recorridos públicos previstos. Anotar por caso ID, entorno, fecha UTC, SHA, versiones, comando, resultado esperado y observado, veredicto y hash del adjunto. Los logs preliminares no acreditan estas pruebas.
+The parameters of the pilot come from [06 · M1 technical decisions](../../docs/architecture/06-implementation.md). The design rehearsals, the integration combinations and the public runs are kept separate. A new record notes the ID, environment, UTC date, SHA, versions, command, expected and observed results, verdict and attachment hash. The preliminary logs do not prove these tests.
 
-## Cobertura de patrocinio
+## Sponsorship coverage
 
-Registrar resultados según [la matriz del SDK](../../docs/architecture/05-integration.md) por modo de liquidación, modalidad de comisión, framework y respuesta inmediata o 202. Distinguir la evidencia local de la pública. Identificar pagador, sponsor efectivo, coste STX y txId de prueba para Managed y BYOS. Incluir rechazo de Self-Paid sin solicitar firma. Eliminar identificadores internos, credenciales y pruebas de entrega.
+Record results following [the SDK matrix](../../docs/architecture/05-integration.md) by settlement mode, fee arrangement, framework and immediate or 202 response. Tell local evidence apart from public evidence. Identify the payer, the effective sponsor, the STX cost and the proof txId for Managed and BYOS. Include the rejection of Self-Paid without asking for a signature. Remove internal identifiers, credentials and delivery proofs.
 
-## Adjuntos requeridos antes de cerrar
+## M1 attachments
 
-- [ ] Tag, SHA y release pública.
-- [ ] URL de origen acordada y redirección verificada, o excepción aprobada por escrito.
-- [ ] Salida de `pnpm check:brand` y revisión de paquetes publicados, documentación y dashboard.
-- [ ] Enlaces npm con versión y pruebas de instalación limpia.
-- [ ] Direcciones e IDs de contratos y enlaces al explorador público de testnet.
-- [ ] TxId de pago sBTC firmado por el pagador, enlace y evento de transferencia.
-- [ ] Runs de GitHub Actions y artefactos del mismo SHA.
-- [ ] Docker Compose, nginx y reglas Cloudflare junto a salidas de caché, replay y fallas.
-- [ ] Video corto que muestre 402, firma del pagador, estado, 200, rechazo del reenvío y explorador.
-- [ ] Inventario OSS regenerado con el lockfile final y avisos de licencia revisados.
+- [x] Public tag, SHA and release. [v0.1.3](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.3), commit `f5fe8da`.
+- [ ] Redirect of the previous repository URL. Row 1 of the [M1 matrix](../../docs/M1.md) keeps its status.
+- [x] Output of `pnpm check:brand` and review of the published packages, documentation and dashboard. The check runs in [M1](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51701085110) and the [dashboard](https://app.tollguard.dev/) serves the `main` version.
+- [x] npm links with version and clean install tests. [0.1.3 packages](../../docs/M11-release.md) and [publication run](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50886526822).
+- [x] Contract addresses and IDs, and links to the public testnet explorer. [G1 and V1](m09-testnet-deployments.json).
+- [x] TxId of an sBTC payment signed by the payer, with its link and transfer event. [Ten payments](payments.json) and [December 24 purchase](../m14/README.md).
+- [x] GitHub Actions runs and artifacts from the same SHA. [M1 candidate](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51689437978) and its artifact on `f856c8c`. [M1](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51701085110) on `3161f04`, which adds documents, evidence and the script that checks them.
+- [x] Docker Compose, nginx and Cloudflare rules, with cache, replay and failure outputs. [M10](m10/README.md) and [Docker output](m11/docker.log).
+- [x] OSS inventory regenerated with the final lockfile, and license notices reviewed. [Inventory](../../docs/OSS.md). CI regenerates it and fails if there are differences.
 
-Cada evidencia externa debe incluir fecha UTC, red, versión, comando reproducible y resultado. Eliminar credenciales, cookies, tokens y firmas reutilizables.
+The short video goes with the delivery notice. It shows the 402, the payer's signature, the status, the 200, the refused replay and the explorer.
 
-## M05 · Observador y entrega Standard
+Each piece of external evidence must include the UTC date, the network, the version, a reproducible command and the result. Remove credentials, cookies, tokens and reusable signatures.
 
-[Pruebas generales](m05-tests.log) y [PostgreSQL](m05-postgres.log) con `pnpm test` y `pnpm test:db`. Con firmas reales locales y cadena simulada se verifican profundidades 1 y 2, recibos inválidos, indisponibilidad, caducidad, bifurcaciones, recuperación del SDK y pérdida de respuesta. La carrera sobre dos réplicas produce una ejecución y 99 conflictos. Una reserva perdida impide volver a ejecutar el recurso.
+## M05 · Observer and Standard delivery
 
-[Lectura de testnet](m05-testnet.log) con el adaptador de [M05](../../apps/worker/README.md). Se contrastaron dos bloques contiguos y el formato de un evento público ajeno al proyecto. Sigue pendiente la evidencia de un pago patrocinado propio.
+[General tests](m05-tests.log) and [PostgreSQL](m05-postgres.log) with `pnpm test` and `pnpm test:db`. With real local signatures and a simulated chain, they check depths 1 and 2, invalid receipts, unavailability, expiry, forks, SDK recovery and a lost response. The race on two replicas produces one execution and 99 conflicts. A lost reservation prevents running the resource again.
 
-## M06 · Express, Hono y x402 v2
+[Testnet read](m05-testnet.log) with the [M05](../../apps/worker/README.md) adapter. It compared two contiguous blocks and the format of a public event from outside the project. The evidence of our own sponsored payments came later, in the [payment index](payments.json).
 
-[Suite general](m06-tests.log) y [pruebas HTTP con PostgreSQL](m06-postgres.log). Reproducir con `pnpm test` y `pnpm test:db`. Los servidores locales usan Express 5.3.0, Hono 4.13.27 y el adaptador de Node 1.19.9. La prueba usa los esquemas de oferta y solicitud de pago y los codecs HTTP de `@x402/core` 2.34.0 con Stacks.js 7.8.0. Los tamaños registrados son bytes de los valores Base64, excluidos los nombres de los headers.
+## M06 · Express, Hono and x402 v2
 
-Se ejercitan el pago inmediato con Managed y BYOS, el 202 con consulta firmada y reanudación en la otra réplica, el rechazo de un memo cambiado y la competencia entre entrega inmediata y reanudaciones. Se comprueba caché privada y preservación de Vary incluso con una política pública previa. La cadena y el envío son simulados. [Guía y límites de compatibilidad](../../docs/standard-http.md).
+[General suite](m06-tests.log) and [HTTP tests with PostgreSQL](m06-postgres.log). Reproduce them with `pnpm test` and `pnpm test:db`. The local servers use Express 5.3.0, Hono 4.13.27 and the Node adapter 1.19.9. The test uses the payment offer and request schemas and the HTTP codecs of `@x402/core` 2.34.0 with Stacks.js 7.8.0. The recorded sizes are bytes of the Base64 values, without the header names.
 
-## M07 · Modelo A, seguridad y costes
+The tests cover immediate payment with Managed and BYOS, the 202 with a signed query and resumption on the other replica, the rejection of a changed memo, and the competition between immediate delivery and resumptions. They check the private cache and that Vary is preserved even with an earlier public policy. The chain and the submission are simulated. [Guide and compatibility limits](../../docs/standard-http.md).
 
-[Simnet](m07-simnet.log) · `pnpm contracts`. Incluye 125 comprobaciones de la matriz, mediciones por llamada, firmas locales de Stacks.js y la comparación de Q entre TypeScript y Clarity. [Protocolo](m07-protocol.log) · `node --test packages/protocol/test/*.test.mjs` tras compilar el monorepo.
+## M07 · Model A, security and costs
 
-Las dos versiones comparten G1. Se ejercitan replays en ambos órdenes, fallos del token, pausa, retiro exclusivo, rotación, revocación, rollback, sellado y una sucesión G2 aislada con fallo de lectura. Los resultados positivos usan sponsor simulado y token de prueba. Los identificadores de transacción son de firmas sin difusión. La reversión nativa por postcondiciones de U05 y la liquidación pública siguen pendientes. Ver [alcance y costes](../../contracts/README.md) y [manifiesto local](../../contracts/simnet.json).
+[Simnet](m07-simnet.log) · `pnpm contracts`. It includes 125 checks of the matrix, measurements per call, local Stacks.js signatures and the comparison of Q between TypeScript and Clarity. [Protocol](m07-protocol.log) · `node --test packages/protocol/test/*.test.mjs` after building the monorepo.
 
-## M08 · Strict de extremo a extremo
+Both versions share G1. The tests cover replays in both orders, token failures, pause, exclusive retirement, rotation, revocation, rollback, sealing and an isolated G2 succession with a read failure. The positive results use a simulated sponsor and a test token. The transaction identifiers come from signatures that were not broadcast. Public settlement came later, with the Strict payments [Managed](m09-strict-managed.json) and [BYOS](m09-strict-byos.json). Native reversion by the U05 postconditions has not been tested on a node. See [scope and costs](../../contracts/README.md) and the [local manifest](../../contracts/simnet.json).
 
-[Pruebas generales](m08-tests.log), [integración con PostgreSQL](m08-postgres.log) y [regresión de Clarity](m08-simnet.log). Ejecutar `pnpm test`, `pnpm test:db` y `pnpm contracts`. La [guía](../../docs/strict-http.md) detalla la configuración y las limitaciones de la simulación.
+## M08 · Strict end to end
 
-La matriz cubre Express y Hono, Managed y BYOS, reanudación tras rotación, rollback, pérdida de canonicidad y carrera de 32 solicitudes. Los casos BYOS comprueban en Simnet el saldo, la lectura de G1 y el rechazo del segundo consumo. Se prueban la denegación de un escritor desconocido y la revocación antes de firmar o transmitir. Las firmas son locales, la transmisión y la cadena pública están simuladas.
+[General tests](m08-tests.log), [PostgreSQL integration](m08-postgres.log) and [Clarity regression](m08-simnet.log). Run `pnpm test`, `pnpm test:db` and `pnpm contracts`. The [guide](../../docs/strict-http.md) details the configuration and the limits of the simulation.
 
-## M10 · Entregable 9
+The matrix covers Express and Hono, Managed and BYOS, resuming after a rotation, rollback, loss of canonicity and a race of 32 requests. The BYOS cases check on Simnet the balance, the read of G1 and the rejection of the second consumption. They also test the denial of an unknown writer and revocation before signing or broadcasting. The signatures are local. The broadcast and the public chain are simulated.
 
-[Replay, caché en origen, nginx y Cloudflare, fallos y restauración](m10/README.md).
+## M10 · Deliverable 9
 
-## M11 · Candidata local
+[Replay, cache at the origin, nginx and Cloudflare, failures and restoration](m10/README.md).
 
-[Dashboard, consulta de compra, distribución, licencia y verificaciones](m11/README.md).
+## M11 · Local candidate
 
-## M14.10 · Conciliación de pagos públicos
+[Dashboard, purchase query, distribution, license and checks](m11/README.md).
 
-[Índice de diez pagos de testnet](payments.json) con seis pagos del piloto y demo, [M13](../m13/agent-pass.json), [M14](../m14/cloud-purchase.json) y dos de Lucas con [0.1.2](../m14/lucas-0.1.2.json) y [0.1.3](../m14/lucas-0.1.3.json). Los dos débitos que N2.9 no reconoció en el inventario antiguo corresponden a M13 y M14. Los pagos de Lucas pertenecen a otra wallet. El índice enumera los casos documentados, no el historial completo de cada wallet.
+## M14.10 · Reconciliation of public payments
 
-Desde la raíz, `node scripts/m1-payments.mjs` comprueba IDs únicos, importe, topes y correspondencia con los archivos. Con `--write` regenera el índice. Con `node --use-system-ca scripts/m1-payments.mjs --hiro` contrasta en modo lectura los diez registros con la API pública de testnet, sin wallet. El 25 de diciembre de 2026 a las 00:07 UTC pasaron los diez controles de bloque, resultado canónico, comisión, patrocinio y transferencia del activo desde el pagador. Los identificadores de destinatario y sponsor se comparan cuando figuran en el archivo de origen. La comprobación externa requiere red y queda separada del CI local.
+[Index of ten testnet payments](payments.json) with six payments from the pilot and the demo, [M13](../m13/agent-pass.json), [M14](../m14/cloud-purchase.json) and two by Lucas with [0.1.2](../m14/lucas-0.1.2.json) and [0.1.3](../m14/lucas-0.1.3.json). The two debits that N2.9 did not recognize in the old inventory belong to M13 and M14. Lucas's payments come from another wallet. The index lists the documented cases, not the full history of each wallet.
+
+From the root, `node scripts/m1-payments.mjs` checks unique IDs, the amount, the caps and the match with the files. With `--write` it regenerates the index. With `node --use-system-ca scripts/m1-payments.mjs --hiro` it compares the ten records with the public testnet API, in read mode and without a wallet. On December 25, 2026 at 00:07 UTC, all ten checks passed for block, canonical result, fee, sponsorship and asset transfer from the payer. The recipient and sponsor identifiers are compared when they appear in the source file. The external check needs network access and stays separate from local CI.

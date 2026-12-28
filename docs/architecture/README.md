@@ -1,10 +1,12 @@
 # Fase cero · Arquitectura de Tollguard
 
-**Revisión 0.8 · Facilitador abierto, Modelo A, integraciones y clave temporal por compra aprobados para M1 · Implementación iniciada**
+> **Design document, written before the implementation (December 2026), in Spanish.** For the current status see the [M1 matrix](../M1.md). El estado actual está en la [matriz de M1](../M1.md).
+
+**Revisión 0.8 · Facilitador abierto, Modelo A, integraciones y clave temporal por compra aprobados para M1**
 
 El diseño propone publicar un protocolo y una implementación de código abierto con un servicio administrado opcional. Un equipo debe poder cobrar sBTC, verificar la liquidación y proteger su API sin contratar a Tollguard. El valor del servicio administrado está en operar el facilitador, patrocinar comisiones, observar la cadena, conciliar incidentes y ofrecer soporte.
 
-La base local es un prototipo. Los siguientes documentos describen objetivos de diseño. Los ejemplos, interfaces y nombres de contratos son propuestas. El [contrato de aceptación de M1](../M1.md) sigue siendo la referencia para el alcance.
+Los siguientes documentos describen los objetivos con que se diseñó M1. Los ejemplos, interfaces y nombres de contratos eran propuestas y pueden diferir del código. La [matriz de M1](../M1.md) es la referencia para el alcance y el estado.
 
 ## Guía de revisión
 
@@ -15,7 +17,7 @@ La base local es un prototipo. Los siguientes documentos describen objetivos de 
 | [03 · Sistema y operación](03-system.md) | Revisión 0.5 · Facilitador abierto, operación administrada, salida y 10 ensayos | Plataforma, producto |
 | [04 · Seguridad y fallos](04-security.md) | Revisión 0.4 · Límites de confianza, 20 ensayos, incidentes y riesgos residuales | Ingeniería, QA, operadores |
 | [05 · Integración y x402](05-integration.md) | Revisión 0.3 · Patrocinio, ciclo del SDK y 16 ensayos de integración | SDK, integradores, QA |
-| [06 · Plan de implementación](06-implementation.md) | Revisión 1.0 · Decisiones, dependencias M00–M12 y evidencia de los nueve entregables | Equipo y revisores |
+| [06 · Decisiones técnicas](06-implementation.md) | Revisión 1.0 · Alcance, parámetros del piloto, límites transaccionales y pruebas | Integradores y revisores |
 | [07 · MCP comprador](07-buyer-mcp.md) | Evaluación del cliente local, aprobación y recuperación | Producto, SDK y seguridad |
 
 ## Decisiones y límites
@@ -25,7 +27,7 @@ La base local es un prototipo. Los siguientes documentos describen objetivos de 
 | Confirmada | Consumer, Merchant y Platform | Compra sin API key ni registro de Tollguard. Credenciales del backend para el servicio administrado y delegación por comercio. |
 | Confirmada | Clave temporal por compra en Standard y Strict | La wallet autoriza el gasto. El SDK conserva la prueba de continuidad por compra. No hay API key del comprador. |
 | Confirmada | Comisión de red · Managed, BYOS y Self-Paid | M1 implementará Managed y BYOS. Self-Paid queda deshabilitado, sin cambio automático de modalidad. |
-| Confirmada | Desarrollo desde cero, abierto y con oferta administrada | El repositorio histórico sirve como antecedente y para la redirección. No se importa su código. |
+| Confirmada | Desarrollo desde cero, abierto y con oferta administrada | El repositorio histórico sirve como antecedente. No se importa su código. |
 | Confirmada | Clarity, Stacks, SDK, API, Express, Hono y pago sBTC en testnet | M1 exige evidencia real. Una simulación o una transmisión sin confirmar son insuficientes. |
 | Confirmada | [Modelo A](02-contracts.md) para Strict en M1 | Settlement intercambiable y Replay Guard compartido. Cada versión autorizada requiere revisión y conserva el destino firmado de sus pagos. |
 | Confirmada | Facilitador completo open source, incluidos patrocinio y observación blockchain | Operación independiente con claves propias. Los controles críticos y la conciliación se distribuyen con el núcleo. |
@@ -52,8 +54,8 @@ Un operador nuevo instala la versión etiquetada con su propia base, un proveedo
 | 8 | 03 · Empaquetado | Instalación limpia desde npm y enlaces versionados |
 | 9 | 04 · Matriz de fallos | Salidas de nginx, Cloudflare, reenvíos y fallos inyectados |
 
-Agrupar todo en el [índice de evidencia](../../evidence/m1/README.md) del mismo commit, incluido el video y el [inventario OSS](../OSS.md).
+La evidencia está en su [índice](../../evidence/m1/README.md), junto con el [inventario OSS](../OSS.md).
 
-## Paso a implementación
+## De la fase cero a M1
 
-[06](06-implementation.md) resuelve las opciones de diseño de los cinco documentos anteriores para el piloto. M01 comenzó con [pruebas locales del protocolo](../../packages/protocol/README.md). M00 avanza por separado. Los 78 ensayos son criterios de ingeniería por ejecutar. Las autorizaciones de publicación, despliegue, licencia y uso de fondos siguen siendo independientes.
+[06](06-implementation.md) resuelve las opciones de diseño de los cinco documentos anteriores para el piloto. Lo que se construyó, con su evidencia, está en la [matriz de M1](../M1.md).

@@ -1,17 +1,17 @@
-# Integrar un informe de 125 sats
+# Integrate a 125-sat report
 
-La [release 0.1.3](M11-release.md) usa Node 24, ESM y Stacks testnet. Instala el cliente con `npm install @tollguard-stacks/sdk@0.1.3`. El comercio registra un recurso GET estático y el comprador autoriza como máximo 125 sats de sBTC.
+[Release 0.1.3](M11-release.md) uses Node 24, ESM and Stacks testnet. Install the client with `npm install @tollguard-stacks/sdk@0.1.3`. The merchant registers a static GET resource and the buyer authorizes at most 125 sats of sBTC.
 
-## Comercio
+## Merchant
 
-1. Acordar con el operador el origen HTTPS, identificadores de operador y comercio, versión del recurso, precio, payee, sponsor y profundidad. Registrar la política en PostgreSQL. Solo el backend del comercio recibe la credencial de integración.
-2. Elegir [Express](../packages/express/README.md) o [Hono](../packages/hono/README.md). Montar `GET /daily` y `GET /v1/payments/:payId` en el mismo origen. El ejemplo de configuración del [backend](standard-http.md) es común a ambos. Autenticar al usuario antes del middleware si el producto lo requiere.
-3. El callback devuelve una Response 200. No ejecutar el trabajo antes de reservar. Conservar disponible la versión vendida mientras existan compras en curso. Mantener `private, no-store` y Vary, sin caché de proxy en rutas protegidas ni registros de cabeceras.
-4. Para [Strict](strict-http.md), añadir el despliegue de confianza en el comercio, comprador, emisor y firmante. Verificar G1 y Settlement antes de habilitar el recurso. Standard usa la transferencia directa y el registro de entrega del facilitador.
+1. Agree with the operator on the HTTPS origin, the operator and merchant identifiers, the resource version, price, payee, sponsor and depth. Register the policy in PostgreSQL. Only the merchant's backend receives the integration credential.
+2. Choose [Express](../packages/express/README.md) or [Hono](../packages/hono/README.md). Mount `GET /daily` and `GET /v1/payments/:payId` on the same origin. The [backend](standard-http.md) configuration example is common to both. Authenticate the user before the middleware if the product requires it.
+3. The callback returns a Response 200. Do not run the work before reserving. Keep the sold version available while there are purchases in progress. Keep `private, no-store` and Vary, with no proxy cache on protected routes and no header logging.
+4. For [Strict](strict-http.md), add the trusted deployment to the merchant, buyer, issuer and signer. Verify G1 and Settlement before enabling the resource. Standard uses the direct transfer and the facilitator's delivery record.
 
-## Comprador o agente
+## Buyer or agent
 
-Usar el [ejemplo completo del SDK](../packages/sdk/README.md) para construir client con la wallet del pagador, archivo SQLite privado y clave persistente. Verificar la política por un canal independiente. El comprador no necesita una API key de Tollguard. La clave temporal de una compra firma las solicitudes HTTP y la wallet autoriza el gasto.
+Use the [full SDK example](../packages/sdk/README.md) to build client with the payer's wallet, a private SQLite file and a persistent key. Verify the policy through an independent channel. The buyer does not need a Tollguard API key. The temporary key of a purchase signs the HTTP requests, and the wallet authorizes the spend.
 
 ```js
 const operationId = job.id
@@ -23,31 +23,31 @@ if (result.status === 'delivered') {
 }
 ```
 
-El integrador provee job y saveReport. Conservar el mismo operationId tras reiniciar. Para consultar sin entregar, usar `client.inspect(operationId)`. Para reanudar una compra pendiente, usar `client.resume(operationId)` respetando Retry-After. Con review o rejected detener reintentos económicos y verificar la causa. Un segundo acceso no recupera contenido ya entregado. Para x402 externo configurar rutas explícitas con [routeX402](standard-http.md). No encadenar dos interceptores de pago.
+The integrator provides job and saveReport. Keep the same operationId after a restart. To query without delivery, use `client.inspect(operationId)`. To resume a pending purchase, use `client.resume(operationId)` and respect Retry-After. With review or rejected, stop economic retries and verify the cause. A second access does not recover content that was already delivered. For external x402, configure explicit routes with [routeX402](standard-http.md). Do not chain two payment interceptors.
 
-## Operador y sponsor
+## Operator and sponsor
 
-Ejecutar las [migraciones](../packages/storage/README.md), aprovisionar credenciales y una ruta limitada por comercio y configurar el [firmante](../packages/sponsorship/README.md) con mTLS. Aplicar límites por transacción y por día. En Managed el operador cubre la comisión. En BYOS el titular opera su firmante y controla sus topes. En ambos casos el pagador firma el origen. Separar los procesos API, worker, observador y firmante. Consultar [operación del worker](../apps/worker/README.md), [recuperación y migración](M10-independencia.md) y [seguridad](../SECURITY.md).
+Run the [migrations](../packages/storage/README.md), provision credentials and a limited route per merchant, and configure the [signer](../packages/sponsorship/README.md) with mTLS. Apply limits per transaction and per day. In Managed, the operator covers the fee. In BYOS, the owner operates their signer and controls their caps. In both cases the payer signs the origin. Separate the API, worker, observer and signer processes. See [worker operation](../apps/worker/README.md), [recovery and migration](M10-independencia.md) and [security](../SECURITY.md).
 
-## Aceptación
+## Acceptance
 
-La secuencia pendiente es 402 con oferta, 202 con espera, 200 de estado y 200 de entrega. Una prueba fresca de reanudación tras entregar devuelve 409. Otra persona que solo conoce el payId recibe 404 en estado. Un GET anónimo al recurso devuelve 402. Repetir con `pnpm test:m10` y revisar las [trazas por framework](../evidence/m1/m10/README.md). El [dashboard](../apps/dashboard/README.md) separa las evidencias públicas de una compra privada.
+The pending sequence is 402 with an offer, 202 with a wait, 200 for status and 200 for delivery. A fresh resume proof after delivery returns 409. Someone else who only knows the payId receives 404 on status. An anonymous GET to the resource returns 402. Repeat with `pnpm test:m10` and review the [traces per framework](../evidence/m1/m10/README.md). The [dashboard](../apps/dashboard/README.md) separates the public evidence from a private purchase.
 
-## Recuperación y mensajes de M14.10
+## M14.10 recovery and messages
 
-Disponible desde 0.1.3. La versión 0.1.2 puede devolver SETTLEMENT_UNCERTAIN durante una conciliación. Conserva el diario y consulta la misma operación. En M14.10, `wait` vuelve a consultar si el estado es reconciling, el recurso sigue sin entregar, no hay incidente y canResume es falso. Programa consultas durante dos minutos por llamada, con un mínimo de dos segundos y respetando Retry-After. Si el siguiente control excedería el plazo, devuelve pending con la demora. Cancelar la espera no revierte el pago.
+Available since 0.1.3. Version 0.1.2 can return SETTLEMENT_UNCERTAIN during a reconciliation. Keep the journal and query the same operation. In M14.10, `wait` queries again if the status is reconciling, the resource has not been delivered, there is no incident and canResume is false. It schedules queries for two minutes per call, with a minimum of two seconds, and respects Retry-After. If the next check would exceed the deadline, it returns pending with the delay. Canceling the wait does not revert the payment.
 
-| Señal | Mensaje al comprador y operación segura |
+| Signal | Message to the buyer and safe operation |
 |---|---|
-| pending, submitted, included, reconciling | Estamos verificando tu pago. Guarda el identificador y espera la siguiente consulta. |
-| LIMIT_EXCEEDED | El precio supera el máximo autorizado. No eleves el límite por tu cuenta. |
-| PAYER_INSUFFICIENT_SBTC | Revisa el sBTC de la wallet del comprador. |
-| SPONSOR_INSUFFICIENT_STX, SPONSOR_BUDGET_EXCEEDED | Debe intervenir el sponsor. No solicites STX al comprador. |
-| RATE_LIMITED | Espera el tiempo indicado por retryAfterMs. Consulta el mismo ID si hay una compra admitida. |
-| SPONSOR_DENIED | Denegación sin causa específica. Solo afirma que no se transmitió si inspect confirma broadcast falso. |
-| SETTLEMENT_UNCERTAIN, SUBMISSION_UNCERTAIN | Consulta la misma operación con inspect. Si persiste, informa al operador. |
-| DELIVERY_UNCERTAIN, incidente | Detén la entrega. Conserva el diario y solicita revisión. |
-| ALREADY_DELIVERED, PAYMENT_REPLAY | La primera respuesta viene del diario local y la segunda del servidor. No repitas el pago. |
-| UNSAFE_STORE | Revisa los permisos del diario original. Conserva la clave y los datos. |
+| pending, submitted, included, reconciling | We are verifying your payment. Save the identifier and wait for the next query. |
+| LIMIT_EXCEEDED | The price is above the authorized maximum. Do not raise the limit on your own. |
+| PAYER_INSUFFICIENT_SBTC | Check the sBTC in the buyer's wallet. |
+| SPONSOR_INSUFFICIENT_STX, SPONSOR_BUDGET_EXCEEDED | The sponsor must step in. Do not ask the buyer for STX. |
+| RATE_LIMITED | Wait for the time given by retryAfterMs. Query the same ID if there is an admitted purchase. |
+| SPONSOR_DENIED | Denial without a specific cause. Only state that nothing was broadcast if inspect confirms broadcast false. |
+| SETTLEMENT_UNCERTAIN, SUBMISSION_UNCERTAIN | Query the same operation with inspect. If it persists, tell the operator. |
+| DELIVERY_UNCERTAIN, incident | Stop the delivery. Keep the journal and request a review. |
+| ALREADY_DELIVERED, PAYMENT_REPLAY | The first response comes from the local journal and the second one from the server. Do not repeat the payment. |
+| UNSAFE_STORE | Check the permissions of the original journal. Keep the key and the data. |
 
-Usa [explainBuyerError](../packages/sdk/README.md#buyer-recovery-and-messages-m1410-after-012) para obtener código, texto y acción. El [catálogo](../packages/sdk/src/buyer-errors.ts) agrupa las acciones inspect, support, wallet, sponsor, policy, store y stop. La acción orienta a una persona. Ningún código permite autorizar otra compra automáticamente. Guarda el payId, hora UTC y versión para soporte. Excluye firmas, respuestas privadas, secretos y datos del diario.
+Use [explainBuyerError](../packages/sdk/README.md#buyer-recovery-and-messages-m1410-after-012) to get the code, text and action. The [catalog](../packages/sdk/src/buyer-errors.ts) groups the actions inspect, support, wallet, sponsor, policy, store and stop. The action guides a person. No code allows authorizing another purchase automatically. Save the payId, the UTC time and the version for support. Leave out signatures, private responses, secrets and journal data.

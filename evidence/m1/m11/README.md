@@ -1,29 +1,29 @@
-# M11 · Verificación local
+# M11 · Local verification
 
-Candidata 0.1.0 del 20 de diciembre de 2026. Base de trabajo f368817 con cambios locales de M11. No corresponde a un tag publicado.
+Candidate 0.1.0 of December 20, 2026. Working base f368817 with local M11 changes. It does not match a published tag.
 
-| Verificación | Resultado |
+| Check | Result |
 | --- | --- |
-| Node 24.22.1 y pnpm 10.14.0 | 51 pruebas unitarias y 59 de integración aprobadas sin omisiones |
-| Clarinet 4.3.0 | 125 comprobaciones Simnet y coincidencia de los vectores Clarity y TypeScript |
-| Distribución | Dos empaquetados consecutivos con el mismo manifiesto. Instalación npm en directorio temporal con scripts deshabilitados, TypeScript estricto y respuestas HTTP 402 en ambos adaptadores |
-| Dashboard | Chromium a 390 y 1230 píxeles, filtro de modo, descarga JSON y demo sin conexión. Consulta autenticada del SDK contra los dos middleware en el ensayo de cambio de operador |
-| Imagen local | Importación de API, worker y firmante con red deshabilitada, Node 24.24.0 y UID 1000 |
-| Inventario | 91 versiones de paquetes npm directas y transitivas, sin clasificaciones pendientes del generador |
+| Node 24.22.1 and pnpm 10.14.0 | 51 unit tests and 59 integration tests passed, none skipped |
+| Clarinet 4.3.0 | 125 Simnet checks, and the Clarity and TypeScript vectors match |
+| Distribution | Two consecutive packs with the same manifest. npm install in a temporary directory with scripts disabled, strict TypeScript and HTTP 402 responses in both adapters |
+| Dashboard | Chromium at 390 and 1230 pixels, mode filter, JSON download and offline demo. Authenticated SDK query against both middlewares in the operator change rehearsal |
+| Local image | API, worker and signer import with the network disabled, Node 24.24.0 and UID 1000 |
+| Inventory | 91 versions of direct and transitive npm packages, with no classifications pending from the generator |
 
-[Resultados de pruebas](checks.log) · [Archivos y SHA-256](manifest.json) · [Reproducción y pendientes](../../../docs/M11-release.md)
+[Test results](checks.log) · [Files and SHA-256](manifest.json) · [Reproduction and open items](../../../docs/M11-release.md)
 
-El historial público usa cuatro pagos previos. No se efectuaron transferencias nuevas. Las huellas reflejan tarballs locales, no acreditan identidad en el registro. Las verificaciones de red pública, CI remoto y entrega de M12 se registrarán por separado.
+The public history uses four earlier payments. No new transfers were made. The digests describe local tarballs. They do not prove identity in the registry. Public network checks, remote CI and the M12 delivery are recorded separately.
 
-## Candidata en CI · 24 de diciembre de 2026
+## CI candidate · December 24, 2026
 
-Commit [f856c8c](https://github.com/Tollguard-Agent/Tollguard-app/commit/f856c8c16471bf2067ce9f18e17f9144089a2385) de main, con los paquetes en 0.1.3.
+Commit [f856c8c](https://github.com/Tollguard-Agent/Tollguard-app/commit/f856c8c16471bf2067ce9f18e17f9144089a2385) of main, with the packages at 0.1.3.
 
-| Verificación | Resultado |
+| Check | Result |
 | --- | --- |
-| [M1](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51688667544) | 136 pruebas unitarias y 60 de integración aprobadas. En Linux se omite la de permisos de Windows, que pasó en el job windows-journal |
-| [M1 candidate](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51689437978) | Ejecución manual desde main. Mismas pruebas unitarias y distribución validada. Las 15 huellas de SHA256SUMS coinciden con el artefacto |
-| Imagen Docker | Construcción de infra/Dockerfile e importación de API, worker y firmante con red deshabilitada |
-| Paquetes | Los cuatro tarballs del artefacto son idénticos byte a byte a los publicados en npm |
+| [M1](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51688667544) | 136 unit tests and 60 integration tests passed. The Windows permissions test is skipped on Linux and passed in the windows-journal job |
+| [M1 candidate](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51689437978) | Manual run from main. Same unit tests, and the distribution validated. The 15 digests in SHA256SUMS match the artifact |
+| Docker image | Build of infra/Dockerfile and import of API, worker and signer with the network disabled |
+| Packages | The four tarballs in the artifact are byte for byte identical to the ones published on npm |
 
-[Salida de Docker](docker.log) del segundo run, sin los códigos de color. `docker run` no escribe nada si las importaciones terminan bien. La última línea abre el paso siguiente del job. El artefacto vence el 24 de marzo de 2027.
+[Docker output](docker.log) of the second run, without the color codes. `docker run` prints nothing when the imports finish well. The last line opens the next step of the job. The artifact expires on March 24, 2027.

@@ -1,32 +1,32 @@
-# M11 · Distribución de testnet
+# M11 · Testnet distribution
 
-La [release v0.1.2](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.2) corresponde al commit `642cb9e55e766aa32e8be44357d968a4ba5aa6de`. Pasaron el [CI de main](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50728821197) y la [publicación coordinada con instalación limpia](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50729232774). La evidencia de M11 para 0.1.0 se conserva como antecedente. La versión 0.1.3 incorpora la conciliación y los mensajes de M14.10. Consulta la [release coordinada](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.3) para verificar su disponibilidad. La [guía de integración](integracion.md) explica los roles de agente, comercio, operador y sponsor.
+The current release is [v0.1.3](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.3), on commit `f5fe8da4eb8251a6ddea7c4885a71832a039cac2`. Its [coordinated publication with a clean install](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50886526822) passed. It adds the M14.10 reconciliation and messages. The previous one, [v0.1.2](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.2), matches commit `642cb9e55e766aa32e8be44357d968a4ba5aa6de`, with its [CI](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50728821197) and its [publication](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50729232774). The M11 evidence for 0.1.0 is kept as background. The [integration guide](integracion.md) explains the roles of agent, merchant, operator and sponsor.
 
-La [guía de publicación](npm-release.md) explica los ensayos, la aprobación y el proceso de actualización de los cuatro paquetes.
+The [publication guide](npm-release.md) explains the rehearsals, the approval and the update process for the four packages.
 
-## Distribución
+## Distribution
 
-| Paquete | Contenido |
+| Package | Contents |
 | --- | --- |
-| [@tollguard-stacks/protocol](https://www.npmjs.com/package/@tollguard-stacks/protocol/v/0.1.3) | Términos, pruebas HTTP y construcción de pagos. Dependencia en ejecución del SDK. |
-| [@tollguard-stacks/sdk](https://www.npmjs.com/package/@tollguard-stacks/sdk/v/0.1.3) | Cliente comprador, consulta sin entrega, rutas x402 y backend HTTP. |
-| [@tollguard-stacks/express](https://www.npmjs.com/package/@tollguard-stacks/express/v/0.1.3) | Adaptador para Express 5. |
-| [@tollguard-stacks/hono](https://www.npmjs.com/package/@tollguard-stacks/hono/v/0.1.3) | Adaptador para Hono 4. |
+| [@tollguard-stacks/protocol](https://www.npmjs.com/package/@tollguard-stacks/protocol/v/0.1.3) | Terms, HTTP proofs and payment construction. Runtime dependency of the SDK. |
+| [@tollguard-stacks/sdk](https://www.npmjs.com/package/@tollguard-stacks/sdk/v/0.1.3) | Buyer client, queries without delivery, x402 routes and HTTP backend. |
+| [@tollguard-stacks/express](https://www.npmjs.com/package/@tollguard-stacks/express/v/0.1.3) | Adapter for Express 5. |
+| [@tollguard-stacks/hono](https://www.npmjs.com/package/@tollguard-stacks/hono/v/0.1.3) | Adapter for Hono 4. |
 
-Changesets mantiene las cuatro versiones juntas. El resto del monorepo sigue privado en npm. El nombre de desarrollo del repositorio se conserva en los metadatos hasta verificar el cambio de nombre. Los titulares aprobaron [Apache-2.0](../LICENSE) para el código, los contratos y la documentación propios. Se conserva el texto completo de la licencia en cada paquete. Las dependencias externas mantienen sus licencias y avisos. El inventario en [Markdown](OSS.md) y [CSV](OSS.csv) se genera desde el árbol instalado del lockfile. El inventario de una imagen base o de un consumidor con otras versiones puede diferir.
+Changesets keeps the four versions together. The rest of the monorepo stays private on npm. The package metadata points to this repository. The owners approved [Apache-2.0](../LICENSE) for their own code, contracts and documentation. Each package keeps the full license text. External dependencies keep their own licenses and notices. The inventory in [Markdown](OSS.md) and [CSV](OSS.csv) is generated from the installed tree of the lockfile. The inventory of a base image, or of a consumer with other versions, may differ.
 
-## Verificar la versión pública
+## Verify the public version
 
-En un directorio nuevo con Node 24 y un package.json vacío de dependencias, ejecutar
+In a new directory with Node 24 and a package.json without dependencies, run
 
 ```sh
 npm install --ignore-scripts @tollguard-stacks/protocol@0.1.3 @tollguard-stacks/sdk@0.1.3 @tollguard-stacks/express@0.1.3 @tollguard-stacks/hono@0.1.3 express@5 hono@4
 node --input-type=module -e "for(const pkg of ['protocol','sdk','sdk/buyer','express','hono']) await import('@tollguard-stacks/'+pkg)"
 ```
 
-## Reproducir el ensayo local
+## Reproduce the local rehearsal
 
-Usar Node 24, pnpm 10.14.0, Clarinet 4.3.0, OpenSSL y Docker. El consumidor de prueba se instala en una carpeta temporal fuera del workspace. Necesita acceso al registro público o una caché de npm compatible. Ejecutar en una copia limpia.
+Use Node 24, pnpm 10.14.0, Clarinet 4.3.0, OpenSSL and Docker. The test consumer is installed in a temporary folder outside the workspace. It needs access to the public registry or a compatible npm cache. Run it on a clean copy.
 
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts
@@ -40,23 +40,22 @@ docker build -f infra/Dockerfile -t tollguard-candidate .
 docker run --rm --network=none tollguard-candidate node --input-type=module -e "for(const role of ['api','worker','signer']) await import('./apps/'+role+'/dist/index.js')"
 ```
 
-El paso de distribución genera la demo, regenera el inventario, empaqueta con pnpm y rechaza dependencias internas sin resolver, nombres anteriores, archivos extra o patrones sensibles. Comprueba declaraciones con TypeScript estricto y NodeNext. Prueba un GET anónimo real en Express y otro en Hono, ambos con 402 y política de caché privada. El ensayo no transmite pagos. El [manifiesto de referencia](../evidence/m1/m11/manifest.json) enumera archivos y huellas. El artefacto recién construido queda en `.cache/release/<versión>/`.
+The distribution step generates the demo, regenerates the inventory, packs with pnpm and rejects unresolved internal dependencies, previous names, extra files or sensitive patterns. It checks declarations with strict TypeScript and NodeNext. It tests one real anonymous GET in Express and another in Hono, both with 402 and a private cache policy. The rehearsal does not broadcast payments. The [reference manifest](../evidence/m1/m11/manifest.json) lists files and digests. The newly built artifact stays in `.cache/release/<version>/`.
 
-Para probar los tarballs desde otra carpeta con un proyecto npm vacío, definir TG como ruta absoluta al directorio que contiene los cuatro archivos:
+To test the tarballs from another folder with an empty npm project, set TG to the absolute path of the directory that holds the four files:
 
 ```sh
 npm install --ignore-scripts "$TG"/*.tgz express@5 hono@4
 ```
 
-La [imagen](../infra/Dockerfile) compila sin red después de instalar con lockfile. Incluye migraciones y dependencias de producción. Inicia la API por defecto. Para los procesos separados elegir los comandos `node apps/worker/dist/main.js`, `node apps/worker/dist/observe-main.js` y `node apps/signer/dist/main.js`. Aprovisionar los secretos de cada rol fuera de la imagen. Una importación de módulos aislada no certifica un despliegue productivo.
+The [image](../infra/Dockerfile) builds without network access after installing from the lockfile. It includes migrations and production dependencies. It starts the API by default. For the separate processes, choose the commands `node apps/worker/dist/main.js`, `node apps/worker/dist/observe-main.js` and `node apps/signer/dist/main.js`. Provision the secrets of each role outside the image. An isolated module import does not certify a production deployment.
 
-## Controles para el cierre contractual
+## M1 closing checks
 
-- [ ] Verificar la redirección del repositorio anterior, nombre canónico y enlaces en paquetes y documentación.
-- [x] Publicar las cuatro versiones 0.1.2 e instalar desde el registro público.
-- [ ] Revisar el diff, licencias y avisos finales, probar el canal de reporte privado y revisar manualmente logs, capturas y video. No incluir wallets, certificados, firmas ni almacenes.
-- [ ] Confirmar [M1](../.github/workflows/m1.yml) en el SHA final. Repetir las pruebas externas afectadas por cambios desde M09 y M10. Comprobar que los artefactos corresponden a la misma revisión.
-- [ ] Ejecutar [M1 candidate](../.github/workflows/m1-candidate.yml) manualmente desde main. Verificar SHA256SUMS desde la raíz del artefacto. Ambos workflows tienen solo lectura del repositorio, sin permisos de publicación ni credenciales de firma.
-- [ ] Registrar la aceptación del scope npm alternativo y adjuntar el video final.
+- [ ] Redirect of the previous repository URL. Row 1 of the [M1 matrix](M1.md) keeps its status.
+- [x] Publish the four 0.1.3 versions and install them from the public registry. [Coordinated publication](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50886526822), with a clean install.
+- [x] Enable the [private report channel](../SECURITY.md) of the repository, and check the links, the package metadata and the full history for secrets.
+- [x] Confirm [M1](../.github/workflows/m1.yml) on `main`: [run 51701085110](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51701085110). The [December 24 purchase](../evidence/m14/README.md) repeats the public path with 0.1.3.
+- [x] Run [M1 candidate](../.github/workflows/m1-candidate.yml) manually from main and verify SHA256SUMS: [run 51689437978](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51689437978), with all 15 digests correct. Both workflows only have read access to the repository, with no publication permissions or signing credentials.
 
-La evidencia local figura en [M11](../evidence/m1/m11/README.md). Los controles pendientes impiden marcar como terminado el entregable 8.
+The local evidence is in [M11](../evidence/m1/m11/README.md). The short video goes with the delivery notice.

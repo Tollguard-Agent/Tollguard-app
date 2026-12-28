@@ -1,8 +1,10 @@
 # 04 · Modelo de amenazas y validación
 
+> **Design document, written before the implementation (December 2026), in Spanish.** For the current status see the [M1 matrix](../M1.md). El estado actual está en la [matriz de M1](../M1.md).
+
 [Índice](README.md) · Revisión 0.3 · Revisión de diseño y del prototipo local · Controles propuestos
 
-[06 · Plan de implementación](06-implementation.md) fija las decisiones técnicas y los valores iniciales de testnet para M1.
+[06 · Decisiones técnicas](06-implementation.md) fija los valores iniciales de testnet para M1.
 
 **Decisión de alcance.** El [facilitador completo es abierto](03-system.md), con motor de patrocinio y observador. Un operador independiente debe poder aplicar las mismas comprobaciones de pago, límites y recuperación sin conectarse a Tollguard Cloud. El operador administrado añade separación entre organizaciones, financiación y respuesta operativa.
 
@@ -200,6 +202,6 @@ En cada incidente conservar línea de tiempo UTC, versión afectada, responsable
 | Testnet a release M1 | Adjuntar evidencias de los nueve entregables, pruebas con ambos adaptadores, dependencias y licencias revisadas, video y enlaces públicos. Registrar cualquier desviación. |
 | Release M1 a producción | Decisión independiente con auditoría, gobierno de llaves, límites, capacidad, recuperación, atención de incidentes y riesgos residuales revisados. |
 
-**Controles del piloto.** [06](06-implementation.md) fija sponsor, profundidad, frescura, retención y respuesta ante pérdida de clave. Cristian coordina incidentes. Verificar el canal privado, las identidades administrativas y los presupuestos antes de habilitar el ámbito correspondiente.
+**Controles del piloto.** [06](06-implementation.md) fija sponsor, profundidad, frescura, retención y respuesta ante pérdida de clave. El operador coordina los incidentes. Verificar el canal privado, las identidades administrativas y los presupuestos antes de habilitar el ámbito correspondiente.
 
-Estas pruebas adicionales son recomendaciones de ingeniería. Los criterios contractuales se mantienen en [M1](../M1.md). La existencia de este documento no acredita su ejecución.
+Estas pruebas adicionales son recomendaciones de ingeniería. Los criterios de aceptación están en [M1](../M1.md). La existencia de este documento no acredita su ejecución.

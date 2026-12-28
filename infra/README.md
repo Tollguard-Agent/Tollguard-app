@@ -1,18 +1,18 @@
-# Infraestructura propuesta para M1
+# Infrastructure for M1
 
-El [ensayo M10](../evidence/m1/m10/README.md) usó un túnel temporal de Cloudflare ya retirado. Separar el sitio público del tráfico de pruebas de la API.
+The [M10 rehearsal](../evidence/m1/m10/README.md) used a temporary Cloudflare tunnel that has since been retired. Keep the public site separate from the API test traffic.
 
-| Componente | Alcance | Comprobación |
+| Component | Scope | Check |
 |---|---|---|
-| GitHub | PR, CI sin secretos de firma, artefactos por SHA y release etiquetada | Ejecutar M1 en la rama de integración y enlazar el run |
-| AWS Amplify Gen 3 | Preview de dashboard y documentación en el proyecto `tollguard-dev`, región seleccionada `us-east-2` | Comprobar disponibilidad y plan antes de crear recursos. Promover únicamente tras validar preview |
-| Cloudflare | Lucas habilita dominio y subdominio de pruebas. Aplicar bypass de caché en rutas de pago, estado y recursos protegidos | Conservar reglas exportadas, cabeceras y contador del origen |
-| nginx + Docker | Proxy local frente a Express y Hono, caché activada en ruta de control | Guardar compose, configuración, versiones, solicitudes, estados y logs |
+| GitHub | PRs, CI without signing secrets, artifacts by SHA and a tagged release | Run M1 on the integration branch and link the run |
+| AWS Amplify Gen 3 | Preview of the dashboard and documentation in the `tollguard-dev` project, selected region `us-east-2` | Check availability and plan before creating resources. Promote only after validating the preview |
+| Cloudflare | Domain and test subdomain, with a cache bypass on payment, status and protected resource routes | Keep the exported rules, the headers and the origin counter |
+| nginx + Docker | Local proxy in front of Express and Hono, with caching enabled on a control route | Store the compose file, configuration, versions, requests, states and logs |
 
-## Matriz de validación
+## Validation matrix
 
-1. Probar el mismo recurso por origen directo, nginx y Cloudflare, tanto en Express como en Hono. Una ruta pública de control debe producir un HIT para verificar que la caché funciona.
-2. Solicitar sin pago (402), con pago válido (200), con la misma prueba (409) y desde otro cliente sin credenciales (402). Comprobar ausencia de contenido pagado en los errores y una sola entrega en origen.
-3. Registrar `Cache-Control`, `Vary`, `Age`, `CF-Cache-Status`, identificador de petición y contador de entregas. No depender de Vary por sí solo. Fallar si hay un HIT en una ruta protegida. Ocultar firmas y tokens.
-4. Repetir en paralelo desde dos instancias y tras reiniciar el servicio. Inyectar timeout del nodo, desconexión tras el broadcast, caída del almacenamiento y fallo del sponsor. Ante incertidumbre, consultar el txId antes de reenviar. Nunca entregar sin verificación.
-5. Guardar resultados por adaptador, proxy, escenario, fecha y SHA. Registrar la limpieza de recursos de prueba.
+1. Test the same resource through the direct origin, nginx and Cloudflare, on both Express and Hono. A public control route must produce a HIT to verify that the cache works.
+2. Request without payment (402), with a valid payment (200), with the same proof (409) and from another client without credentials (402). Check that errors contain no paid content and that the origin made a single delivery.
+3. Record `Cache-Control`, `Vary`, `Age`, `CF-Cache-Status`, the request identifier and the delivery counter. Do not rely on Vary alone. Fail if there is a HIT on a protected route. Hide signatures and tokens.
+4. Repeat in parallel from two instances and after restarting the service. Inject a node timeout, a disconnection after the broadcast, a storage outage and a sponsor failure. When in doubt, query the txId before sending again. Never deliver without verification.
+5. Store results by adapter, proxy, scenario, date and SHA. Record the cleanup of test resources.

@@ -1,18 +1,18 @@
-# Seguridad de Tollguard
+# Tollguard security
 
-M1 es una candidata experimental para Stacks testnet. No usar claves, activos ni servicios de producción. Las correcciones se preparan sobre la rama principal.
+M1 is an experimental candidate for Stacks testnet. Do not use production keys, assets or services. Fixes are prepared on the main branch.
 
-## Reporte privado
+## Private report
 
-Usar la pestaña Security del repositorio y la opción de reporte privado si está habilitada. Si no aparece, solicitar al mantenedor un canal privado por un medio ya verificado antes de enviar detalles técnicos. No abrir un issue público con la reproducción. Antes de la release, verificar que el canal esté habilitado y atendido.
+Open the repository's **Security** tab and choose [Report a vulnerability](https://github.com/Tollguard-Agent/Tollguard-app/security/advisories/new). Only the maintainers can read the report. Do not open a public issue with the reproduction. If the option does not appear, ask the maintainers for a private channel before you send technical details.
 
-Indicar versión o commit, componente, impacto, pasos mínimos con datos sintéticos, resultado esperado y observado. Omitir claves, archivos SQLite, tokens, firmas, certificados, cookies, adjuntos con secretos y trazas HTTP completas. Sustituir identificadores privados por valores ficticios.
+State the version or commit, the component, the impact, the minimal steps with synthetic data, and the expected and observed results. Leave out keys, SQLite files, tokens, signatures, certificates, cookies, attachments with secrets and full HTTP traces. Replace private identifiers with made-up values.
 
-## Respuesta del operador
+## Operator response
 
-- Ante exposición de una credencial, revocarla y rotarla. Contener la ruta y preservar solo evidencia depurada. No reutilizar una wallet comprometida.
-- Ante duda de transmisión, conciliar el txId y nonce del intento original. No reenviar ni conceder otra ejecución de un recurso incierto.
-- Si una caché devuelve contenido protegido, suspender la ruta, purgar la caché afectada y repetir las pruebas con un segundo cliente antes de reabrir.
-- Coordinar la corrección, revisar las versiones afectadas y publicar un aviso cuando sea seguro.
+- If a credential is exposed, revoke it and rotate it. Contain the route and keep only sanitized evidence. Do not reuse a compromised wallet.
+- If it is unclear whether a transaction was broadcast, reconcile the txId and nonce of the original attempt. Do not resend, and do not grant another execution of an uncertain resource.
+- If a cache returns protected content, suspend the route, purge the affected cache and repeat the tests with a second client before reopening.
+- Coordinate the fix, review the affected versions and publish an advisory when it is safe.
 
-[Controles y riesgos](docs/architecture/04-security.md) · [Restauración](docs/M10-independencia.md)
+[Controls and risks](docs/architecture/04-security.md) · [Restoration](docs/M10-independencia.md)

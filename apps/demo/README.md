@@ -1,15 +1,15 @@
 # Agent Pass
 
-El Worker de demo.tollguard.dev publica el precio en GET /agent-pass. El recurso de 125 sats es un pase de prueba con identificador único. El cliente usa @tollguard-stacks/sdk/buyer por HTTPS y solo el servidor tiene la credencial comercial. El binding API lleva las solicitudes al Worker de api.tollguard.dev. La URL pública y el recurso están ligados al compromiso de pago.
+The demo.tollguard.dev Worker publishes the price at GET /agent-pass. The 125-sat resource is a test pass with a unique identifier. The client uses @tollguard-stacks/sdk/buyer over HTTPS, and only the server holds the merchant credential. The API binding carries the requests to the api.tollguard.dev Worker. The public URL and the resource are bound to the payment commitment.
 
-La página y el desafío HTTP 402 permanecen accesibles. La emisión de ofertas y los pagos requieren una ventana autorizada del piloto M09. La política del patrocinador está limitada a la wallet de prueba. El agente y el operador usan procesos separados en el mismo equipo.
+The page and the HTTP 402 challenge stay accessible. Issuing offers and taking payments require an authorized window of the M09 pilot. The sponsor policy is limited to the test wallet. The agent and the operator use separate processes on the same machine.
 
-## Configuración
+## Configuration
 
-Con el monorepo compilado y las identidades de producción preparadas, apps/demo/setup.mjs registra la política y crea el archivo privado demo.json para Wrangler. Desde la raíz se despliega con `wrangler deploy --config apps/demo/wrangler.jsonc --secrets-file "$PWD/.secrets/edge-production/demo.json" --no-autoconfig`.
+With the monorepo built and the production identities prepared, apps/demo/setup.mjs registers the policy and creates the private file demo.json for Wrangler. From the root, deploy with `wrangler deploy --config apps/demo/wrangler.jsonc --secrets-file "$PWD/.secrets/edge-production/demo.json" --no-autoconfig`.
 
-El agente usa .secrets/demo-buyer/policy.json con operatorId, merchantId, payer, payee, sponsor y publicKey del comprador. Solo necesita la clave del pagador para autorizar el origen. Su diario cifrado, el pase y las credenciales quedan fuera de Git. El operador utiliza el pay-id para procesar la orden admitida por Amplify.
+The agent uses .secrets/demo-buyer/policy.json with operatorId, merchantId, payer, payee, sponsor and the buyer's publicKey. It only needs the payer's key to authorize the origin. Its encrypted journal, the pass and the credentials stay out of Git. The operator uses the pay-id to process the order admitted by Amplify.
 
-## Evidencia
+## Evidence
 
-Ver evidence/m1/demo-agent-pass.json y su log. La primera oferta quedó denegada antes de firmar el patrocinio por cambio de tarifa. Se verificó la denegación en el diario y la base antes de la segunda oferta. Se transmitió una transacción. Conservar los diarios y marcadores de operación. Ante una respuesta incierta usar recuperación por pay-id y verificar el estado antes de cualquier otra acción.
+See evidence/m1/demo-agent-pass.json and its log. The first offer was denied before the sponsorship was signed, because of a fee change. The denial was verified in the journal and the database before the second offer. One transaction was broadcast. Keep the journals and the operation markers. If a response is uncertain, use recovery by pay-id and verify the status before any other action.

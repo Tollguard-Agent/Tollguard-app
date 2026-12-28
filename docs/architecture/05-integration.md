@@ -1,8 +1,10 @@
 # 05 · Integración del SDK y compatibilidad con x402
 
+> **Design document, written before the implementation (December 2026), in Spanish.** For the current status see the [M1 matrix](../M1.md). El estado actual está en la [matriz de M1](../M1.md).
+
 [Índice](README.md) · Revisión 0.2 · Diseño de interfaz para [el protocolo v1](01-protocol.md)
 
-[06 · Plan de implementación](06-implementation.md) fija las decisiones técnicas y los valores iniciales de testnet para M1.
+[06 · Decisiones técnicas](06-implementation.md) fija los valores iniciales de testnet para M1.
 
 **Aprobado.** Una clave temporal por compra, sin cuenta ni API key del comprador. La wallet autoriza el gasto. El SDK demuestra continuidad para recoger la respuesta. M1 admite patrocinio administrado y propio. El pago de comisiones STX por el comprador se reserva para una etapa posterior.
 

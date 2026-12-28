@@ -1,8 +1,8 @@
-# Observación y entrega Standard y Strict
+# Standard and Strict observation and delivery
 
-[M08](../../docs/strict-http.md) añade la validación de la llamada settle y del evento de consumo de G1. La secuencia que sigue describe Standard.
+[M08](../../docs/strict-http.md) adds the validation of the settle call and of the G1 consumption event. The sequence below describes Standard.
 
-El observador y el [trabajador de patrocinio](../../packages/sponsorship/README.md) se ejecutan por separado. El primero solo hace lecturas HTTP en testnet. Arranque local desde la raíz con Node 24 y Docker en marcha.
+The observer and the [sponsorship worker](../../packages/sponsorship/README.md) run separately. The first one only makes HTTP reads on testnet. To start it locally from the root, with Node 24 and Docker running:
 
 ```sh
 pnpm db:up
@@ -10,28 +10,28 @@ pnpm build
 TOLLGUARD_TESTNET_NODE=https://api.testnet.hiro.so pnpm start:observer
 ```
 
-Usa el rol local de trabajador de PostgreSQL y no requiere la clave de cifrado de las transacciones, una wallet ni habilitar la difusión. Este rol también tiene permisos de M04. Para operación pública separar credenciales y permisos. Ejecutar `pnpm test:db` para reproducir el flujo sin fondos ni acceso al nodo público.
+It uses the local PostgreSQL worker role and does not require the transaction encryption key, a wallet or enabling broadcast. This role also has M04 permissions. For public operation, separate credentials and permissions. Run `pnpm test:db` to reproduce the flow without funds or access to the public node.
 
-## Qué autoriza una entrega
+## What authorizes a delivery
 
-1. Tomar el txId y los términos persistidos. Consultar la punta del nodo y contrastarla con el bloque indexado de la misma altura. El piloto exige testnet, una antigüedad del bloque de hasta 120 segundos y una tolerancia de reloj futuro de 30 segundos.
-2. Verificar los bytes de la transacción con las firmas de origen y patrocinio, nonces, comisión, red, contrato, postcondiciones y memo Q. Comparar el txId y exigir una llamada exitosa a transfer con resultado (ok true) y un único evento fungible del activo esperado con pagador, receptor y satoshis exactos. Consultar los [eventos de Hiro](https://docs.hiro.so/en/apis/stacks-blockchain-api/reference/transactions/get-principal-ft-transfers). Una transacción abortada puede consumir comisión.
-3. Verificar inclusión canónica y enlaces de hash e índice hasta la punta. Volver a contrastar la punta al terminar. Calcular profundidad Stacks inclusiva. El umbral de la oferta es 2 por defecto o 1 explícito. La observación vence a los 30 segundos desde el inicio de la lectura según PostgreSQL.
-4. Guardar cursor, proyección e historial por pago en una transacción. Una revisión atrasada se descarta. La misma observación renueva la vigencia. Se procesan hasta 12 enlaces por pasada y se retienen la inclusión y los últimos 64 descendientes. Si el cursor guardado ya cubre la profundidad con enlaces y la punta va más de 12 bloques adelante, se leen los bloques más recientes en páginas de 30 y la compra se pone al día en una pasada. Hasta 64 bloques, todo el tramo se enlaza con el cursor. Con más, solo se enlazan los 64 últimos: es la única excepción del paso 3, y el tramo intermedio lo respaldan la inclusión y el último bloque guardado, contrastados como canónicos en la misma pasada. Si la punta cambia durante la lectura, la pasada no avanza (`TIP_CHANGED`) y la consulta siguiente lo reintenta. Durante la reconstrucción se bloquea la entrega. Una bifurcación retrocede al último ancestro común conservado. Si cambia la inclusión, se exige una nueva verificación completa. Un pago perdido tras la reserva deja un incidente persistente.
-5. El comercio consulta el estado y permite al comprador reanudar con una nueva firma HTTP. El servidor llama a `deliverStandard({base, credential, payId, url, proof}, handler)` de `@tollguard-stacks/sdk`. Configurar base con el prefijo interno autenticado del comercio, url con la URL externa canónica y proof con los headers de la solicitud GET. Mantener credential y el token de reserva dentro del backend. El handler devuelve una Response 200 que se almacena en memoria antes de marcar served.
+1. Take the persisted txId and terms. Query the tip of the node and check it against the indexed block at the same height. The pilot requires testnet, a block age of up to 120 seconds and a future clock tolerance of 30 seconds.
+2. Verify the transaction bytes with the origin and sponsor signatures, nonces, fee, network, contract, postconditions and memo Q. Compare the txId and require a successful call to transfer with result (ok true) and a single fungible event of the expected asset with the exact payer, recipient and satoshis. Query the [Hiro events](https://docs.hiro.so/en/apis/stacks-blockchain-api/reference/transactions/get-principal-ft-transfers). An aborted transaction can still consume the fee.
+3. Verify canonical inclusion and the hash and index links up to the tip. Check the tip again at the end. Calculate the inclusive Stacks depth. The offer threshold is 2 by default or an explicit 1. The observation expires 30 seconds after the start of the read, according to PostgreSQL.
+4. Save the cursor, projection and history per payment in one transaction. A late revision is discarded. The same observation renews the validity. Up to 12 links are processed per pass, and the inclusion and the last 64 descendants are kept. If the saved cursor already covers the depth with links and the tip is more than 12 blocks ahead, the most recent blocks are read in pages of 30 and the purchase catches up in one pass. Up to 64 blocks, the whole stretch is linked to the cursor. Beyond that, only the last 64 are linked: this is the only exception to step 3, and the stretch in between is backed by the inclusion and the last saved block, both checked as canonical in the same pass. If the tip changes during the read, the pass does not advance (`TIP_CHANGED`) and the next query retries it. During the reconstruction, delivery is blocked. A fork goes back to the last common ancestor that was kept. If the inclusion changes, a full new verification is required. A payment lost after the reservation leaves a persistent incident.
+5. The merchant queries the status and lets the buyer resume with a new HTTP signature. The server calls `deliverStandard({base, credential, payId, url, proof}, handler)` from `@tollguard-stacks/sdk`. Set base to the merchant's authenticated internal prefix, url to the canonical external URL and proof to the headers of the GET request. Keep credential and the reservation token inside the backend. The handler returns a Response 200 that is held in memory before marking served.
 
-## API interna
+## Internal API
 
-Rutas relativas a `/internal/v1/{operatorId}/{merchantId}`. Todas requieren la credencial del servidor. Las rutas buyer también exigen la prueba de la compra.
+Routes relative to `/internal/v1/{operatorId}/{merchantId}`. All of them require the server credential. The buyer routes also require the proof of the purchase.
 
-| Ruta | Resultado |
+| Route | Result |
 |---|---|
-| GET /buyer/payments/{payId} | Estado, profundidad, vigencia, incidente y canResume. El comercio reenvía la consulta firmada de estado. |
-| POST /buyer/payments/{payId}/delivery | Cuerpo JSON con url y prueba resume en headers. Reserva exclusiva con token y recibo. 409 si falta confirmación o ya existe una reserva. |
-| POST /payments/{payId}/finish | Cuerpo JSON con token y outcome, served o uncertain. Solo se permite cerrar una vez. |
+| GET /buyer/payments/{payId} | Status, depth, validity, incident and canResume. The merchant forwards the signed status query. |
+| POST /buyer/payments/{payId}/delivery | JSON body with url and the resume proof in headers. Exclusive reservation with a token and a receipt. 409 if confirmation is missing or a reservation already exists. |
+| POST /payments/{payId}/finish | JSON body with token and outcome, served or uncertain. It can only be closed once. |
 
-La reserva y la publicación del observador se serializan por payId. Una reserva sin cierre durante 30 segundos aparece como uncertain y continúa bloqueada. Un fallo de red o del manejador requiere conciliación. La garantía es **como máximo una ejecución**. La recepción del cuerpo por el cliente queda fuera de esa garantía.
+The reservation and the observer's publication are serialized by payId. A reservation left open for 30 seconds appears as uncertain and stays blocked. A network or handler failure requires reconciliation. The guarantee is **at most one execution**. Receipt of the body by the client is outside that guarantee.
 
-## Límites del piloto
+## Pilot limits
 
-El sondeo utiliza un proveedor de confianza para el índice y la punta. Sigue vigilando pagos entregados. Medir cuotas, retención e historial antes de escalar. No habilitar entregas tras restaurar una copia anterior sin conciliar las reservas con una auditoría independiente. [M06](../../docs/standard-http.md) integra Express y Hono con entrega inmediata o 202 y reanudación. El pago patrocinado público sigue pendiente.
+Polling uses one trusted provider for the index and the tip. It keeps watching payments that were already delivered. Measure quotas, retention and history before scaling. Do not enable deliveries after restoring an earlier copy without reconciling the reservations against an independent audit. [M06](../../docs/standard-http.md) integrates Express and Hono with immediate delivery or a 202 and resumption. The public sponsored payment is still pending.

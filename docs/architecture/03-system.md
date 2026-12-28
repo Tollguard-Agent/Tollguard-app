@@ -1,12 +1,14 @@
 # 03 · Sistema abierto y operación administrada
 
+> **Design document, written before the implementation (December 2026), in Spanish.** For the current status see the [M1 matrix](../M1.md). El estado actual está en la [matriz de M1](../M1.md).
+
 [Índice](README.md) · Revisión 0.4 · Facilitador abierto aprobado · Operación propuesta
 
-[06 · Plan de implementación](06-implementation.md) fija las decisiones técnicas y los valores iniciales de testnet para M1.
+[06 · Decisiones técnicas](06-implementation.md) fija los valores iniciales de testnet para M1.
 
 **Decisión aprobada.** El facilitador completo será open source, incluidos el motor de patrocinio STX y el observador blockchain. La distribución deberá permitir emitir ofertas, validar y transmitir pagos, controlar comisiones, observar la cadena, conciliar incidentes y recuperar entregas con infraestructura y claves propias. Tollguard podrá cobrar por operar el servicio, financiar el patrocinio y prestar soporte. Un comercio debe poder cambiar de operador conservando los comprobantes y los derechos de entrega de sus compradores.
 
-**Alcance.** Están aprobados Consumer sin API key, Merchant, Platform, clave temporal por compra y [Modelo A](02-contracts.md). La licencia, el perímetro del dashboard y de los módulos comerciales, las tecnologías de ejecución, los presupuestos y los objetivos de servicio siguen en revisión. La base actual es un prototipo local.
+**Alcance.** Están aprobados Consumer sin API key, Merchant, Platform, clave temporal por compra y [Modelo A](02-contracts.md).
 
 [Componentes abiertos](#1-frontera-de-publicación) · [Servicio administrado](#2-servicio-administrado) · [Datos y concurrencia](#3-persistencia-y-concurrencia) · [Operación](#4-escala-y-operación) · [Salida](#5-independencia-y-salida-del-servicio) · [Validación](#6-criterios-de-aceptación)
 
@@ -30,9 +32,9 @@ La operación administrada conserva la responsabilidad sobre sus claves y fondos
 | Dashboard | Vista funcional de pagos y estado, explorador, red, confirmaciones y exportación básica | Analítica agregada autorizada, alertas, reportes programados y vistas de cartera |
 | Operación | Instalación reproducible, Compose, configuración nginx, métricas mínimas, pruebas y manuales | Infraestructura de producción, automatización de flota, guardias y compromisos de servicio |
 
-**Separación de repositorios propuesta.** Mantener en el monorepo público todo el recorrido anterior, incluidas las herramientas operativas básicas. Si se aprueba desarrollo privado, aislar portal comercial, facturación, operación de flota y conectores internos en un repositorio privado que consuma versiones públicas. La dependencia va del servicio al núcleo. Prohibir dependencias obligatorias del núcleo en servicios de licencia, registros privados, telemetría, claves o dominios de Tollguard. Ningún repositorio debe contener secretos, volcados de clientes o llaves de producción.
+**Independencia del núcleo.** El monorepo público contiene todo el recorrido anterior, incluidas las herramientas operativas básicas. El núcleo no depende de servicios de licencia, registros privados, telemetría, claves ni dominios de Tollguard. Ningún repositorio debe contener secretos, volcados de clientes o llaves de producción.
 
-**Licencia pendiente.** La raíz carece de `LICENSE` y los paquetes están marcados `private: true` en la revisión inicial. La visibilidad de GitHub, la licencia y la publicación en npm son decisiones distintas. [GitHub explica las consecuencias de publicar sin licencia](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository). Proponer [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) para código y contratos si el equipo acepta redistribución comercial por terceros bajo sus condiciones. La ventaja comercial dependerá de operar mejor el servicio. Verificar titularidad, condiciones del hito, marcas, avisos y licencia de documentación antes de adoptar el texto. Mantener la raíz y apps internas fuera de npm. Publicar solo paquetes listos para consumo con sus dependencias resolubles.
+**Licencia.** El código, los contratos y la documentación propia usan [Apache-2.0](../../LICENSE). Las dependencias conservan sus licencias y avisos, según el [inventario](../OSS.md).
 
 ### Dos formas de operar el mismo producto
 
@@ -45,7 +47,7 @@ La operación administrada conserva la responsabilidad sobre sus claves y fondos
 | Datos | PostgreSQL, respaldos y acceso del operador | Separación por comercio, auditoría, exportación y recuperación a cargo de Tollguard |
 | Experiencia | Consulta y herramientas mínimas de diagnóstico abiertas | Dashboard, alertas, soporte, límites de patrocinio y conciliación operada |
 
-**Oferta comercial propuesta.** Cobrar por operación administrada, niveles de servicio y patrocinio según presupuesto. Dejar precio y facturación pendientes de producto. En M1 el beneficiario recibe el monto sBTC íntegro. Cualquier futura comisión requerirá términos, postcondiciones, aceptación explícita y nueva evidencia.
+**Comisiones.** En M1 el beneficiario recibe el monto sBTC íntegro. Cualquier futura comisión requerirá términos, postcondiciones, aceptación explícita y nueva evidencia.
 
 ## 2. Servicio administrado
 
@@ -266,11 +268,11 @@ El SDK es responsable de la clave temporal por compra, el seguimiento de la entr
 - Publicar `@tollguard-stacks/sdk`, `@tollguard-stacks/express` y `@tollguard-stacks/hono` con versiones compatibles documentadas. Los adaptadores dependen del motor común. No exigir una cuenta administrada para instalar o usar los paquetes.
 - Construir tarballs desde el SHA candidato que se etiquetará y probarlos fuera del monorepo. Verificar imports, tipos, dependencias de ejecución, frameworks compatibles y ausencia de secretos o referencias locales. Repetir la instalación desde npm.
 - Mantener manifiestos de contratos y decodificadores históricos aunque cambien las versiones npm. Una versión nueva del SDK debe poder consultar un pago anterior.
-- Antes de liberar, acordar licencia y política de contribuciones, revisar avisos de terceros e incorporar guía de despliegue independiente, respaldo, restauración y reporte privado de incidentes. El [inventario actual](../OSS.md) describe el prototipo y se regenerará con la versión final.
+- Cada versión incluye la licencia, la [guía de contribución](../../CONTRIBUTING.md), los avisos de terceros, la guía de [respaldo y restauración](../M10-independencia.md) y el [reporte privado de incidentes](../../SECURITY.md).
 
 ## 6. Criterios de aceptación
 
-Ensayos propuestos de arquitectura. Complementan a [M1](../M1.md) y al [modelo de amenazas](04-security.md). No son evidencias ejecutadas ni nuevos compromisos contractuales.
+Ensayos propuestos de arquitectura. Complementan a [M1](../M1.md) y al [modelo de amenazas](04-security.md). No son evidencias ejecutadas.
 
 | Caso | Ensayo | Resultado verificable |
 |---|---|---|
@@ -293,4 +295,4 @@ Ensayos propuestos de arquitectura. Complementan a [M1](../M1.md) y al [modelo d
 | Piloto administrado | Alta asistida, aislamiento probado, cuotas, rotación, monitoreo, recuperación, exportación y medición de coste por pago. | Tarifas definitivas y expansión sin métricas. |
 | Producción | Revisión independiente de contratos y firma, pruebas de capacidad, procedimientos de incidentes, términos comerciales y ventanas de soporte. | Nuevas redes o modalidades sin pruebas propias. |
 
-**Operación del piloto.** Aplicar [06](06-implementation.md) para licencia objetivo, financiación, compensación manual y alcance público. Validar derechos antes de distribuir y registrar topes antes de financiar. Precios, facturación y alojamiento productivo quedan fuera del hito.
+**Operación del piloto.** Los límites, la financiación y la compensación manual están en [06](06-implementation.md).
