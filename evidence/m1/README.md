@@ -41,11 +41,11 @@ Record results following [the SDK matrix](../../docs/architecture/05-integration
 ## M1 attachments
 
 - [x] Public tag, SHA and release. [v0.1.3](https://github.com/Tollguard-Agent/Tollguard-app/releases/tag/v0.1.3), commit `f5fe8da`.
-- [ ] Redirect of the previous repository URL. Row 1 of the [M1 matrix](../../docs/M1.md) keeps its status.
+- [x] Previous repository archived as read-only on December 30, 2026, with a notice and a link to this one. [Migration](../../MIGRATION.md).
 - [x] Output of `pnpm check:brand` and review of the published packages, documentation and dashboard. The check runs in [M1](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51701085110) and the [dashboard](https://app.tollguard.dev/) serves the `main` version.
 - [x] npm links with version and clean install tests. [0.1.3 packages](../../docs/M11-release.md) and [publication run](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50886526822).
 - [x] Contract addresses and IDs, and links to the public testnet explorer. [G1 and V1](m09-testnet-deployments.json).
-- [x] TxId of an sBTC payment signed by the payer, with its link and transfer event. [Ten payments](payments.json) and [December 24 purchase](../m14/README.md).
+- [x] TxId of an sBTC payment signed by the payer, with its link and transfer event. [Eleven payments](payments.json) and [December 24 purchase](../m14/README.md).
 - [x] GitHub Actions runs and artifacts from the same SHA. [M1 candidate](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51689437978) and its artifact on `f856c8c`. [M1](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51701085110) on `3161f04`, which adds documents, evidence and the script that checks them.
 - [x] Docker Compose, nginx and Cloudflare rules, with cache, replay and failure outputs. [M10](m10/README.md) and [Docker output](m11/docker.log).
 - [x] OSS inventory regenerated with the final lockfile, and license notices reviewed. [Inventory](../../docs/OSS.md). CI regenerates it and fails if there are differences.
@@ -88,6 +88,6 @@ The matrix covers Express and Hono, Managed and BYOS, resuming after a rotation,
 
 ## M14.10 · Reconciliation of public payments
 
-[Index of ten testnet payments](payments.json) with six payments from the pilot and the demo, [M13](../m13/agent-pass.json), [M14](../m14/cloud-purchase.json) and two by Lucas with [0.1.2](../m14/lucas-0.1.2.json) and [0.1.3](../m14/lucas-0.1.3.json). The two debits that N2.9 did not recognize in the old inventory belong to M13 and M14. Lucas's payments come from another wallet. The index lists the documented cases, not the full history of each wallet.
+[Index of eleven testnet payments](payments.json) with six payments from the pilot and the demo, [M13](../m13/agent-pass.json), [M14](../m14/cloud-purchase.json) and three by Lucas: one with [0.1.2](../m14/lucas-0.1.2.json) and two with 0.1.3, on [December 21](../m14/lucas-0.1.3-2026-12-21.json) and [December 24](../m14/lucas-0.1.3.json). The two debits that N2.9 did not recognize in the old inventory belong to M13 and M14. Lucas's payments come from another wallet. The index lists the documented cases, not the full history of each wallet.
 
-From the root, `node scripts/m1-payments.mjs` checks unique IDs, the amount, the caps and the match with the files. With `--write` it regenerates the index. With `node --use-system-ca scripts/m1-payments.mjs --hiro` it compares the ten records with the public testnet API, in read mode and without a wallet. On December 25, 2026 at 00:07 UTC, all ten checks passed for block, canonical result, fee, sponsorship and asset transfer from the payer. The recipient and sponsor identifiers are compared when they appear in the source file. The external check needs network access and stays separate from local CI.
+From the root, `node scripts/m1-payments.mjs` checks unique IDs, the amount, the caps and the match with the files. With `--write` it regenerates the index. With `node --use-system-ca scripts/m1-payments.mjs --hiro` it compares the eleven records with the public testnet API, in read mode and without a wallet. On December 30, 2026 at 20:38 UTC, all eleven checks passed for block, canonical result, fee, sponsorship and asset transfer from the payer. The recipient and sponsor identifiers are compared when they appear in the source file. The external check needs network access and stays separate from local CI.

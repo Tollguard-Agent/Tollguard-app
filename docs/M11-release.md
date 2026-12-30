@@ -52,7 +52,7 @@ The [image](../infra/Dockerfile) builds without network access after installing 
 
 ## M1 closing checks
 
-- [ ] Redirect of the previous repository URL. Row 1 of the [M1 matrix](M1.md) keeps its status.
+- [x] Archive the previous repository as read-only, with a notice and a link to this one. Done on December 30, 2026 ([migration](../MIGRATION.md)).
 - [x] Publish the four 0.1.3 versions and install them from the public registry. [Coordinated publication](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/50886526822), with a clean install.
 - [x] Enable the [private report channel](../SECURITY.md) of the repository, and check the links, the package metadata and the full history for secrets.
 - [x] Confirm [M1](../.github/workflows/m1.yml) on `main`: [run 51701085110](https://github.com/Tollguard-Agent/Tollguard-app/actions/runs/51701085110). The [December 24 purchase](../evidence/m14/README.md) repeats the public path with 0.1.3.

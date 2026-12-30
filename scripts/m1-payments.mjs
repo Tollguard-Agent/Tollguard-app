@@ -6,7 +6,7 @@ const root=new URL('../evidence/',import.meta.url)
 const read=path=>JSON.parse(readFileSync(new URL(path,root),'utf8'))
 const files=['m1/m09-standard-managed','m1/m09-standard-byos','m1/m09-strict-managed',
   'm1/m09-strict-byos','m1/m09-edge-standard-managed','m1/demo-agent-pass',
-  'm13/agent-pass','m14/cloud-purchase','m14/lucas-0.1.2','m14/lucas-0.1.3']
+  'm13/agent-pass','m14/cloud-purchase','m14/lucas-0.1.2','m14/lucas-0.1.3-2026-12-21','m14/lucas-0.1.3']
 const asset='SN3VMHXEN64ZZF71JQ5VESXDWTR301XTTXGF4J8F1.sbtc-token::sbtc-token'
 const payments=[]
 for(const id of files){
