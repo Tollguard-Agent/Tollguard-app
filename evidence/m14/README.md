@@ -46,3 +46,11 @@ On December 24, 2026 the same wallet paid another 125 sats on testnet, with SDK 
 5. The SDK stopped a second attempt with ALREADY_DELIVERED, without HTTP. The server refused another signed request with 409 PAYMENT_REPLAY.
 
 The JSON is the file written by the kit, without the preview of the pass. The chain proves the sBTC movement and the fee. The states, the delivery and the replay are attributed to the buyer report. No internal operator trace is included. According to the operator's deployment record, the observer in service matched commit [7c28c58](https://github.com/Tollguard-Agent/Tollguard-app/commit/7c28c58), later than the release. The buyer kit is not part of this repository.
+
+## First purchase with version 0.1.3
+
+[Record](lucas-0.1.3-2026-12-21.json) · [Transaction](https://explorer.hiro.so/txid/0x3fc4750a7ea04e85091efbd3b12016279194c395f0be705ebfa468dee7094d35?chain=testnet)
+
+On December 21, 2026 at 21:04 UTC, soon after the release, the same wallet paid 125 sats with SDK 0.1.3 from npm. The sponsor paid 511 microSTX and the buyer's STX balance did not change. The delivery answered 200 with `private, no-store` and the status ended at served. The SDK stopped a second attempt with ALREADY_DELIVERED, without HTTP, and the server refused another signed request with 409 PAYMENT_REPLAY.
+
+The JSON is an extract of the buyer's record of that day, in the same format as the December 24 file. It leaves out the preview of the pass and the data of earlier operations. The [payment index](../m1/payments.json) includes this payment since December 30.

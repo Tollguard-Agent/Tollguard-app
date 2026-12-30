@@ -11,7 +11,7 @@ Tollguard charges for access to HTTP resources with sBTC on Stacks. A protected 
 | [tollguard.dev](https://tollguard.dev) | The product website. |
 | [app.tollguard.dev](https://app.tollguard.dev) | The ledger of the four pilot purchases, with links to the testnet explorer. |
 | [demo.tollguard.dev](https://demo.tollguard.dev) | The price of a protected route. Try `curl -i https://demo.tollguard.dev/agent-pass`. |
-| [sandbox.tollguard.dev](https://sandbox.tollguard.dev) | A test Agent Pass for 125 sats, on sale during announced windows. The first one runs until December 28, 2026 at 03:14 UTC. After that, you can still see the price, check a purchase and recover it. |
+| [sandbox.tollguard.dev](https://sandbox.tollguard.dev) | A test Agent Pass for 125 sats, on sale during announced windows. The first one ran until December 28, 2026. The price is always visible. |
 
 ## Install
 
@@ -50,7 +50,6 @@ V1 was enabled for Strict payments from block 1,375,870 to block 1,385,869. The 
 - `GET` routes with a fixed path and no query parameters.
 - The operator of the facilitator registers each seller and route.
 - A sponsor handles one payment at a time. A second buyer gets `SPONSOR_BUSY`, is not charged and can try again.
-- A purchase is delivered at most once. If the connection drops while the response is on its way, asking again does not return a second copy, and the seller resolves the case.
 
 ## Repository
 

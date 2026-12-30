@@ -1,0 +1,68 @@
+{
+  "utc": "2026-12-21T21:04:53.370Z",
+  "sdkVersions": {
+    "@tollguard-stacks/protocol": "0.1.3",
+    "@tollguard-stacks/sdk": "0.1.3",
+    "@tollguard-stacks/express": "0.1.3",
+    "@tollguard-stacks/hono": "0.1.3"
+  },
+  "environment": {
+    "os": "win32",
+    "node": "v24.12.0"
+  },
+  "network": "stacks:2147483648",
+  "origin": "https://sandbox.tollguard.dev",
+  "resource": "/agent-pass",
+  "mode": "standard",
+  "sponsorship": "managed",
+  "payer": "STWJTMZ2G5K1FSEP1ZFJ0T1RGEQF15H0RX1HBCCB",
+  "payee": "ST39FXZ36WQTVSKH6XD03BY1JWE2PEBX34RFNX1VM",
+  "sponsor": "ST1Z7NA08D626FD7CDF5WZ80T6AH4KG5PCBWHE05K",
+  "operationId": "tg-real-20261221210405-f89b2a81",
+  "payId": "6ed82250a16d52e0554104ec98f4d84116a4d75b1762cb179bfdf986cdb75056",
+  "txId": "3fc4750a7ea04e85091efbd3b12016279194c395f0be705ebfa468dee7094d35",
+  "explorerUrl": "https://explorer.hiro.so/txid/3fc4750a7ea04e85091efbd3b12016279194c395f0be705ebfa468dee7094d35?chain=testnet",
+  "amountSats": "125",
+  "feeMicroStx": "511",
+  "blockHeight": 1386409,
+  "blockTimeUtc": "2026-12-21T21:04:20.000Z",
+  "confirmations": 7,
+  "balancesBefore": {
+    "sbtcSats": "9875",
+    "stxMicro": "500000000"
+  },
+  "balancesAfter": {
+    "sbtcSats": "9750",
+    "stxMicro": "500000000"
+  },
+  "lowCapRehearsal": {
+    "operationId": "tg-tope-bajo-20261221210334-31fd75d8",
+    "maxSats": "124",
+    "status": "rejected",
+    "code": "LIMIT_EXCEEDED",
+    "nonceCalls": 0,
+    "signatures": 0
+  },
+  "deliveryCheck": {
+    "status": 200,
+    "cacheControl": "private, no-store",
+    "product": "agent-pass",
+    "passSha256": "a49379bf6cb730b37e78f04e902b9739e781255a72b7ab93caf873f6c293c939",
+    "finalSettlement": "confirmed",
+    "finalDelivery": "served",
+    "finalConfirmations": "2/2"
+  },
+  "secondAttemptSdk": {
+    "layer": "client-sdk-local-journal",
+    "status": "review",
+    "code": "ALREADY_DELIVERED",
+    "httpRequests": 0
+  },
+  "secondAttemptServer": {
+    "layer": "server-signed-resume",
+    "status": 409,
+    "errorCode": "PAYMENT_REPLAY",
+    "cacheControl": "private, no-store",
+    "deliveredAgain": false
+  }
+}
